@@ -319,6 +319,10 @@
     .control-action-bar { padding:12px 0 8px; position:sticky; top:0; z-index:6; flex:0 0 auto; background:var(--surface); }
     #setupForm { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain; }
     .control-footer-actions { flex:0 0 auto; }
+    /* Timing readout is a stable footer readout, not part of the scroll region —
+       give it its own hairline so it reads as chrome, not as clipped form content. */
+    .dashboard-grid[data-ui-state="IDLE"] .control-timing-footer { flex:0 0 auto; margin-top:10px !important; padding-top:8px; border-top:1px solid var(--line); }
+    .control-timing-footer { flex:0 0 auto; }
     .mobile-advanced-toggle, .mobile-review-bar { display:none; }
     /* A finished/aborted run hides the setup form; the start CTA must not linger
        enabled above a download panel. DONE/ABORTED offer "New experiment" instead. */
@@ -918,7 +922,7 @@
                 <button class="btn-reset" onclick="resetUI()">🔄 NEW EXPERIMENT</button>
             </div>
 
-            <div class="control-timing" style="margin-top:20px; text-align:center;">
+            <div class="control-timing control-timing-footer" style="margin-top:20px; text-align:center;">
                 <div id="modeProgress" aria-live="polite">Mode: Normal cyclic</div>
                 <div class="stat-label" id="timeLabel">Planned total</div>
                 <div class="stat-val" style="font-size:1.2rem; color:#666;" id="valTime">00:00</div>
