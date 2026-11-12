@@ -328,7 +328,7 @@
     .irr-empty { font-size:.82rem; color:var(--muted); padding:6px 8px; }
     .dashboard-grid:not([data-ui-state="IDLE"]) .monitoring-empty { min-height:clamp(220px,42vh,420px); }
     #monitoringData:not([hidden]) { flex:1 1 auto; display:flex; flex-direction:column; }
-    #monitoringData:not([hidden]) .chart-container { flex:1 1 auto; min-height:340px; }
+    #monitoringData:not([hidden]) .chart-container { flex:1 1 auto; min-height:200px; }
     #resultSummaryCards:empty { margin:0; }
     .monitoring-empty-icon { font-size:2rem; line-height:1; }
     .monitoring-empty h2 { margin:12px 0 4px; font-size:1.2rem; }
@@ -337,6 +337,9 @@
     /* Pinned action bar: the start/stop CTA stays visible while the form scrolls. */
     .control-card { display:flex; flex-direction:column; }
     .control-action-bar { padding:12px 0 8px; position:sticky; top:0; z-index:6; flex:0 0 auto; background:var(--surface); }
+    /* Hard edge under the CTA: scrolled rows were rendering flush against the button
+       with no boundary, so a half-cut field read as part of it. */
+    .control-action-bar::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--line); }
     #setupForm { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain; }
     .control-footer-actions { flex:0 0 auto; }
     /* Timing readout is a stable footer readout, not part of the scroll region —
@@ -499,6 +502,41 @@
       .dashboard-grid { grid-template-columns:1fr; grid-template-areas:"control" "monitor"; }
       .right-col { position:static; overflow:visible; }
       .monitoring-empty { min-height:clamp(220px,42vh,420px); }
+    }
+    /* --- TIER 4b: Short viewport chart floor ---
+       Measured at 1280x607: the chart was visible for only 122 of its 340px (36%)
+       because three control rows plus the stat band consumed 273px above it. The
+       compact chrome below is shared; only the chart height differs per band so the
+       whole plot lands above the fold instead of ending on a cut axis. */
+    @media (min-width: 901px) and (max-height: 650px) {
+      .chart-container { height:195px; min-height:160px; }
+      #monitoringData:not([hidden]) .chart-container { flex:1 1 auto; min-height:160px; max-height:205px; }
+    }
+    @media (min-width: 901px) and (min-height: 651px) and (max-height: 720px) {
+      .chart-container { height:215px; min-height:170px; }
+      #monitoringData:not([hidden]) .chart-container { flex:1 1 auto; min-height:170px; max-height:230px; }
+    }
+    @media (min-width: 901px) and (min-height: 721px) and (max-height: 799px) {
+      .chart-container { height:265px; min-height:200px; }
+      #monitoringData:not([hidden]) .chart-container { flex:1 1 auto; min-height:200px; max-height:285px; }
+      .lux-chart-container { height:160px; }
+    }
+    @media (min-width: 901px) and (max-height: 799px) {
+      .chart-controls { gap:5px 8px; margin:4px 0 6px; }
+      .chart-controls button { min-height:30px; padding:2px 7px; font-size:.76rem; }
+      .chart-controls fieldset { gap:3px; }
+      .chart-controls legend { font-size:.64rem; margin-bottom:1px; }
+      .lux-chart-container { height:140px; }
+      #zoomHint { font-size:.7rem; margin-top:3px; }
+      .phase-ready { margin:5px 0 6px; padding:7px 9px; font-size:.84rem; }
+      /* Short viewports: the stat band is the largest block above the chart, so it
+         is tightened here only. */
+      .status-grid { margin-bottom:10px; gap:6px; }
+      .stat-box { padding:10px 6px; }
+      .stat-box .stat-label { min-height:1.9em; font-size:.66rem; margin-bottom:5px; }
+      .stat-val { font-size:1.15rem; }
+      .stat-box .stat-meta { font-size:.7rem; }
+      .left-col > section.card > .card-title { margin-bottom:8px; font-size:1rem; }
     }
     /* --- TIER 4: Short desktop — compact without the zoom hack --- */
     @media (min-width: 901px) and (max-height: 799px) {
