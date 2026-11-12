@@ -96,8 +96,19 @@
     
     /* Stat boxes: auto-fit, no fixed columns needed */
     .status-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:16px; }
+    /* Cards share one height per row: the label is allowed to wrap for the longer
+       "Heating Rate" names, and auto-rows-fr stops 98/132/116px mismatches. */
+    .status-grid { grid-auto-rows:1fr; }
+    .stat-box { display:flex; flex-direction:column; justify-content:flex-start; }
+    .stat-box .stat-label { display:flex; align-items:flex-end; min-height:2.4em; }
+    .stat-box .stat-val { margin-top:auto; }
     .stat-box { background:var(--surface); padding:16px 8px; border-radius:8px; text-align:center; border:1px solid var(--line); margin-bottom:0; min-width:0; }
     .stat-val { font-size:clamp(1.1rem, 2vw, 1.5rem); line-height:1.2; font-weight:700; color:var(--ink); overflow-wrap:anywhere; }
+    /* Rate readouts carry a slope AND an R²: keep them on one line so all five
+       stat cards share one internal rhythm instead of two heights. */
+    .stat-box .stat-val small { font-size:.62em; font-weight:600; color:var(--muted); white-space:nowrap; }
+    .stat-box .stat-val { white-space:nowrap; }
+    .stat-box .stat-meta { min-height:1.2em; }
     .stat-label { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; font-weight:700; }
     
     .c-ir { color:#0969a5; } .c-tc { color:#b42318; } .c-rate { color:#146c2e; } .c-lux { color:#765a00; }
@@ -105,6 +116,11 @@
     .form-group { margin-bottom:12px; min-width:0; }
     /* Container query for form-pair: 2-col only when container is wide enough */
     .control-card { container-type:inline-size; }
+    /* Card skeleton: title + [scroll body] + [pinned footer]. Anything that is not
+       the scroll body keeps its natural height and stays in view. */
+    .control-card { display:flex; flex-direction:column; min-height:0; }
+    .control-card > .card-title { flex:0 0 auto; }
+    #setupForm, #runOverview { flex:0 1 auto; min-height:0; }
     .form-pair { display:grid; grid-template-columns:1fr; gap:12px; }
     @container (min-width: 380px) {
       .form-pair { grid-template-columns:repeat(2, minmax(0, 1fr)); }
@@ -189,6 +205,10 @@
     .run-overview { background:#eef5fb; border:1px solid #b6cbe0; border-radius:8px; padding:12px; margin-bottom:12px; }
     .primary-metric { font-size:2rem; font-weight:700; color:#173f67; }
     .sticky-stop { position:sticky; bottom:12px; width:100%; min-height:48px; background:#b42318; color:white; border:0; border-radius:7px; font-weight:700; z-index:4; }
+    /* One stop control, not two. #stopBtn (EMERGENCY STOP) is the single owner and
+       already routes through the confirmation modal; #stickyStop duplicated it 44px
+       above with different wording for the identical action. */
+    .sticky-stop:not([hidden]) { display:none; }
     button, input, select { min-height:44px; } button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid #1d70b8; outline-offset:2px; }
     .modal-backdrop { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.65); padding:20px; }
     .modal { width:min(100%,440px); max-height:calc(100dvh - 40px); background:#fff; border-radius:10px; padding:24px; display:flex; flex-direction:column; overflow:hidden; }
@@ -321,8 +341,10 @@
     .control-footer-actions { flex:0 0 auto; }
     /* Timing readout is a stable footer readout, not part of the scroll region —
        give it its own hairline so it reads as chrome, not as clipped form content. */
-    .dashboard-grid[data-ui-state="IDLE"] .control-timing-footer { flex:0 0 auto; margin-top:10px !important; padding-top:8px; border-top:1px solid var(--line); }
-    .control-timing-footer { flex:0 0 auto; }
+    /* The timing readout is chrome: pinned to the card's visible box, never inside
+       the scroll region (it was clipped by 93px at the default scroll position). */
+    .control-timing-footer { flex:0 0 auto; position:static; margin-top:10px !important; padding-top:8px; border-top:1px solid var(--line); }
+    .dashboard-grid[data-ui-state="IDLE"] .control-timing-footer { margin-top:10px !important; }
     .mobile-advanced-toggle, .mobile-review-bar { display:none; }
     /* A finished/aborted run hides the setup form; the start CTA must not linger
        enabled above a download panel. DONE/ABORTED offer "New experiment" instead. */
@@ -437,7 +459,10 @@
     .dashboard-grid:not([data-ui-state="IDLE"]) .control-card { padding-top:10px; }
     /* --- TIER 1: Wide desktop — viewport-contained layout, right panel gets more room --- */
     @media (min-width: 1360px) and (min-height: 800px) {
-      .dashboard-grid { grid-template-columns:minmax(0,1fr) clamp(420px, min(28vw, 580px), 580px); height:calc(100dvh - 152px); min-height:0; }
+      .dashboard-grid { grid-template-columns:minmax(0,1fr) clamp(420px, min(28vw, 580px), 580px); height:calc(100dvh - 152px); min-height:0; grid-template-rows:minmax(0,1fr); }
+      /* The monitor column owns its own scroll: a row taller than the shell must not
+         push the document (measured 332px of page overflow before this rule). */
+      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
       .right-col { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; overflow:hidden; min-height:0; }
       .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
       .control-card > .card-title { position:sticky; top:0; z-index:5; margin-bottom:10px; padding:10px 0 10px 0; background:var(--surface); }
@@ -458,7 +483,8 @@
     }
     /* --- TIER 2: Tall narrow — viewport-contained with tighter right panel --- */
     @media (min-width: 901px) and (max-width: 1359px) and (min-height: 800px) {
-      .dashboard-grid { height:calc(100dvh - 152px); min-height:0; }
+      .dashboard-grid { height:calc(100dvh - 152px); min-height:0; grid-template-rows:minmax(0,1fr); }
+      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
       .right-col { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; overflow:hidden; min-height:0; }
       .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
       .control-card > .card-title { position:sticky; top:0; z-index:5; margin-bottom:10px; padding:10px 0 10px 0; background:var(--surface); }
@@ -537,7 +563,8 @@
       .lux-chart-container { height:170px; }
       .result-cards { grid-template-columns:1fr 1fr; }
       /* Stat boxes: let them wrap fluidly instead of cramming 5 across */
-      .status-grid { grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); }
+      .status-grid { grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); grid-auto-rows:1fr; }
+      .stat-box .stat-label { min-height:2.9em; font-size:.7rem; letter-spacing:0; }
       .status-grid .stat-box:last-child { grid-column:auto; }
       .stat-val { font-size:1.3rem; }
       .monitoring-empty { min-height:150px; padding:20px 16px; }
@@ -914,7 +941,7 @@
 
             <div id="runOverview" class="run-overview" hidden><strong id="runOverviewTitle">Run overview — configuration locked</strong><div id="controlMetric" class="primary-metric">Control temperature: -- °C</div><div id="runSummary">Waiting for run details…</div></div>
             <button id="stopBtn" class="btn-stop" onclick="openStopModal()">⛔ EMERGENCY STOP</button>
-            <button id="stickyStop" class="sticky-stop" type="button" hidden onclick="openStopModal()">Stop experiment safely</button>
+            <button id="stickyStop" class="sticky-stop" type="button" hidden onclick="openStopModal()" aria-label="Stop experiment safely">Stop experiment safely</button>
 
             <div id="finishedPanel" style="display:none;">
                 <div style="text-align:center; margin-bottom:15px; color:#28a745; font-weight:bold;">✅ Experiment Complete!</div>
