@@ -172,7 +172,8 @@
     .phase-ready.phase-ready-waiting { border-left-color:#9a6700; background:#f7f4ec; color:#6b5d2a; font-weight:600; }
     .phase-ready.phase-ready-blocked { border-left-color:#b42318; background:#fff1f0; color:#8f1d14; }
     .hardware-lock-note { margin-top:6px; font-size:.82rem; color:#8f1d14; }
-    .stat-meta { min-height:1.2em; margin-top:4px; color:var(--muted); font-size:.72rem; font-weight:600; }
+    .c-idle { color:var(--muted) !important; }
+        .stat-meta { min-height:1.2em; margin-top:4px; color:var(--muted); font-size:.72rem; font-weight:600; }
     .btn-start:disabled { background:#9aa5b1; cursor:not-allowed; opacity:.65; }
     .start-hint { margin-top:6px; font-size:.82rem; color:#9a6700; }
     .troubleshooting { margin-top:12px; font-size:.85rem; color:#52606d; }
@@ -272,7 +273,40 @@
     .utilities-menu a:hover { background:var(--surface-soft); }
     .archive-badge { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#173f67; color:#fff; font-size:.68rem; font-weight:700; }
     .status-text { display:inline-flex; align-items:center; min-height:28px; font-weight:600; }
-    .monitoring-empty { min-height:clamp(220px,42vh,420px); flex:1 1 auto; display:grid; place-content:center; text-align:center; padding:24px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
+    .monitoring-empty { min-height:0; display:grid; place-content:center; text-align:center; padding:24px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
+    /* Idle: the empty monitoring card must not claim the stage — it collapses to a
+       compact status strip so the setup form owns the screen until a run exists. */
+    .dashboard-grid[data-ui-state="IDLE"] .left-col > section.card { flex:0 0 auto; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty { padding:14px 16px; grid-auto-flow:row; align-items:start; justify-items:start; text-align:left; column-gap:12px; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty { grid-template-columns:auto minmax(0,1fr); align-items:center; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty-icon { font-size:1.35rem; grid-row:1; }
+    .dashboard-grid[data-ui-state="IDLE"] .me-copy { min-width:0; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty h2 { margin:0; font-size:1rem; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty p { margin:2px 0 0; font-size:.86rem; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty .troubleshooting { grid-column:1 / -1; margin-top:4px; text-align:left; width:100%; }
+    .dashboard-grid[data-ui-state="IDLE"] #resultSummaryCards { display:none; }
+    /* Idle stage filler: real recent runs from /api/experiments, not decoration. */
+    .idle-recent-runs { margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+    .irr-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; }
+    .irr-head > span { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .irr-head a { font-size:.78rem; font-weight:600; color:var(--navy); text-decoration:none; }
+    .irr-head a:hover { text-decoration:underline; }
+    .irr-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+    .irr-list li { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:baseline; gap:10px; padding:6px 8px; border-radius:6px; }
+    .irr-list li:nth-child(odd) { background:var(--surface-soft); }
+    .irr-list .irr-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.84rem; font-weight:600; color:var(--ink); }
+    .irr-list .irr-meta { font-size:.72rem; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .irr-list .irr-status { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; padding:1px 7px; border-radius:999px; background:#e9eef3; color:#43586c; }
+    .irr-list .irr-status[data-s="COMPLETED"] { background:#e3f4e7; color:#146c2e; }
+    .irr-list .irr-status[data-s="STOPPED"], .irr-list .irr-status[data-s="ABORTED"] { background:#fdeceb; color:#b42318; }
+    /* Dark ground: the light pill fills would glare, so restate every state. */
+    [data-theme="dark"] .irr-list .irr-status { background:#2b3b4a; color:#c2d0dd; }
+    [data-theme="dark"] .irr-list .irr-status[data-s="COMPLETED"], [data-theme="dark"] .irr-list .irr-status[data-s="DONE"] { background:#1e3b2b; color:#7ed69a; }
+    [data-theme="dark"] .irr-list .irr-status[data-s="STOPPED"], [data-theme="dark"] .irr-list .irr-status[data-s="ABORTED"] { background:#42211f; color:#f08d82; }
+    [data-theme="dark"] .irr-list li:nth-child(odd) { background:#232f3b; }
+    [data-theme="dark"] .irr-head a { color:#7fa8cf; }
+    .irr-empty { font-size:.82rem; color:var(--muted); padding:6px 8px; }
+    .dashboard-grid:not([data-ui-state="IDLE"]) .monitoring-empty { min-height:clamp(220px,42vh,420px); }
     #monitoringData:not([hidden]) { flex:1 1 auto; display:flex; flex-direction:column; }
     #monitoringData:not([hidden]) .chart-container { flex:1 1 auto; min-height:340px; }
     #resultSummaryCards:empty { margin:0; }
@@ -280,8 +314,23 @@
     .monitoring-empty h2 { margin:12px 0 4px; font-size:1.2rem; }
     .monitoring-empty p { margin:0; color:var(--muted); }
     .control-card { margin-bottom:8px; }
-    .control-action-bar { padding:12px 0 8px; position:sticky; top:0; z-index:6; background:var(--surface); }
+    /* Pinned action bar: the start/stop CTA stays visible while the form scrolls. */
+    .control-card { display:flex; flex-direction:column; }
+    .control-action-bar { padding:12px 0 8px; position:sticky; top:0; z-index:6; flex:0 0 auto; background:var(--surface); }
+    #setupForm { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain; }
+    .control-footer-actions { flex:0 0 auto; }
     .mobile-advanced-toggle, .mobile-review-bar { display:none; }
+    /* A finished/aborted run hides the setup form; the start CTA must not linger
+       enabled above a download panel. DONE/ABORTED offer "New experiment" instead. */
+    .dashboard-grid[data-ui-state="DONE"] .control-action-bar,
+    .dashboard-grid[data-ui-state="ABORTED"] .control-action-bar { display:none; }
+    .dashboard-grid[data-ui-state="RUNNING"] .control-action-bar,
+    .dashboard-grid[data-ui-state="STOPPING"] .control-action-bar { display:none; }
+    /* On desktop the disclosure button is hidden, so the section must never stay
+       collapsed — otherwise Illumination and Safety are unreachable entirely. */
+    .mobile-advanced-content { display:block; }
+    .mobile-advanced-content[hidden] { display:block !important; }
+    .mobile-advanced-fieldset > legend { display:block; }
     .mobile-advanced-summary { color:var(--muted); font-size:.78rem; font-weight:500; }
     .system-log-toggle { width:100%; min-height:44px; border:0; background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
     .system-log-card { margin-top:16px; }
@@ -345,14 +394,18 @@
     .field-cluster { border:0; padding:0; margin:0 0 6px; }
     .field-cluster > .cluster-label { display:block; margin:2px 0 8px; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; font-weight:700; color:var(--muted); }
     .field-cluster + .field-cluster { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
-    .derived-summary { margin-top:10px; padding:8px 10px; border-radius:8px; background:var(--surface-soft); border:1px solid var(--line);
-      font-size:.78rem; color:var(--ink); display:flex; align-items:center; gap:6px; }
+    .derived-summary { margin-top:8px; padding:6px 9px; border-radius:6px; background:var(--surface-soft); border:1px solid var(--line);
+      font-size:.76rem; color:var(--ink); display:flex; align-items:center; gap:6px; line-height:1.35; }
     .derived-summary .ds-icon { color:var(--accent); }
     .derived-summary strong { color:var(--navy); font-weight:700; }
     [data-theme="dark"] .derived-summary { background:var(--surface-soft); }
     /* --- Mode micro-diagram (thermal profile schematic) --- */
     .mode-diagram { margin:0 0 12px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); }
     .mode-diagram svg { display:block; width:100%; height:auto; }
+    /* The sidebar is a working panel, not a poster: the profile diagram is a cue,
+       so it renders at a fixed small height instead of 97px per mode. */
+    .mode-diagram { padding:5px 8px; margin-bottom:8px; max-height:38px; overflow:hidden; }
+    .mode-diagram svg { height:28px; width:auto; max-width:100%; margin:0 auto; }
     /* modeProgress is live run telemetry; hide it while idle (setup panel already shows the mode) */
     .dashboard-grid[data-ui-state="IDLE"] #modeProgress { display:none; }
     .md-axis { stroke:var(--line); stroke-width:1; fill:none; }
@@ -360,14 +413,31 @@
     .md-target { stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
     .md-trace { fill:none; stroke:var(--accent); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
     .md-dot { fill:var(--accent); }
-    .md-label { fill:var(--muted); font-size:8.5px; font-family:inherit; font-weight:600; }
+    .md-label { fill:var(--muted); font-size:11px; font-family:inherit; font-weight:600; }
+    /* Density pass for the setup sidebar: it is read at a glance during a run. */
+    .mode-tab-panel .mode-desc { margin:0 0 8px; }
+    .mode-tab-panel { padding-top:8px; }
+    #setupForm .setup-section { margin:0 0 8px !important; padding:10px !important; }
+    #setupForm .form-group { margin-bottom:8px; }
+    .field-hint { display:block; margin-top:2px; font-size:.72rem; color:var(--muted); line-height:1.3; }
+    /* --- RUN-STATE STAGE: when a run exists the live stage takes the full width
+       and the setup panel becomes a collapsible right-hand drawer. ------------ */
+    .dashboard-grid[data-ui-state="RUNNING"],
+    .dashboard-grid[data-ui-state="STOPPING"],
+    .dashboard-grid[data-ui-state="DONE"],
+    .dashboard-grid[data-ui-state="ABORTED"] {
+      grid-template-columns:minmax(0,1fr) clamp(300px, min(24vw, 380px), 380px);
+    }
+    /* The setup form is hidden by JS during a run; what remains in the drawer is the
+       run overview, the stop control and the timing readout. Reclaim the width. */
+    .dashboard-grid:not([data-ui-state="IDLE"]) .control-card { padding-top:10px; }
     /* --- TIER 1: Wide desktop — viewport-contained layout, right panel gets more room --- */
     @media (min-width: 1360px) and (min-height: 800px) {
       .dashboard-grid { grid-template-columns:minmax(0,1fr) clamp(420px, min(28vw, 580px), 580px); height:calc(100dvh - 152px); min-height:0; }
       .right-col { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; overflow:hidden; min-height:0; }
       .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
       .control-card > .card-title { position:sticky; top:0; z-index:5; margin-bottom:10px; padding:10px 0 10px 0; background:var(--surface); }
-      #setupForm { display:grid; grid-template-columns:1fr; grid-template-areas:"primary" "secondary" "summary" "action"; row-gap:10px; align-items:start; }
+      #setupForm { display:grid; grid-template-columns:1fr; grid-template-areas:"primary" "secondary" "summary" "action"; row-gap:10px; align-items:start; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain; }
       .setup-column { display:flex; flex-direction:column; gap:10px; min-width:0; }
       .setup-column-primary { grid-area:primary; }
       .setup-column-secondary { grid-area:secondary; }
@@ -426,7 +496,7 @@
       #systemLogCard { position:static; flex:0 0 44px; height:44px; margin:0; padding:4px 8px; overflow:hidden; }
       .system-log-toggle { min-height:32px; }
       #systemLogCard[data-collapsed="true"] .system-log-content { display:none; }
-      #setupForm { height:auto; overflow:visible; }
+      #setupForm { height:auto; overflow-y:auto; overflow-x:hidden; min-height:0; scrollbar-gutter:stable; overscroll-behavior:contain; }
       #setupForm fieldset { padding:8px 0 2px; }
       #setupForm .setup-column-primary > fieldset:first-child { display:grid; grid-template-columns:1fr 1fr; column-gap:10px; align-items:start; }
       #setupForm .setup-column-primary > fieldset:first-child > legend { grid-column:1 / -1; }
@@ -484,7 +554,7 @@
       .control-action-bar { display:none; }
       .mobile-review-bar { position:static; width:100%; display:flex; align-items:center; gap:10px; margin:12px 0 0; padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); box-shadow:0 2px 10px rgba(23,63,103,.12); }
       .mobile-review-summary { min-width:0; flex:1 1 auto; overflow:hidden; color:var(--muted); font-size:.78rem; line-height:1.25; }
-      .mobile-review-summary strong, .mobile-review-summary span { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .mobile-review-summary strong, .mobile-review-summary span { display:block; min-width:0; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
       .mobile-review-summary strong { color:var(--ink); font-size:.88rem; }
       .mobile-review-bar .btn-start { flex:0 0 auto; width:auto; min-width:clamp(132px,40vw,170px); margin:0; white-space:nowrap; }
       body.mobile-review-visible { padding-bottom:8px; }
@@ -560,6 +630,7 @@
       body.mobile-review-visible { padding-bottom:96px; }
       .mobile-review-bar { position:fixed; left:0; right:0; bottom:0; z-index:50; width:auto; margin:0;
         border:0; border-top:1px solid var(--line); border-radius:0;
+        align-items:flex-start;
         padding:10px 12px calc(10px + env(safe-area-inset-bottom));
         box-shadow:0 -6px 20px rgba(23,63,103,.16); }
       .mobile-review-ready { display:block; font-size:.82rem; font-weight:700; margin-bottom:2px; color:var(--muted); }
@@ -654,11 +725,11 @@
             </div>
             <div class="card stat-box">
                 <div class="stat-label">Heating Rate (IR)</div>
-                <div class="stat-val c-rate" style="font-size:1.2rem;" id="rateIR">— °C/s</div><div class="stat-meta" id="healthRateIR">Unavailable while idle</div>
+                <div class="stat-val c-idle" style="font-size:1.2rem;" id="rateIR">— °C/s</div><div class="stat-meta" id="healthRateIR">Unavailable while idle</div>
             </div>
             <div class="card stat-box">
                 <div class="stat-label">Heating Rate (TC)</div>
-                <div class="stat-val c-rate" style="font-size:1.2rem;" id="rateTC">— °C/s</div><div class="stat-meta" id="healthRateTC">Unavailable while idle</div>
+                <div class="stat-val c-idle" style="font-size:1.2rem;" id="rateTC">— °C/s</div><div class="stat-meta" id="healthRateTC">Unavailable while idle</div>
             </div>
             <div class="card stat-box">
                 <div class="stat-label">Current Lux</div>
@@ -676,8 +747,10 @@
             <ol id="phaseStepper" class="phase-stepper" aria-label="Experiment phases" hidden></ol>
             <div id="monitoringEmpty" class="monitoring-empty" role="status" aria-live="polite">
                 <div class="monitoring-empty-icon" aria-hidden="true">⌁</div>
-                <h2 id="monitoringEmptyTitle">Waiting for telemetry</h2>
-                <p id="monitoringEmptyContext">Connect ESP32 to begin monitoring.</p>
+                <div class="me-copy">
+                    <h2 id="monitoringEmptyTitle">Waiting for telemetry</h2>
+                    <p id="monitoringEmptyContext">Connect ESP32 to begin monitoring.</p>
+                </div>
                 <details id="troubleshootingPanel" class="troubleshooting">
                     <summary>Troubleshooting steps</summary>
                     <ul>
@@ -686,6 +759,10 @@
                         <li>Restart the backend if the device was recently reconnected</li>
                     </ul>
                 </details>
+            </div>
+            <div id="idleRecentRuns" class="idle-recent-runs" hidden>
+                <div class="irr-head"><span>Recent runs</span><a href="/history">Open archive →</a></div>
+                <ul id="idleRecentList" class="irr-list"></ul>
             </div>
             <div id="monitoringData" hidden>
                 <div id="telemetryNotice" class="telemetry-notice" role="status" aria-live="assertive" hidden></div>
@@ -1050,6 +1127,48 @@ function renderArchiveCount(count) {
         b.textContent=model.text;
     });
 }
+/* Idle stage filler — recent runs, the single reader for both this list and the
+   archive badge. Only renders while the grid is IDLE; a run takes the stage back. */
+var idleRunsCache=null;
+function formatIdleRunTime(iso) {
+    if(!iso)return '—';
+    var d=new Date(iso);
+    if(isNaN(d.getTime()))return '—';
+    var p=function(n){return String(n).padStart(2,'0');};
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function renderIdleRecentRuns(runs) {
+    var box=document.getElementById('idleRecentRuns'), list=document.getElementById('idleRecentList');
+    if(!box||!list)return;
+    var uiState=document.querySelector('.dashboard-grid').getAttribute('data-ui-state');
+    var rows=(runs||[]).slice(0,6);
+    if(uiState!=='IDLE'||!rows.length){box.hidden=true;list.replaceChildren();return;}
+    list.replaceChildren();
+    rows.forEach(function(r){
+        var li=document.createElement('li');
+        var name=document.createElement('span');
+        name.className='irr-name';
+        name.textContent=r.sample_name||('Experiment #'+r.id);
+        name.title=(r.sample_name||'')+' · '+(r.operator_name||'')+' · '+(r.mode||'');
+        var meta=document.createElement('span');
+        meta.className='irr-meta';
+        meta.textContent=formatIdleRunTime(r.started_at);
+        var st=document.createElement('span');
+        st.className='irr-status';
+        st.dataset.s=r.status||'';
+        st.textContent=r.status||'—';
+        li.appendChild(name);li.appendChild(meta);li.appendChild(st);
+        list.appendChild(li);
+    });
+    box.hidden=false;
+}
+function loadIdleRecentRuns() {
+    if(idleRunsCache){renderIdleRecentRuns(idleRunsCache);return;}
+    fetch('/api/experiments').then(function(r){return r.ok?r.json():[];}).then(function(rows){
+        idleRunsCache=Array.isArray(rows)?rows:[];
+        renderIdleRecentRuns(idleRunsCache);
+    }).catch(function(){renderIdleRecentRuns([]);});
+}
 function updateControlScrollHint() { if(!document||typeof document.querySelector!=='function')return;var card=document.querySelector('.control-card'),hint=document.getElementById('controlScrollHint');if(!card||!hint)return;var overflowing=card.scrollHeight>card.clientHeight+2,atBottom=card.scrollTop+card.clientHeight>=card.scrollHeight-2;hint.hidden=!overflowing||atBottom; }
 function revealInvalidSetupField(error) { var field=null;if(/Maximum temperature/i.test(error))field=document.getElementById('maxTemp');else if(/Target lux/i.test(error))field=document.getElementById('targetLux');else if(/Interval/i.test(error))field=document.getElementById('interval');if(field&&typeof field.closest==='function'){var section=field.closest('.mobile-advanced-fieldset');if(section)setMobileAdvancedExpanded(section,true,field);} }
 function field(data, names, fallback) { for(var i=0;i<names.length;i++) if(data && data[names[i]]!==undefined && data[names[i]]!==null) return data[names[i]]; return fallback; }
@@ -1381,7 +1500,7 @@ function initChart() {
         },
         options: {
             responsive: true, maintainAspectRatio: false, animation: false, 
-            scales: { x: { type: 'linear', position: 'bottom', title: { display: true, text: 'Time (s)' } }, y: { title: { display: true, text: 'Temperature (°C)' }, suggestedMin: 25, suggestedMax: 100 } },
+            scales: { x: { type: 'linear', position: 'bottom', title: { display: true, text: 'Time (s)' } }, y: { title: { display: true, text: 'Temperature (°C)' } } },
             plugins: { legend: { display: false }, zoom: { pan: { enabled: true, mode: 'x', onPanComplete:function(){setChartZoomActive(true);} }, zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'x', onZoomComplete:function(){setChartZoomActive(true);} } }, tooltip: { mode: 'index', intersect: false } }
         }
     });
@@ -1399,12 +1518,37 @@ function applyChannelVisibility(){
         if(luxChart&&c==='lux')luxChart.data.datasets[0].hidden=hidden;
     });
 }
+function fitTemperatureAxis(view){
+    // The temperature axis used to be pinned at 20-100 °C. At idle the trace sits
+    // at ~22 °C, so the whole plot read as empty. Fit the window to the data we
+    // actually have, with padding, and only when the user has not zoomed.
+    if(!chart || chartZoomActive) return;
+    var vals=[];
+    view.forEach(function(p){
+        ['ir','tc','setpoint','toleranceLower','toleranceUpper'].forEach(function(k){
+            var v=p[k];
+            if(typeof v==='number' && isFinite(v)) vals.push(v);
+        });
+    });
+    var y=chart.options.scales.y;
+    if(!vals.length){
+        // Nothing to plot yet: show a calm ambient band instead of a dead 20-100 range.
+        y.min=18; y.max=32;
+        return;
+    }
+    var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
+    var pad=Math.max(2,(hi-lo)*0.15);
+    y.min=Math.floor((lo-pad)*10)/10;
+    y.max=Math.ceil((hi+pad)*10)/10;
+    if(y.max-y.min<4){ y.max=y.min+4; }   // never a razor-thin band
+}
 function applyChartView(){
     var view=selectScientificView(scientificSeries,chartWindow), domain=chartDomain(view.map(function(p){return {x:p.x};}),'all');
     if(chart){
         ['ir','tc','toleranceLower','toleranceUpper','setpoint','safety','plateau'].forEach(function(k,i){chart.data.datasets[i].data=pointData(view,k);});
         chart.options.plugins.phaseRegions={regions:derivePhaseRegions(view,activeMode||valueOf('experimentMode'))};
         if(!chartZoomActive){chart.options.scales.x.min=domain.min;chart.options.scales.x.max=domain.max;}
+        fitTemperatureAxis(view);
         chart.update('none');
     }
     if(luxChart){
@@ -1469,8 +1613,8 @@ function updateLiveRate(ir, tc, time, stateCode) {
          // Not in heating phase - reset everything and show unavailable, not a measured zero.
          document.getElementById('rateIR').innerHTML = "— <small>°C/s</small>";
          document.getElementById('rateTC').innerHTML = "— <small>°C/s</small>";
-         document.getElementById('rateIR').className = "stat-val c-tc";
-         document.getElementById('rateTC').className = "stat-val c-tc";
+         document.getElementById('rateIR').className = "stat-val c-idle";
+         document.getElementById('rateTC').className = "stat-val c-idle";
          liveHeatingBufferIR = [];
          liveHeatingBufferTC = [];
          heatingStartTime = 0;
@@ -1729,7 +1873,7 @@ function updateStatus() {
                     }
                 });
             }
-        } else { renderHealth(true,null,null);renderSensorCards(true,null,null);renderEsp32Indicator(true,null);renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true); }
+        } else { renderHealth(true,null,null);renderSensorCards(true,null,null);renderEsp32Indicator(true,null);renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true);applyChartView(); }
     }).catch(handleBackendFailure);
 }
 
@@ -2057,6 +2201,8 @@ function resetChartData() {
     document.getElementById('valTime').innerText = "00:00"; 
     document.getElementById('rateIR').innerHTML = "— <small>°C/s</small>";
     document.getElementById('rateTC').innerHTML = "— <small>°C/s</small>";
+    document.getElementById('rateIR').className = "stat-val c-idle";
+    document.getElementById('rateTC').className = "stat-val c-idle";
     
     document.getElementById('cycleTableBody').innerHTML = '<tr><td colspan="5" style="color:#999; font-style:italic;">Waiting for the first cycle to finish...</td></tr>';
     document.getElementById('cycleTableFoot').style.display = 'none';
@@ -2078,6 +2224,7 @@ function setUIState(state, clearTerminal) {
     document.getElementById('runOverview').hidden=!view.showStop;
     document.getElementById('stickyStop').hidden=!view.showStop;
     document.querySelector('.dashboard-grid').setAttribute('data-ui-state',state);
+    if(typeof renderIdleRecentRuns==='function')renderIdleRecentRuns(idleRunsCache||[]);
     if(document.body&&document.body.classList)document.body.classList.toggle('mobile-review-visible',state==='IDLE');
 
     var timeLabel=document.getElementById('timeLabel');
@@ -2119,6 +2266,7 @@ fetch('/api/get_config').then(function(r) { return r.json(); }).then(function(co
 
 // Archive count badge + utilities overflow menu dismissal
 fetch('/api/archive/count').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d)renderArchiveCount(d.count);}).catch(function(){});
+try{loadIdleRecentRuns();}catch(e){}
 (function(){
     var btn=document.getElementById('modeHelpBtn');
     if(!btn)return;
