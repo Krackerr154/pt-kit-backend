@@ -1023,7 +1023,7 @@ var currentExpId = null;
 var lastTelemetryAt = null;
 var isStopping = false;
 var terminalUiState = null;
-var lastTelemetrySignature = null, lastTelemetrySample = null, activeMode = null, stopModalOpener = null;
+var lastTelemetrySample = null, activeMode = null, stopModalOpener = null;
 var lastEsp32State = 'disconnected';
 var lastUserLogMessage = null;
 
@@ -1350,8 +1350,8 @@ function getEsp32Indicator(backendOnline, ageSeconds) {
     if(ageSeconds>=4) return {state:'stale',label:'ESP32 stale',icon:'🟠'};
     return {state:'connected',label:'ESP32 connected',icon:'🟢'};
 }
-function renderEsp32Indicator(backendOnline, ageSeconds) {
-    var status=getEsp32Indicator(backendOnline,ageSeconds), box=document.getElementById('connStatus');
+function renderEsp32Indicator(backendOnline, ageSeconds, deviceConnected) {
+    var status=getEsp32Indicator(backendOnline&&deviceConnected!==false,ageSeconds), box=document.getElementById('connStatus');
     box.textContent=status.icon+' '+status.label;
     box.style.color=status.state==='connected'?'#137333':status.state==='stale'?'#9a6700':'#b42318';
     if(status.state==='connected'&&lastEsp32State==='disconnected')log('ESP32 connected');
@@ -1371,10 +1371,10 @@ function getReadinessModel(esp32State) {
 function formatAge(age) {
     return age===null||age===undefined||!Number.isFinite(Number(age))?'unknown':Math.max(0,Math.floor(Number(age)))+'s ago';
 }
-function renderSensorCards(backendOnline, latest, age) {
+function renderSensorCards(backendOnline, latest, age, deviceConnected) {
     var channels=[['IR','valIR','healthIR',latest&&latest.ir_temp,1,'°C'],['TC','valTC','healthTC',latest&&latest.tc_temp,1,'°C'],['Lux','valLux','healthLux',latest&&latest.current_lux,0,'lx']];
     channels.forEach(function(item){
-        var value=item[3],health=getChannelHealth(backendOnline,latest?age:null,value),valueBox=document.getElementById(item[1]),meta=document.getElementById(item[2]);
+        var value=item[3],health=getChannelHealth(backendOnline&&deviceConnected!==false,latest?age:null,value),valueBox=document.getElementById(item[1]),meta=document.getElementById(item[2]);
         if(valueBox)valueBox.textContent=latest&&value!==null&&value!==undefined&&Number.isFinite(Number(value))?formatSensorValue(value,item[4],item[5]):'— '+item[5];
         if(meta)meta.textContent=!latest?'No data':health.state==='live'?'Live':health.label+' · last valid '+formatAge(age);
         if(valueBox)valueBox.style.opacity=health.state==='live'?'1':'.62';
@@ -1458,7 +1458,12 @@ function renderDerivedSummaries() {
         setDerived('plateauDerived','Up to <strong>'+formatPlannedDuration(disc*60+conf+phold*60)+'</strong> worst case (discover + confirm + hold)');
     } else setDerived('plateauDerived','');
 }
-function advanceTelemetryState(previous,sample,now) { var signature=sampleSignature(sample);return {signature:signature,lastTelemetryAt:signature!==previous.signature?now:previous.lastTelemetryAt}; }
+function readDeviceTelemetry(device,now) {
+    // Age comes from the server's packet receipt time, never from changing values
+    // or the moment this browser first sees a cached sample.
+    var age=device&&typeof device.age_seconds==='number'&&Number.isFinite(device.age_seconds)&&device.age_seconds>=0?device.age_seconds:null;
+    return {lastTelemetryAt:age===null?null:now-age*1000,ageSeconds:age,deviceConnected:!!device&&device.connected===true&&age!==null};
+}
 function getChannelHealth(backendOnline,ageSeconds,value) { return getHealthState(backendOnline,ageSeconds,value!==null&&value!==''&&Number.isFinite(Number(value))); }
 function resolveActiveMode(running,backendMode,setupMode) { return running&&backendMode?backendMode:setupMode; }
 function validateStopResponse(response,body) { if(!response.ok||!body||body.status!=='stopped')throw new Error((body&&(body.detail||body.message))||('Stop rejected (HTTP '+response.status+')'));return body; }
@@ -1524,13 +1529,14 @@ function renderPhaseStepper(mode,stateCode,terminalState) {
     var model=getPhaseStep(mode,stateCode,terminalState), box=document.getElementById('phaseStepper');
     box.innerHTML=model.steps.map(function(label,i){return '<li class="'+(i<model.current?'completed':'upcoming')+'"'+(i===model.current?' aria-current="step"':'')+'>'+(i<model.current?'Completed: ':i===model.current?'Current: ':'Upcoming: ')+label+'</li>';}).join('');
 }
-function renderHealth(backendOnline,latest,age) {
-    var valid=latest&&[latest.ir_temp,latest.tc_temp,latest.current_lux].every(function(v){return v!==null&&v!==''&&Number.isFinite(Number(v));}), health=getHealthState(backendOnline,latest?age:null,valid);
-    var channel=function(label,value){var h=getChannelHealth(backendOnline,latest?age:null,value);return [label,h.label+(latest?' • '+formatSensorValue(value,label==='Lux'?0:1,label==='Lux'?'lx':'°C'):'')];};
-    var values=latest?[['Backend',backendOnline?'Online':'Disconnected'],['Telemetry',health.label],channel('IR',latest.ir_temp),channel('TC',latest.tc_temp),channel('Lux',latest.current_lux),['Last sample',Math.max(0,Math.floor(age))+'s ago']]:[['Backend',backendOnline?'Online':'Disconnected'],['Telemetry','Waiting'],['Device','Waiting for first sample']];
+function renderHealth(backendOnline,latest,age,deviceConnected) {
+    var telemetryOnline=backendOnline&&deviceConnected!==false;
+    var valid=latest&&[latest.ir_temp,latest.tc_temp,latest.current_lux].every(function(v){return v!==null&&v!==''&&Number.isFinite(Number(v));}), health=getHealthState(telemetryOnline,latest?age:null,valid);
+    var channel=function(label,value){var h=getChannelHealth(telemetryOnline,latest?age:null,value);return [label,h.label+(latest?' • '+formatSensorValue(value,label==='Lux'?0:1,label==='Lux'?'lx':'°C'):'')];};
+    var values=latest?[['Backend',backendOnline?'Online':'Disconnected'],['Telemetry',health.label],channel('IR',latest.ir_temp),channel('TC',latest.tc_temp),channel('Lux',latest.current_lux),['Last sample',formatAge(age)]]:[['Backend',backendOnline?'Online':'Disconnected'],['Telemetry','Waiting'],['Device','Waiting for first sample']];
     var box=document.getElementById('healthCluster');box.replaceChildren();values.forEach(function(x){var item=document.createElement('div'),label=document.createElement('span'),strong=document.createElement('strong');item.className='health-item';label.textContent=x[0];strong.textContent=x[1];item.append(label,strong);box.appendChild(item);});
     document.getElementById('backendStatus').textContent=backendOnline?'Backend online':'Backend offline';
-    document.getElementById('sampleFreshness').textContent=latest?'Sample: '+Math.max(0,Math.floor(age))+'s ago':'Sample: waiting';
+    document.getElementById('sampleFreshness').textContent=latest?'Sample: '+formatAge(age):'Sample: waiting';
 }
 function setPageModalIsolation(isolated) {
     var shell=document.querySelector('.page-shell');
@@ -1856,11 +1862,12 @@ function updateStatus() {
             var mode=resolveActiveMode(isRunning,activeMode,valueOf('experimentMode'));
             dataList.forEach(function(sensor){appendScientificSample(scientificSeries,sensor,exp||{},mode);});
             applyChartView();
-            var telemetry=advanceTelemetryState({signature:lastTelemetrySignature,lastTelemetryAt:lastTelemetryAt},latest,Date.now());lastTelemetrySignature=telemetry.signature;lastTelemetryAt=telemetry.lastTelemetryAt;lastTelemetrySample=latest;var age=(Date.now()-lastTelemetryAt)/1000;
+            var telemetry=readDeviceTelemetry(data.device,Date.now());
+            lastTelemetryAt=telemetry.lastTelemetryAt;lastTelemetrySample=latest;var age=telemetry.ageSeconds;
             var hasSamples=hasValidScientificSamples();
             renderMonitoringVisibility(hasSamples,terminalUiState||(isRunning?'RUNNING':'IDLE'),true);
-            renderPhaseStepper(mode,stateCode,terminalUiState); renderPhaseVisibility(terminalUiState||(isRunning?'RUNNING':'IDLE')); renderHealth(true,latest,age); renderSensorCards(true,latest,age); renderEsp32Indicator(true,age);
-            renderTelemetryOverlay(age>=10?'offline':age>=4?'stale':'live',age);
+            renderPhaseStepper(mode,stateCode,terminalUiState); renderPhaseVisibility(terminalUiState||(isRunning?'RUNNING':'IDLE')); renderHealth(true,latest,age,telemetry.deviceConnected); renderSensorCards(true,latest,age,telemetry.deviceConnected); renderEsp32Indicator(true,age,telemetry.deviceConnected);
+            renderTelemetryOverlay(!telemetry.deviceConnected||age>=10?'offline':age>=4?'stale':'live',age);
             var overlay=document.getElementById('chartOverlay');
             if(stateCode===15&&!terminalUiState){setUIState('ABORTED');showMonitoringNotice('Experiment aborted for safety. Lamp is off; recorded data is retained.','ABORTED');}
             else if(isRunning&&startWaitData&&hasSamples){overlay.hidden=false;overlay.className='chart-overlay';overlay.textContent='Waiting for first experiment sample after start';} else overlay.hidden=true;
@@ -1947,7 +1954,7 @@ function updateStatus() {
 }
 
 function handleBackendFailure() {
-    var age=lastTelemetryAt?(Date.now()-lastTelemetryAt)/1000:null,hasSamples=hasValidScientificSamples();
+    var age=lastTelemetryAt!==null?(Date.now()-lastTelemetryAt)/1000:null,hasSamples=hasValidScientificSamples();
     renderEsp32Indicator(false,age);renderHealth(false,lastTelemetrySample,age);renderSensorCards(false,lastTelemetrySample,age);
     renderMonitoringVisibility(hasSamples,terminalUiState||(isRunning?'RUNNING':'IDLE'),false);
     renderTelemetryOverlay(hasSamples?(age!==null&&age>=10?'offline':'stale'):'none',age);

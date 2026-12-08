@@ -274,8 +274,13 @@ class VirtualESP32:
 
     def status_payload(self):
         with self.lock:
+            # This cosmetic simulator generates a new virtual packet per status
+            # read. Match the real API envelope so the UI never guesses freshness.
+            device = {"connected": self.connected,
+                      "last_seen_at": time.time() if self.connected else None,
+                      "age_seconds": 0.0 if self.connected else None}
             if not self.connected:
-                return {"active_experiment": None, "recent_data": []}
+                return {"active_experiment": None, "recent_data": [], "device": device}
             exp = None
             if self.exp:
                 exp = dict(self.exp)
@@ -284,7 +289,7 @@ class VirtualESP32:
                     exp["status"] = "COMPLETED"
                 elif self.state == "ABORTED":
                     exp["status"] = "ABORTED"
-            return {"active_experiment": exp, "recent_data": [self.sample()]}
+            return {"active_experiment": exp, "recent_data": [self.sample()], "device": device}
 
 
 DEV = VirtualESP32()
