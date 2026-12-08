@@ -2,10 +2,11 @@ const fs = require('fs');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const vm = require('node:vm');
-const html = fs.readFileSync('app/static/index.html', 'utf8');
+const html = fs.readFileSync(process.env.PTKIT_DASHBOARD_HTML || 'app/static/index.html', 'utf8');
 const inline = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)[1];
 
-function harness() {
+function harness(now = () => Date.now()) {
+  class ClockDate extends Date { static now() { return now(); } }
   const elements = new Map();
   function el(id='') {
     const queryChild=elLeaf();
@@ -14,7 +15,7 @@ function harness() {
       classList:{add(){},remove(){},toggle(){}}, appendChild(c){this.children.push(c);return c}, append(...c){this.children.push(...c)}, replaceChildren(...c){this.children=c},
       querySelector(){return queryChild}, focus(){}, addEventListener(){}, getContext(){return {}}, setAttribute(){}, removeAttribute(){}};
   }
-  function elLeaf(){return {innerText:'',textContent:'',innerHTML:'',style:{},className:'',focus(){},removeAttribute(){},setAttribute(){}}}
+  function elLeaf(){return {innerText:'',textContent:'',innerHTML:'',style:{},className:'',focus(){},getAttribute(){return null},removeAttribute(){},setAttribute(){}}}
   const document = {getElementById(id){if(!elements.has(id)) elements.set(id,el(id)); return elements.get(id)}, querySelector(){return elLeaf()},
     createElement(tag){return el(tag)}, createTextNode(text){return {textContent:text}}, addEventListener(){}};
   class Chart {
@@ -26,8 +27,8 @@ function harness() {
     update(){} destroy(){} resetZoom(){}
   }
   const fetchQueue=[];
-  const context={document,Chart,console,Date,Math,JSON,Number,parseInt,parseFloat,Promise,
-    fetch: (...args)=>(args[0]==='/api/get_config'||args[0]==='/api/archive/count')?Promise.resolve({ok:true,status:200,json:async()=>({})}):(assert.ok(fetchQueue.length,'unexpected fetch '+args[0]),Promise.resolve(fetchQueue.shift())),
+  const context={document,Chart,console,Date:ClockDate,Math,JSON,Number,parseInt,parseFloat,Promise,
+    fetch: (...args)=>(args[0]==='/api/get_config'||args[0]==='/api/archive/count'||args[0]==='/api/experiments')?Promise.resolve({ok:true,status:200,json:async()=>args[0]==='/api/experiments'?[]:{}}):(assert.ok(fetchQueue.length,'unexpected fetch '+args[0]),Promise.resolve(fetchQueue.shift())),
     setInterval(){return 1},clearInterval(){},setTimeout(fn){fn();return 1},clearTimeout(){},alert(){}};
   context.window=context;
   vm.createContext(context); vm.runInContext(inline,context,{filename:'index.inline.js'});
@@ -121,6 +122,119 @@ test('terminal clears only on reset or accepted new start', async()=>{
   const h=harness(), c=h.context; c.setUIState('ABORTED'); c.setUIState('RUNNING');
   assert.equal(h.elements.get('statusBadge').innerText,'ABORTED','generic RUNNING cannot clear terminal');
   c.resetUI(); assert.equal(h.elements.get('statusBadge').innerText,'IDLE');
+});
+
+test('cached telemetry is disconnected from the first poll on every page load', async()=>{
+  for (let reload=0; reload<2; reload++) {
+    const h=harness(), c=h.context;
+    h.queue(h.response(true,200,{
+      active_experiment:null,
+      device:{connected:false,last_seen_at:1794480803,age_seconds:2160000},
+      recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]
+    }));
+    c.updateStatus(); await tick(); await tick();
+    assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected','old server telemetry must never become connected on reload');
+    assert.equal(h.elements.get('reviewStartBtn').disabled,true);
+    assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
+    assert.match(h.elements.get('healthIR').textContent,/Offline.*2160000s ago/);
+    assert.match(h.elements.get('sampleFreshness').textContent,/2160000s ago/);
+    assert.match(h.elements.get('phaseReady').textContent,/NOT READY/);
+  }
+});
+
+test('server disconnect flag overrides a numerically fresh sample age', async()=>{
+  const h=harness(), c=h.context;
+  h.queue(h.response(true,200,{
+    active_experiment:null,
+    device:{connected:false,last_seen_at:1794480803,age_seconds:0.1},
+    recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]
+  }));
+  c.updateStatus(); await tick(); await tick();
+  assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected');
+  assert.equal(h.elements.get('reviewStartBtn').disabled,true);
+  assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
+  assert.notEqual(h.elements.get('healthIR').textContent,'Live');
+  assert.equal(h.elements.get('backendStatus').textContent,'Backend online','device disconnection is not a backend outage');
+});
+
+test('missing or malformed server age stays locked and never reads zero seconds old', async()=>{
+  for (const age of [undefined,null,-1,NaN,Infinity,'0']) {
+    const h=harness(), c=h.context;
+    h.queue(h.response(true,200,{
+      active_experiment:null,
+      device:{connected:true,last_seen_at:1794480803,age_seconds:age},
+      recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]
+    }));
+    c.updateStatus(); await tick(); await tick();
+    assert.equal(h.elements.get('reviewStartBtn').disabled,true);
+    assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
+    assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected');
+    assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: unknown','an unknown age is not a fresh sample');
+    assert.notEqual(h.elements.get('healthIR').textContent,'Live');
+  }
+});
+
+test('identical values stay live when the server continues receiving fresh packets', async()=>{
+  let now=2000000;
+  const h=harness(()=>now), c=h.context;
+  const sample={ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0};
+  for (const elapsed of [0,5000,15000]) {
+    now=2000000+elapsed;
+    h.queue(h.response(true,200,{active_experiment:null,device:{connected:true,last_seen_at:1,age_seconds:0.25},recent_data:[sample]}));
+    c.updateStatus(); await tick(); await tick();
+    assert.equal(h.elements.get('connStatus').textContent,'🟢 ESP32 connected');
+    assert.equal(h.elements.get('healthIR').textContent,'Live');
+    assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: 0s ago');
+    assert.equal(h.elements.get('reviewStartBtn').disabled,false);
+    assert.equal(h.elements.get('mobileReviewBtn').disabled,false);
+  }
+});
+
+test('fresh, stale, disconnected and recovered telemetry share one readiness decision', async()=>{
+  const h=harness(), c=h.context;
+  for (const [age,connected,state,locked] of [[0.2,true,'connected',false],[5,true,'stale',true],[12,false,'disconnected',true],[0.3,true,'connected',false]]) {
+    h.queue(h.response(true,200,{active_experiment:null,device:{connected,last_seen_at:1,age_seconds:age},recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]}));
+    c.updateStatus(); await tick(); await tick();
+    assert.equal(c.lastEsp32State,state);
+    assert.equal(h.elements.get('reviewStartBtn').disabled,locked);
+    assert.equal(h.elements.get('mobileReviewBtn').disabled,locked);
+    assert.equal(h.elements.get('backendStatus').textContent,'Backend online');
+    assert.match(h.elements.get('sampleFreshness').textContent,new RegExp(Math.floor(age)+'s ago'));
+  }
+});
+
+test('backend failure preserves server-based sample age while locking both review actions', async()=>{
+  let now=2000000;
+  const h=harness(()=>now), c=h.context;
+  h.queue(h.response(true,200,{active_experiment:null,device:{connected:false,last_seen_at:1,age_seconds:120},recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]}));
+  c.updateStatus(); await tick(); await tick();
+  now+=5000;
+  h.queue(h.response(false,503,{}));
+  c.updateStatus(); await tick(); await tick();
+  assert.equal(h.elements.get('backendStatus').textContent,'Backend offline');
+  assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: 125s ago');
+  assert.equal(h.elements.get('reviewStartBtn').disabled,true);
+  assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
+});
+
+test('missing device metadata and invalid connected flags fail closed', async()=>{
+  for (const device of [undefined,null,{}, {connected:'true',age_seconds:0},{connected:1,age_seconds:0},{age_seconds:0}]) {
+    const h=harness(), c=h.context;
+    h.queue(h.response(true,200,{active_experiment:null,device,recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]}));
+    c.updateStatus(); await tick(); await tick();
+    assert.equal(h.elements.get('reviewStartBtn').disabled,true);
+    assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
+    assert.notEqual(h.elements.get('healthIR').textContent,'Live');
+  }
+});
+
+test('an empty telemetry buffer remains locked even with a connected device envelope', async()=>{
+  const h=harness(), c=h.context;
+  h.queue(h.response(true,200,{active_experiment:null,device:{connected:true,last_seen_at:1,age_seconds:0},recent_data:[]}));
+  c.updateStatus(); await tick(); await tick();
+  assert.equal(h.elements.get('reviewStartBtn').disabled,true);
+  assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
+  assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: waiting');
 });
 
 // Security/contract checks retained alongside the real-script harness.
