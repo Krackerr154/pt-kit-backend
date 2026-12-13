@@ -1,6 +1,7 @@
 """Browser regression for dashboard freshness, using isolated API fixtures only.
 
-Run with a Python environment containing playwright and system Google Chrome:
+Run with Playwright, system Google Chrome and the pinned QA cache:
+  python tests/ptkit_fixtures.py --fetch  # one-time public dependency setup only
   python tests/verify_device_freshness.py --out /path/to/artifacts
 No request is sent to a real PT-Kit backend or instrument.
 """
@@ -12,7 +13,11 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .ptkit_fixtures import load_assets, static_response
+else:
+    from ptkit_fixtures import load_assets, static_response
+
 ORIGIN = "http://ptkit-freshness.test"
 SAMPLE = {
     "ir_temp": 21.3, "tc_temp": 23.3, "current_lux": 6,
@@ -29,7 +34,7 @@ def payload(age, connected=True):
 
 
 async def run(out):
-    html = (ROOT / "app/static/index.html").read_text()
+    assets = load_assets()
     results = []
     out.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as p:
@@ -39,33 +44,31 @@ async def run(out):
         )
         try:
             for width, height in [(1440, 900), (390, 844)]:
-                context = await browser.new_context(viewport={"width": width, "height": height})
+                context = await browser.new_context(
+                    viewport={"width": width, "height": height}, offline=True, service_workers="block",
+                )
                 page = await context.new_page()
                 errors = []
                 writes = []
                 unexpected_requests = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
                 state = {"body": payload(2160000, False), "status": 200, "polls": 0}
 
-                async def route(request_route):
+                async def route(request_route, *, writes=writes, state=state,
+                                unexpected_requests=unexpected_requests):
                     request = request_route.request
                     if request.method != "GET":
                         writes.append({"method": request.method, "url": request.url})
                         return await request_route.abort()
+                    if request.url in assets:
+                        return await request_route.fulfill(**assets[request.url])
                     if not request.url.startswith(ORIGIN + "/"):
-                        static_asset = request.resource_type in {"script", "stylesheet", "font"}
-                        allowed_source = request.url.startswith((
-                            "https://cdn.jsdelivr.net/npm/",
-                            "https://fonts.googleapis.com/css2?",
-                            "https://fonts.gstatic.com/",
-                        ))
-                        if static_asset and allowed_source:
-                            return await request_route.continue_()
                         unexpected_requests.append(request.url)
                         return await request_route.abort()
                     path = request.url.removeprefix(ORIGIN)
-                    if path == "/":
-                        return await request_route.fulfill(body=html, content_type="text/html")
+                    asset = static_response(path)
+                    if asset is not None:
+                        return await request_route.fulfill(**asset)
                     if path == "/api/current_status":
                         state["polls"] += 1
                         return await request_route.fulfill(
@@ -77,9 +80,10 @@ async def run(out):
                         return await request_route.fulfill(json={"count": 0})
                     if path == "/api/experiments":
                         return await request_route.fulfill(json=[])
-                    return await request_route.fulfill(status=404, body="Not found")
+                    unexpected_requests.append(path)
+                    return await request_route.abort()
 
-                await page.route("**/*", route)
+                await context.route("**/*", route)
                 await page.add_init_script("""window.__falseReady=[];
                     addEventListener('DOMContentLoaded',()=>{
                       new MutationObserver(()=>{
@@ -88,7 +92,7 @@ async def run(out):
                       }).observe(document.querySelector('#connStatus'),{childList:true,subtree:true});
                     });""")
 
-                async def check(name, expected, age=None):
+                async def check(name, expected, age=None, *, page=page, width=width):
                     await page.wait_for_function("""({expected,age}) => {
                         const c=document.querySelector('#connStatus');
                         const freshness=document.querySelector('#sampleFreshness')?.textContent;
@@ -118,13 +122,29 @@ async def run(out):
                     (out / "browser-freshness.json").write_text(json.dumps(results, indent=2))
                     return data
 
-                async def update(body, status=200):
+                async def update(body, status=200, *, page=page, state=state):
                     state.update(body=body, status=status)
-                    previous = state["polls"]
-                    await page.evaluate("updateStatus()")
-                    while state["polls"] <= previous:
-                        await asyncio.sleep(0.02)
-                    await page.wait_for_timeout(100)
+                    async with page.expect_response(
+                        lambda response: response.url == ORIGIN + '/api/current_status'
+                        and response.status == status, timeout=5000,
+                    ) as received:
+                        await page.evaluate("updateStatus()")
+                    response = await received.value
+                    assert await response.json() == body
+                    # Some consecutive cases share connection text and age. Wait
+                    # for the application's distinguishable post-render field.
+                    if status != 200:
+                        await page.wait_for_function(
+                            "document.querySelector('#backendStatus').textContent === 'Backend offline'"
+                        )
+                    elif not body['recent_data']:
+                        await page.wait_for_function(
+                            "document.querySelector('#sampleFreshness').textContent === 'Sample: waiting'"
+                        )
+                    elif body.get('device', {}).get('age_seconds') is None:
+                        await page.wait_for_function(
+                            "document.querySelector('#sampleFreshness').textContent === 'Sample: unknown'"
+                        )
 
                 await page.goto(ORIGIN + "/", wait_until="networkidle")
                 data = await check("cached-offline-first-load", "disconnected", 2160000)
