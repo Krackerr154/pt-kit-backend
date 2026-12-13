@@ -237,6 +237,86 @@ test('an empty telemetry buffer remains locked even with a connected device enve
   assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: waiting');
 });
 
+test('heating captions track the fit, telemetry loss and recovery without new points', async () => {
+  const h = harness(), c = h.context;
+  const samples = [0, 1, 2].map(t => ({ total_time:t, state_code:2, cycle_num:1,
+    ir_temp:24 + t/2, tc_temp:23 + t/4, current_lux:1200 }));
+  const captions = () => ['IR', 'TC'].map(ch => c.document.getElementById('healthRate' + ch).textContent);
+  const values = () => ['IR', 'TC'].map(ch => c.document.getElementById('rate' + ch).innerHTML);
+  async function poll(rows, age = 0, connected = true, ok = true) {
+    h.queue(h.response(ok, ok ? 200 : 503, {active_experiment:{id:54,status:'WAITING',mode:'NORMAL_CYCLIC'},
+      device:{age_seconds:age, connected}, recent_data:rows}));
+    c.updateStatus(); await tick();
+    assert.equal(c.isRunning, true);
+    assert.equal(h.elements.get('backendStatus').textContent, ok ? 'Backend online' : 'Backend offline');
+  }
+  await poll([]);
+  assert.deepEqual(captions(), ['Waiting for data', 'Waiting for data']);
+  await poll(samples.slice(0, 2));
+  assert.deepEqual(captions(), ['Gathering samples', 'Gathering samples']);
+  await poll(samples);
+  const live = values();
+  assert.match(live[0], /^0\.500 .*R²=1\.000/);
+  assert.match(live[1], /^0\.250 .*R²=1\.000/);
+  assert.deepEqual(captions(), ['Live heating fit', 'Live heating fit']);
+  for (const [age, connected, ok, label] of [[4,true,true,'Stale'], [10,true,true,'Offline'],
+    [0,false,true,'Offline'], [null,true,true,'Offline'], [0,true,false,'Offline'], [0,true,true,'Live heating fit']]) {
+    await poll(samples, age, connected, ok);
+    assert.deepEqual(captions(), [label, label]);
+    assert.deepEqual(values(), live);
+    assert.equal(c.liveHeatingBufferIR.length, 3);
+    assert.equal(c.liveHeatingBufferTC.length, 3);
+  }
+  await poll(samples.slice(0, 2));
+  assert.deepEqual(captions(), ['Last heating fit', 'Last heating fit']);
+  await poll([{...samples[2], tc_temp:24}]);
+  assert.deepEqual(captions(), ['Live heating fit', 'Last heating fit']);
+  assert.deepEqual(values(), live);
+  await poll([{...samples[2], total_time:3, state_code:3}]);
+  assert.deepEqual(captions(), ['Outside heating', 'Outside heating']);
+  for (const value of values()) assert.match(value, /^— /);
+  c.resetUI();
+  assert.deepEqual(captions(), ['Unavailable while idle', 'Unavailable while idle']);
+});
+
+test('a failed Stop returns to the last real fit without waiting for another poll', async () => {
+  const h = harness(), c = h.context;
+  const samples = [0, 1, 2].map(t => ({total_time:t, state_code:2, cycle_num:1,
+    ir_temp:24 + t/2, tc_temp:23 + t/4, current_lux:1200}));
+  h.queue(h.response(true, 200, {active_experiment:{id:54,status:'WAITING',mode:'NORMAL_CYCLIC'},
+    device:{age_seconds:0, connected:true}, recent_data:samples}));
+  c.updateStatus(); await tick();
+  const labels = () => ['IR','TC'].map(ch => h.elements.get('healthRate' + ch).textContent);
+  const live = labels();
+  assert.deepEqual(live, ['Live heating fit', 'Live heating fit']);
+  h.queue(h.response(false, 500, {detail:'rejected'}));
+  c.stopExperiment();
+  assert.deepEqual(labels(), ['Stopping', 'Stopping']);
+  await tick(); await tick();
+  assert.equal(c.isRunning, true);
+  assert.deepEqual(labels(), live);
+});
+
+test('only the affected channel flags an invalid input retained in the current fit', async () => {
+  const h = harness(), c = h.context;
+  async function sample(t, ir, tc, state = 2) {
+    h.queue(h.response(true, 200, {active_experiment:{id:54,status:'WAITING',mode:'NORMAL_CYCLIC'},
+      device:{age_seconds:0, connected:true}, recent_data:[{total_time:t, state_code:state, cycle_num:1,
+        ir_temp:ir, tc_temp:tc, current_lux:1200}]}));
+    c.updateStatus(); await tick();
+    assert.equal(h.elements.get('backendStatus').textContent, 'Backend online');
+    return ['IR','TC'].map(ch => h.elements.get('healthRate' + ch).textContent);
+  }
+  await sample(0,24,23); await sample(1,24.5,23.25);
+  assert.deepEqual(await sample(2,null,23.5), ['Invalid reading', 'Live heating fit']);
+  assert.deepEqual(await sample(3,25.5,23.75), ['Invalid fit input', 'Live heating fit']);
+  assert.deepEqual(await sample(4,26,24,3), ['Outside heating', 'Outside heating']);
+  await sample(5,24,23); await sample(6,24.5,23.25);
+  assert.deepEqual(await sample(7,25,23.5), ['Live heating fit', 'Live heating fit']);
+  assert.deepEqual(await sample(8,25.5,''), ['Live heating fit', 'Invalid reading']);
+  assert.deepEqual(await sample(9,26,24), ['Live heating fit', 'Invalid fit input']);
+});
+
 // Security/contract checks retained alongside the real-script harness.
 test('stop response validation and safe log rendering',()=>{
   const h=harness(), c=h.context;

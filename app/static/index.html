@@ -89,7 +89,8 @@
     /* Base: fluid grid with natural right-panel cap. 340-540px, never exceeds 30vw. */
     .dashboard-grid { display:grid; grid-template-columns:minmax(0, 1fr) clamp(340px, min(30vw, 540px), 540px); grid-template-areas:"monitor control"; gap:16px; align-items:stretch; }
     .left-col { grid-area:monitor; min-width:0; display:flex; flex-direction:column; }
-    .left-col > section.card { display:flex; flex-direction:column; flex:1 1 auto; }
+    .monitor-stage { display:contents; }
+    .monitor-stage > section.card { display:flex; flex-direction:column; flex:1 1 auto; }
     .right-col { grid-area:control; position:sticky; top:0; min-width:0; overflow-y:auto; scrollbar-gutter:stable; }
     .card { background:var(--surface); padding:clamp(10px, min(2vw, 16px), 16px); border:1px solid var(--line); border-radius:8px; box-shadow:none; margin-bottom:16px; }
     .card-title { font-size:clamp(1rem, 1rem + 0.3vw, 1.25rem); font-weight:700; margin-bottom:16px; color:#20364b; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
@@ -296,7 +297,7 @@
     .monitoring-empty { min-height:0; display:grid; place-content:center; text-align:center; padding:24px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
     /* Idle: the empty monitoring card must not claim the stage — it collapses to a
        compact status strip so the setup form owns the screen until a run exists. */
-    .dashboard-grid[data-ui-state="IDLE"] .left-col > section.card { flex:0 0 auto; }
+    .dashboard-grid[data-ui-state="IDLE"] .monitor-stage > section.card { flex:0 0 auto; }
     .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty { padding:14px 16px; grid-auto-flow:row; align-items:start; justify-items:start; text-align:left; column-gap:12px; }
     .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty { grid-template-columns:auto minmax(0,1fr); align-items:center; }
     .dashboard-grid[data-ui-state="IDLE"] .monitoring-empty-icon { font-size:1.35rem; grid-row:1; }
@@ -449,13 +450,12 @@
     #setupForm .setup-section { margin:0 0 8px !important; padding:10px !important; }
     #setupForm .form-group { margin-bottom:8px; }
     .field-hint { display:block; margin-top:2px; font-size:.72rem; color:var(--muted); line-height:1.3; }
-    /* --- RUN-STATE STAGE: when a run exists the live stage takes the full width
-       and the setup panel becomes a collapsible right-hand drawer. ------------ */
-    .dashboard-grid[data-ui-state="RUNNING"],
-    .dashboard-grid[data-ui-state="STOPPING"],
-    .dashboard-grid[data-ui-state="DONE"],
-    .dashboard-grid[data-ui-state="ABORTED"] {
-      grid-template-columns:minmax(0,1fr) clamp(300px, min(24vw, 380px), 380px);
+    /* Only allocate a side column on screens that can fit it. */
+    @media (min-width:901px) {
+      .dashboard-grid:not([data-ui-state="IDLE"]) {
+        grid-template-columns:minmax(0,1fr) clamp(300px, min(24vw, 380px), 380px);
+        grid-template-areas:"monitor control";
+      }
     }
     /* The setup form is hidden by JS during a run; what remains in the drawer is the
        run overview, the stop control and the timing readout. Reclaim the width. */
@@ -536,7 +536,7 @@
       .stat-box .stat-label { min-height:1.9em; font-size:.66rem; margin-bottom:5px; }
       .stat-val { font-size:1.15rem; }
       .stat-box .stat-meta { font-size:.7rem; }
-      .left-col > section.card > .card-title { margin-bottom:8px; font-size:1rem; }
+      .monitor-stage > section.card > .card-title { margin-bottom:8px; font-size:1rem; }
     }
     /* --- TIER 4: Short desktop — compact without the zoom hack --- */
     @media (min-width: 901px) and (max-height: 799px) {
@@ -747,6 +747,103 @@
     @media (min-width:360px) and (max-width:600px) {
       #normalFields .form-pair, #illuminationAdvanced .form-pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     }
+
+    /* Bound the active workspace by the actual header and the body's existing padding. */
+    body:has(.dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"])) { height:100dvh; }
+    .page-shell:has(> .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"])) {
+      height:100%; display:flex; flex-direction:column;
+    }
+    .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"]) {
+      height:auto; flex:1 1 auto; min-height:0;
+      & .stat-box .stat-val { white-space:normal; }
+      & .stat-box .stat-label { min-height:0; justify-content:center; margin-bottom:4px; }
+      & .primary-metric { font-size:1.3rem; }
+      & .phase-stepper li { min-width:0; padding:4px; }
+      & .card-title { gap:4px; margin-bottom:8px; }
+      & .chart-controls { margin:4px 0 8px; }
+      & .chart-container:not([hidden]) + .lux-chart-container { height:140px; }
+    }
+    @media (min-width:901px) {
+      .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"]) {
+        /* Size the stage before history, so adding rows cannot shrink the plot. */
+        & .left-col { position:relative; }
+        & .monitor-stage { display:flex; flex-direction:column; flex:0 0 100%; }
+        & .monitor-stage > section.card { flex:1 0 auto; }
+        & .status-grid { grid-template-columns:1fr 1fr 1.5fr 1.5fr 1fr; flex:none; margin-bottom:10px; }
+        & .stat-box { padding:8px 4px; }
+        & .chart-controls { column-gap:8px; }
+        & .chart-controls button { padding-inline:5px; min-height:36px; }
+        & .chart-control-group { gap:4px; }
+        & .phase-stepper { margin:0 0 8px; flex:none; }
+        & #monitoringData:not([hidden]) .chart-container {
+          height:auto; flex:1 0 180px; max-height:none; min-height:180px;
+        }
+        /* Chart.js sizes its bitmap from this flex slot, not the previous canvas height. */
+        & .chart-container > canvas { position:absolute; inset:0; }
+        & .result-cards { margin:6px 0 0; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); }
+        & #cycleHistoryCard, & #stopBtn { flex:none; }
+        & .right-col { overflow:hidden; }
+        & .control-card { overflow:visible; }
+        & #runOverview { overflow:auto; }
+        & .control-timing { min-height:0; flex:0 1 auto; overflow:auto; }
+      }
+    }
+    /* On phones the actual Stop action has its own space below the scroll pane. */
+    @media (max-width:900px) {
+      body:has(.dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"])) {
+        padding-bottom:calc(68px + env(safe-area-inset-bottom, 0px));
+      }
+      .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"]) {
+        position:relative; overflow-y:auto; align-content:start; gap:0;
+        scroll-padding-block:8px;
+        & .control-card { container-type:normal; }
+        & #stopBtn {
+          position:fixed; z-index:10; margin:0; width:auto; min-height:48px;
+          left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right));
+          bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+        }
+        & .monitor-stage > section.card { order:-1; }
+        & #cycleInfo { font-size:.82rem; }
+        & .phase-stepper { order:1; margin-bottom:4px; }
+        & #resultSummaryCards { order:2; }
+        & .chart-controls button { min-height:44px; }
+        & .monitoring-view-group button { padding-inline:4px; }
+        & #monitoringData .chart-container { height:clamp(180px, 36dvh, 320px); min-height:180px; }
+        /* Three readings, then two wider fits including units and R². */
+        & .status-grid { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:auto; gap:6px; }
+        & .stat-box { grid-column:span 2; padding:6px 4px; }
+        & .stat-box:has(#rateIR, #rateTC) { grid-column:span 3; }
+        & .stat-box:last-child { grid-area:1 / 5 / 2 / 7; }
+      }
+      #stopModal { z-index:65; }
+      #stopModal .modal { overflow-y:auto; }
+    }
+    @media (max-width:600px) {
+      .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"]) .phase-stepper {
+        display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+        & li { font-size:.75rem; line-height:1.2; }
+      }
+    }
+    @media (min-width:601px) and (max-width:900px) and (max-height:500px) {
+      .page-shell:has(> .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"])) {
+        & .instrument-header { padding:4px 8px; margin-bottom:6px; }
+        & .header-grid { grid-template-areas:"brand status overflow"; grid-template-columns:auto 1fr auto; gap:8px; }
+        & .instrument-title span { display:none; }
+        & .monitor-stage > section.card { padding-block:6px; }
+        & .telemetry-notice { padding:4px 8px; margin-bottom:4px; }
+        & #monitoringData .chart-container { height:160px; min-height:160px; }
+      }
+    }
+    @media (max-width:600px) and (max-height:600px) {
+      .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"]) #monitoringData .chart-container { height:180px; }
+    }
+    /* Put wrapping groups after the plot when vertical space is tight. */
+    @media (max-height:740px), (min-width:601px) and (max-width:1100px) {
+      .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"]) {
+        & .chart-controls { order:1; }
+        & .zoom-hint { order:2; }
+      }
+    }
   </style>
 </head>
 <body>
@@ -783,6 +880,7 @@
 
 <div class="dashboard-grid" data-ui-state="IDLE">
     <div class="left-col">
+      <div class="monitor-stage">
         <div id="statusGrid" class="status-grid" hidden>
             <div class="card stat-box">
                 <div class="stat-label">IR Temp</div>
@@ -849,6 +947,7 @@
             </div>
             <div id="resultSummaryCards" class="result-cards" aria-live="polite"></div>
         </section>
+      </div>
 
         <div id="cycleHistoryCard" class="card" hidden>
             <div class="card-title">📊 Cycle Performance History (Heating Phase)</div>
@@ -1682,6 +1781,29 @@ function calculateSlopeAndError(dataPoints) {
     return { slope: slope, error: stdErrorSlope, r2: r2 };
 }
 
+// Refresh the captions even when a poll changes freshness but adds no new point.
+// The plotted values and the heating regression still use the original buffers.
+function renderHeatingRateCaptions(sample) {
+    function caption(value, points) {
+        if (terminalUiState) return terminalUiState === 'ABORTED' ? 'Run aborted' : 'Run complete';
+        if (!isRunning) return 'Unavailable while idle';
+        if (isStopping) return 'Stopping';
+        if (!sample || startWaitData) return 'Waiting for data';
+        if (lastEsp32State === 'stale') return 'Stale';
+        if (lastEsp32State !== 'connected') return 'Offline';
+        if (Number(sample.state_code) !== 2) return 'Outside heating';
+        if (finiteOrNull(value) === null) return 'Invalid reading';
+        // A good reading does not remove earlier bad inputs from this channel's fit.
+        if (points.some(point => finiteOrNull(point.y) === null)) return 'Invalid fit input';
+        if (points.length < 3) return 'Gathering samples';
+        if (finiteOrNull(sample.total_time) !== Number(lastPlottedTime) ||
+            Number(value) !== Number(points[points.length - 1].y)) return 'Last heating fit';
+        return 'Live heating fit';
+    }
+    document.getElementById('healthRateIR').textContent = caption(sample && sample.ir_temp, liveHeatingBufferIR);
+    document.getElementById('healthRateTC').textContent = caption(sample && sample.tc_temp, liveHeatingBufferTC);
+}
+
 function updateLiveRate(ir, tc, time, stateCode) {
     // ONLY CALCULATE DURING HEATING PHASE (state 2)
     if(stateCode != 2) {
@@ -1950,12 +2072,14 @@ function updateStatus() {
                 });
             }
         } else { renderHealth(true,null,null);renderSensorCards(true,null,null);renderEsp32Indicator(true,null);renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true);applyChartView(); }
+        renderHeatingRateCaptions(latest);
     }).catch(handleBackendFailure);
 }
 
 function handleBackendFailure() {
     var age=lastTelemetryAt!==null?(Date.now()-lastTelemetryAt)/1000:null,hasSamples=hasValidScientificSamples();
     renderEsp32Indicator(false,age);renderHealth(false,lastTelemetrySample,age);renderSensorCards(false,lastTelemetrySample,age);
+    renderHeatingRateCaptions(lastTelemetrySample);
     renderMonitoringVisibility(hasSamples,terminalUiState||(isRunning?'RUNNING':'IDLE'),false);
     renderTelemetryOverlay(hasSamples?(age!==null&&age>=10?'offline':'stale'):'none',age);
 }
@@ -2287,6 +2411,7 @@ function resetChartData() {
     updateStateIndicator(0);
     setChartZoomActive(false);
     renderMonitoringVisibility(false,terminalUiState||(isRunning?'RUNNING':'IDLE'),true);
+    renderHeatingRateCaptions(null);
     renderPlannedTotalTime();
 }
 
@@ -2325,6 +2450,8 @@ function setUIState(state, clearTerminal) {
     if(state==='DONE'||state==='ABORTED') renderPhaseStepper(activeMode||valueOf('experimentMode'),state==='ABORTED'?15:5,state);
     renderPhaseVisibility(state);
     renderMonitoringVisibility(hasValidScientificSamples(),state,true);
+    // A rejected Stop returns to RUNNING without a new telemetry response.
+    renderHeatingRateCaptions(isRunning && lastPlottedTime >= 0 ? lastTelemetrySample : null);
 }
 
 if(document.querySelectorAll){document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){setMonitoringView(b.dataset.view);});});document.querySelectorAll('[data-window]').forEach(function(b){b.addEventListener('click',function(){selectChartWindow(b.dataset.window);});});
