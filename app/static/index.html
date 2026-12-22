@@ -723,6 +723,7 @@
     }
   </style>
   <link rel="stylesheet" href="/static/pt-shell.css">
+  <link rel="stylesheet" href="/static/pt-monitor.css">
 </head>
 <body class="pt-monitor">
 
@@ -763,6 +764,138 @@
 
 <div class="dashboard-grid" data-ui-state="IDLE">
     <div class="left-col">
+      <section id="plannedProfileStage" class="card planned-card" aria-labelledby="plannedProfileTitle">
+        <div class="planned-header">
+            <div class="planned-title-group">
+                <h2 id="plannedProfileTitle" class="planned-title">Planned Cyclic Profile</h2>
+                <span class="planned-disclaimer">Planned profile from entered settings — not live readings</span>
+            </div>
+            <div class="planned-badges">
+                <span id="plannedProfileBadge" class="planned-badge" data-mode="NORMAL_CYCLIC">5× · 60 s · Max 100 °C</span>
+                <span id="plannedTimeBadge" class="planned-badge">Planned total 05:00</span>
+            </div>
+        </div>
+        <div id="plannedProfileViewport" class="planned-viewport">
+            <div id="plannedProfileTrack" class="planned-track" data-mode-index="0">
+                <div id="plannedSlideNormal" class="planned-slide" aria-hidden="false">
+                    <div class="planned-legend">
+                        <span class="planned-legend-item"><span class="planned-swatch sw-ir"></span>Cyclic Pulses</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-safety"></span>Max Cutoff</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-ghost"></span>Default Baseline</span>
+                    </div>
+                    <div class="planned-svg-wrap">
+                        <svg id="plannedSvgNormal" class="planned-svg" viewBox="0 0 520 212" role="img" aria-label="Planned cyclic thermal profile derived from entered settings">
+                            <rect id="plannedNormalDanger" class="pp-danger-fill" x="44" y="12" width="464" height="69"/>
+                            <line class="pp-grid" x1="44" y1="18" x2="508" y2="18"/>
+                            <line class="pp-grid" x1="44" y1="81" x2="508" y2="81"/>
+                            <line class="pp-grid" x1="44" y1="131" x2="508" y2="131"/>
+                            <line class="pp-grid" x1="44" y1="175" x2="508" y2="175"/>
+                            <line class="pp-grid" x1="276" y1="12" x2="276" y2="182" opacity="0.6"/>
+                            <text class="pp-axis-lbl" x="38" y="21" text-anchor="end">150°</text>
+                            <text class="pp-axis-lbl" x="38" y="84" text-anchor="end">100°</text>
+                            <text class="pp-axis-lbl" x="38" y="134" text-anchor="end">60°</text>
+                            <text class="pp-axis-lbl" x="38" y="178" text-anchor="end">25°</text>
+                            <text id="plannedNormalXStart" class="pp-axis-lbl" x="44" y="200" text-anchor="start">0s</text>
+                            <text id="plannedNormalXMid" class="pp-axis-lbl" x="276" y="200" text-anchor="middle">150s</text>
+                            <text id="plannedNormalXEnd" class="pp-axis-lbl" x="508" y="200" text-anchor="end">300s</text>
+                            <path id="plannedNormalGhost" class="pp-ghost" d="M 44 175 L 508 175"/>
+                            <path id="plannedNormalActive" class="pp-cyclic-trace pp-active-trace" d="M 44 175 L 508 175"/>
+                            <line id="plannedNormalCutoffLine" class="pp-cutoff-line" x1="44" y1="81" x2="508" y2="81"/>
+                            <g id="plannedNormalCutoffPill" transform="translate(454, 61)">
+                                <rect class="pp-pill-bg-err" x="0" y="0" width="50" height="16" rx="4"/>
+                                <text id="plannedNormalCutoffText" class="pp-pill-txt-err" x="25" y="11.5" text-anchor="middle">100°C</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+                <div id="plannedSlideFixed" class="planned-slide" aria-hidden="true">
+                    <div class="planned-legend">
+                        <span class="planned-legend-item"><span class="planned-swatch sw-setpoint"></span>Ramp + Hold</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-accent"></span>±Tol Band</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-safety"></span>Max Cutoff</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-ghost"></span>Default</span>
+                    </div>
+                    <div class="planned-svg-wrap">
+                        <svg id="plannedSvgFixed" class="planned-svg" viewBox="0 0 520 212" role="img" aria-label="Planned fixed temperature profile derived from entered settings">
+                            <rect id="plannedFixedDanger" class="pp-danger-fill" x="44" y="12" width="464" height="69"/>
+                            <line class="pp-grid" x1="44" y1="18" x2="508" y2="18"/>
+                            <line class="pp-grid" x1="44" y1="81" x2="508" y2="81"/>
+                            <line class="pp-grid" x1="44" y1="131" x2="508" y2="131"/>
+                            <line class="pp-grid" x1="44" y1="175" x2="508" y2="175"/>
+                            <line class="pp-grid" x1="276" y1="12" x2="276" y2="182" opacity="0.6"/>
+                            <text class="pp-axis-lbl" x="38" y="21" text-anchor="end">150°</text>
+                            <text class="pp-axis-lbl" x="38" y="84" text-anchor="end">100°</text>
+                            <text class="pp-axis-lbl" x="38" y="134" text-anchor="end">60°</text>
+                            <text class="pp-axis-lbl" x="38" y="178" text-anchor="end">25°</text>
+                            <text class="pp-axis-lbl" x="44" y="200" text-anchor="start">Ramp</text>
+                            <text id="plannedFixedXHold" class="pp-axis-lbl" x="276" y="200" text-anchor="middle">Qualified hold 10m</text>
+                            <text class="pp-axis-lbl" x="508" y="200" text-anchor="end">Cooldown</text>
+                            <path id="plannedFixedGhost" class="pp-ghost" d="M 44 175 L 508 175"/>
+                            <line id="plannedFixedGuide" class="pp-fixed-guide" x1="44" y1="131" x2="508" y2="131"/>
+                            <rect id="plannedFixedTolBand" class="pp-fixed-tol" x="148" y="125" width="110" height="12" rx="3"/>
+                            <path id="plannedFixedRamp" class="pp-fixed-ramp pp-active-trace" d="M 44 175 L 148 131"/>
+                            <line id="plannedFixedHold" class="pp-fixed-hold" x1="148" y1="131" x2="258" y2="131"/>
+                            <path id="plannedFixedCool" class="pp-fixed-cool" d="M 258 131 Q 360 158 508 175"/>
+                            <circle id="plannedFixedKnee" class="pp-fixed-knee" cx="148" cy="131" r="4.5"/>
+                            <g id="plannedFixedTgtPill" transform="translate(48, 111)">
+                                <rect class="pp-pill-bg-sp" x="0" y="0" width="48" height="16" rx="4"/>
+                                <text id="plannedFixedTgtText" class="pp-pill-txt-sp" x="24" y="11.5" text-anchor="middle">60°C</text>
+                            </g>
+                            <line id="plannedFixedCutoffLine" class="pp-cutoff-line" x1="44" y1="81" x2="508" y2="81"/>
+                            <g id="plannedFixedCutoffPill" transform="translate(454, 61)">
+                                <rect class="pp-pill-bg-err" x="0" y="0" width="50" height="16" rx="4"/>
+                                <text id="plannedFixedCutoffText" class="pp-pill-txt-err" x="25" y="11.5" text-anchor="middle">100°C</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+                <div id="plannedSlidePlateau" class="planned-slide" aria-hidden="true">
+                    <div class="planned-legend">
+                        <span class="planned-legend-item"><span class="planned-swatch sw-lux"></span>Detect</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-accent"></span>Confirm</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-plateau"></span>Hold</span>
+                        <span class="planned-legend-item"><span class="planned-swatch sw-safety"></span>Cutoff</span>
+                    </div>
+                    <div class="planned-svg-wrap">
+                        <svg id="plannedSvgPlateau" class="planned-svg" viewBox="0 0 520 212" role="img" aria-label="Planned natural plateau profile derived from entered settings">
+                            <rect id="plannedPlateauDanger" class="pp-danger-fill" x="44" y="12" width="464" height="69"/>
+                            <line class="pp-grid" x1="44" y1="18" x2="508" y2="18"/>
+                            <line class="pp-grid" x1="44" y1="81" x2="508" y2="81"/>
+                            <line class="pp-grid" x1="44" y1="131" x2="508" y2="131"/>
+                            <line class="pp-grid" x1="44" y1="175" x2="508" y2="175"/>
+                            <line class="pp-grid" x1="276" y1="12" x2="276" y2="182" opacity="0.6"/>
+                            <text class="pp-axis-lbl" x="38" y="21" text-anchor="end">150°</text>
+                            <text class="pp-axis-lbl" x="38" y="84" text-anchor="end">100°</text>
+                            <text class="pp-axis-lbl" x="38" y="134" text-anchor="end">60°</text>
+                            <text class="pp-axis-lbl" x="38" y="178" text-anchor="end">25°</text>
+                            <text class="pp-axis-lbl" x="44" y="200" text-anchor="start">Heat</text>
+                            <text id="plannedPlateauXMid" class="pp-axis-lbl" x="276" y="200" text-anchor="middle">Detect 30s · Confirm 60s · Hold 10m</text>
+                            <text id="plannedPlateauXPost" class="pp-axis-lbl" x="508" y="200" text-anchor="end">PASSIVE</text>
+                            <path id="plannedPlateauGhost" class="pp-ghost" d="M 44 175 L 508 175"/>
+                            <path id="plannedPlateauRise" class="pp-plat-rise pp-active-trace" d="M 44 175 Q 84 133 170 121"/>
+                            <rect id="plannedPlateauDetectBand" class="pp-plat-detect-band" x="170" y="111" width="68" height="20" rx="4"/>
+                            <line id="plannedPlateauDetectTop" class="pp-plat-detect-top" x1="170" y1="121" x2="238" y2="121"/>
+                            <rect id="plannedPlateauConfirmBand" class="pp-plat-confirm-band" x="238" y="114" width="32" height="14" rx="3"/>
+                            <line id="plannedPlateauConfirmTop" class="pp-plat-confirm-top" x1="238" y1="121" x2="270" y2="121"/>
+                            <rect id="plannedPlateauHoldBand" class="pp-plat-hold-band" x="270" y="116" width="80" height="10" rx="3"/>
+                            <line id="plannedPlateauHoldTop" class="pp-plat-hold-top" x1="270" y1="121" x2="350" y2="121"/>
+                            <path id="plannedPlateauPassiveTail" class="pp-plat-passive" d="M 350 121 Q 422 145 508 166"/>
+                            <rect id="plannedPlateauRegTail" class="pp-plat-reg" x="350" y="119.5" width="158" height="3" rx="1.5" hidden/>
+                            <g id="plannedPlateauRegPill" transform="translate(422, 100)" hidden>
+                                <rect class="pp-pill-bg-ok" x="0" y="0" width="82" height="16" rx="4"/>
+                                <text class="pp-pill-txt-ok" x="41" y="11.5" text-anchor="middle">REGULATED</text>
+                            </g>
+                            <line id="plannedPlateauCutoffLine" class="pp-cutoff-line" x1="44" y1="81" x2="508" y2="81"/>
+                            <g id="plannedPlateauCutoffPill" transform="translate(454, 61)">
+                                <rect class="pp-pill-bg-err" x="0" y="0" width="50" height="16" rx="4"/>
+                                <text id="plannedPlateauCutoffText" class="pp-pill-txt-err" x="25" y="11.5" text-anchor="middle">100°C</text>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+      </section>
       <div class="monitor-stage">
         <div id="statusGrid" class="status-grid" hidden>
             <div class="card stat-box">
@@ -870,12 +1003,16 @@
                 <fieldset class="setup-section"><legend>Experiment</legend><div class="form-pair"><div class="form-group"><label for="operatorName">Operator Name</label><input type="text" id="operatorName" value="Gerald"></div>
                 <div class="form-group"><label for="sampleName">Sample Name</label><input type="text" id="sampleName" placeholder="e.g. MOF-Batch-1" title="Shortcut: Ctrl+S focuses this field"></div></div></fieldset>
                 <fieldset class="setup-section"><legend>Experiment mode</legend>
-                <div class="mode-tabs" role="tablist" aria-label="Experiment mode">
+                <div id="modeTabs" class="mode-tabs" role="tablist" aria-label="Experiment mode">
+                  <span id="modeActiveThumb" class="mode-active-thumb" aria-hidden="true"></span>
                   <button id="tabNormal" class="mode-tab active" type="button" role="tab" aria-selected="true" aria-controls="panelNormal" onclick="switchModeTab('NORMAL_CYCLIC')"><span class="mt-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg></span><span class="mt-label">Normal<small>Cyclic</small></span><span class="mt-desc">Repeat heat/cool cycles for a fixed count.</span></button>
                   <button id="tabFixed" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panelFixed" onclick="switchModeTab('FIXED_TEMPERATURE')"><span class="mt-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#temperature"></use></svg></span><span class="mt-label">Fixed<small>Temperature</small></span><span class="mt-desc">Hold a set temperature within tolerance.</span></button>
                   <button id="tabPlateau" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panelPlateau" onclick="switchModeTab('NATURAL_PLATEAU')"><span class="mt-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#plateau"></use></svg></span><span class="mt-label">Plateau<small>Auto-detect</small></span><span class="mt-desc">Ramp until a natural thermal plateau is found.</span></button>
                 </div>
-                <div id="panelNormal" class="mode-tab-panel active" role="tabpanel" aria-labelledby="tabNormal">
+                <div id="modeCarouselViewport" class="mode-carousel-viewport">
+                <div id="modeCarouselTrack" class="mode-carousel-track" data-mode-index="0">
+                <div id="panelNormal" class="mode-tab-panel active" role="tabpanel" aria-labelledby="tabNormal" aria-hidden="false">
+                  <div class="pt-panel-head"><span class="pt-panel-kicker">Normal Cyclic · Live Parameters</span><button type="button" class="pt-reset-mode-btn" data-reset-mode="NORMAL_CYCLIC" onclick="resetModeDefaults('NORMAL_CYCLIC')" aria-label="Reset Normal cyclic parameters to defaults">↺ Reset</button></div>
                   <p class="mode-desc">Run the existing heat/cool cycles.</p>
                   <div class="mode-diagram"><svg viewBox="0 0 240 70" role="img" aria-label="Thermal profile: repeated heating and cooling cycles (sawtooth).">
                     <path class="md-axis" d="M22 8 V60 H236"/>
@@ -883,13 +1020,14 @@
                     <text class="md-label" x="8" y="14" transform="rotate(-90 8 14)">Temp</text>
                     <text class="md-label" x="200" y="69">cycles →</text>
                   </svg></div>
-                  <div class="tabbed-layout">
-                    <div class="form-group"><label for="duration">Target duration</label><div class="input-unit"><input type="number" id="duration" value="60" min="1"><span class="unit">s/cycle</span></div><small class="field-hint">Time per heat/cool cycle.</small></div>
-                    <div class="form-group"><label for="cycles">Total cycles</label><div class="input-unit"><input type="number" id="cycles" value="5" min="1"><span class="unit">×</span></div><small class="field-hint">How many cycles to run.</small></div>
+                  <div class="tabbed-layout pt-param-stack">
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="ir" aria-hidden="true"></span><label for="duration">Target duration</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="duration" data-step-dir="-1" onclick="stepSetupInput('duration',-1,event.shiftKey)" aria-label="Decrease Target duration">−</button><div class="input-unit unit-wide"><input type="number" id="duration" value="60" min="1"><span class="unit">s/cyc</span></div><button type="button" class="pt-step-btn" data-step-target="duration" data-step-dir="1" onclick="stepSetupInput('duration',1,event.shiftKey)" aria-label="Increase Target duration">+</button></div><small class="field-hint">Time per heat/cool cycle.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="ir" aria-hidden="true"></span><label for="cycles">Total cycles</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="cycles" data-step-dir="-1" onclick="stepSetupInput('cycles',-1,event.shiftKey)" aria-label="Decrease Total cycles">−</button><div class="input-unit"><input type="number" id="cycles" value="5" min="1"><span class="unit">×</span></div><button type="button" class="pt-step-btn" data-step-target="cycles" data-step-dir="1" onclick="stepSetupInput('cycles',1,event.shiftKey)" aria-label="Increase Total cycles">+</button></div><small class="field-hint">How many cycles to run.</small></div>
                   </div>
                   <div id="normalDerived" class="derived-summary" aria-live="polite"><span class="ds-icon" aria-hidden="true">∑</span><span></span></div>
                 </div>
-                <div id="panelFixed" class="mode-tab-panel" role="tabpanel" aria-labelledby="tabFixed">
+                <div id="panelFixed" class="mode-tab-panel" role="tabpanel" aria-labelledby="tabFixed" aria-hidden="true">
+                  <div class="pt-panel-head"><span class="pt-panel-kicker">Fixed Temp · Live Parameters</span><button type="button" class="pt-reset-mode-btn" data-reset-mode="FIXED_TEMPERATURE" onclick="resetModeDefaults('FIXED_TEMPERATURE')" aria-label="Reset Fixed temperature parameters to defaults">↺ Reset</button></div>
                   <p class="mode-desc">Ramp to target, qualify within tolerance, then accumulate qualified hold time.</p>
                   <div class="mode-diagram"><svg viewBox="0 0 240 70" role="img" aria-label="Thermal profile: ramp up to the target temperature, then hold flat within a tolerance band.">
                     <path class="md-axis" d="M22 8 V60 H236"/>
@@ -901,20 +1039,21 @@
                     <text class="md-label" x="30" y="52">ramp</text>
                   </svg></div>
                   <fieldset class="field-cluster"><span class="cluster-label">Target</span>
-                  <div class="tabbed-layout">
-                    <div class="form-group"><label for="targetTemperature">Target temperature</label><div class="input-unit"><input type="number" id="targetTemperature" value="60"><span class="unit">°C</span></div><small class="field-hint">Setpoint the ramp aims for.</small></div>
-                    <div class="form-group"><label for="rampRate">Ramp rate</label><div class="input-unit"><input type="number" id="rampRate" value="5" step="0.1"><span class="unit">°C/min</span></div><small class="field-hint">How fast to approach the target.</small></div>
-                    <div class="form-group"><label for="fixedControlSensor">Control sensor</label><select id="fixedControlSensor"><option value="TC">TC</option><option value="IR">IR</option></select><small class="field-hint">Sensor that regulates the loop.</small></div>
+                  <div class="tabbed-layout pt-param-stack">
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="setpoint" aria-hidden="true"></span><label for="targetTemperature">Target temperature</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="targetTemperature" data-step-dir="-1" onclick="stepSetupInput('targetTemperature',-1,event.shiftKey)" aria-label="Decrease Target temperature">−</button><div class="input-unit"><input type="number" id="targetTemperature" value="60"><span class="unit">°C</span></div><button type="button" class="pt-step-btn" data-step-target="targetTemperature" data-step-dir="1" onclick="stepSetupInput('targetTemperature',1,event.shiftKey)" aria-label="Increase Target temperature">+</button></div><small class="field-hint">Setpoint the ramp aims for.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="setpoint" aria-hidden="true"></span><label for="rampRate">Ramp rate</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="rampRate" data-step-dir="-1" onclick="stepSetupInput('rampRate',-1,event.shiftKey)" aria-label="Decrease Ramp rate">−</button><div class="input-unit unit-wide"><input type="number" id="rampRate" value="5" step="0.1"><span class="unit">°C/m</span></div><button type="button" class="pt-step-btn" data-step-target="rampRate" data-step-dir="1" onclick="stepSetupInput('rampRate',1,event.shiftKey)" aria-label="Increase Ramp rate">+</button></div><small class="field-hint">How fast to approach the target.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="accent" aria-hidden="true"></span><label for="fixedControlSensor">Control sensor</label></div><div class="pt-select-ctl"><select id="fixedControlSensor"><option value="TC">TC</option><option value="IR">IR</option></select><button type="button" class="pt-flip-btn" data-flip-select="fixedControlSensor" onclick="flipSelectControl('fixedControlSensor')" aria-label="Toggle Fixed control sensor between TC and IR">⇄</button></div><small class="field-hint">Sensor that regulates the loop.</small></div>
                   </div></fieldset>
                   <fieldset class="field-cluster"><span class="cluster-label">Qualification</span>
-                  <div class="tabbed-layout">
-                    <div class="form-group"><label for="temperatureTolerance">Tolerance</label><div class="input-unit"><input type="number" id="temperatureTolerance" value="1" step="0.1"><span class="unit">±°C</span></div><small class="field-hint">Band around target that counts as qualified.</small></div>
-                    <div class="form-group"><label for="qualificationDwell">Qualification dwell</label><div class="input-unit"><input type="number" id="qualificationDwell" value="30"><span class="unit">s</span></div><small class="field-hint">Time within tolerance before hold starts.</small></div>
-                    <div class="form-group"><label for="qualifiedHoldMinutes">Qualified hold</label><div class="input-unit"><input type="number" id="qualifiedHoldMinutes" value="10" min="0.1" step="0.1"><span class="unit">min</span></div><small class="field-hint">Qualified time to accumulate at target.</small></div>
+                  <div class="tabbed-layout pt-param-stack">
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="setpoint" aria-hidden="true"></span><label for="temperatureTolerance">Tolerance</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="temperatureTolerance" data-step-dir="-1" onclick="stepSetupInput('temperatureTolerance',-1,event.shiftKey)" aria-label="Decrease Tolerance">−</button><div class="input-unit"><input type="number" id="temperatureTolerance" value="1" step="0.1"><span class="unit">±°C</span></div><button type="button" class="pt-step-btn" data-step-target="temperatureTolerance" data-step-dir="1" onclick="stepSetupInput('temperatureTolerance',1,event.shiftKey)" aria-label="Increase Tolerance">+</button></div><small class="field-hint">Band around target that counts as qualified.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="setpoint" aria-hidden="true"></span><label for="qualificationDwell">Qualification dwell</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="qualificationDwell" data-step-dir="-1" onclick="stepSetupInput('qualificationDwell',-1,event.shiftKey)" aria-label="Decrease Qualification dwell">−</button><div class="input-unit"><input type="number" id="qualificationDwell" value="30"><span class="unit">s</span></div><button type="button" class="pt-step-btn" data-step-target="qualificationDwell" data-step-dir="1" onclick="stepSetupInput('qualificationDwell',1,event.shiftKey)" aria-label="Increase Qualification dwell">+</button></div><small class="field-hint">Time within tolerance before hold starts.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="setpoint" aria-hidden="true"></span><label for="qualifiedHoldMinutes">Qualified hold</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="qualifiedHoldMinutes" data-step-dir="-1" onclick="stepSetupInput('qualifiedHoldMinutes',-1,event.shiftKey)" aria-label="Decrease Qualified hold">−</button><div class="input-unit"><input type="number" id="qualifiedHoldMinutes" value="10" min="0.1" step="0.1"><span class="unit">min</span></div><button type="button" class="pt-step-btn" data-step-target="qualifiedHoldMinutes" data-step-dir="1" onclick="stepSetupInput('qualifiedHoldMinutes',1,event.shiftKey)" aria-label="Increase Qualified hold">+</button></div><small class="field-hint">Qualified time to accumulate at target.</small></div>
                   </div></fieldset>
                   <div id="fixedDerived" class="derived-summary" aria-live="polite"><span class="ds-icon" aria-hidden="true">∑</span><span></span></div>
                 </div>
-                <div id="panelPlateau" class="mode-tab-panel" role="tabpanel" aria-labelledby="tabPlateau">
+                <div id="panelPlateau" class="mode-tab-panel" role="tabpanel" aria-labelledby="tabPlateau" aria-hidden="true">
+                  <div class="pt-panel-head"><span class="pt-panel-kicker">Natural Plateau · Live Parameters</span><button type="button" class="pt-reset-mode-btn" data-reset-mode="NATURAL_PLATEAU" onclick="resetModeDefaults('NATURAL_PLATEAU')" aria-label="Reset Natural plateau parameters to defaults">↺ Reset</button></div>
                   <p class="mode-desc">Illuminate each sample while detecting its natural thermal plateau, confirm it, then hold.</p>
                   <div class="mode-diagram"><svg viewBox="0 0 240 70" role="img" aria-label="Thermal profile: temperature rises under illumination and levels into a natural plateau, which is detected and held.">
                     <path class="md-axis" d="M22 8 V60 H236"/>
@@ -925,24 +1064,27 @@
                     <text class="md-label" x="34" y="52">rise</text>
                   </svg></div>
                   <fieldset class="field-cluster"><span class="cluster-label">Hold</span>
-                  <div class="tabbed-layout">
-                    <div class="form-group"><label for="plateauHoldMinutes">Plateau hold</label><div class="input-unit"><input type="number" id="plateauHoldMinutes" value="10" min="0.1" step="0.1"><span class="unit">min</span></div><small class="field-hint">Time to hold once the plateau is confirmed.</small></div>
-                    <div class="form-group"><label for="plateauControlSensor">Control sensor</label><select id="plateauControlSensor"><option value="TC">TC</option><option value="IR">IR</option></select><small class="field-hint">Sensor used for detection and hold.</small></div>
+                  <div class="tabbed-layout pt-param-stack">
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="plateau" aria-hidden="true"></span><label for="plateauHoldMinutes">Plateau hold</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="plateauHoldMinutes" data-step-dir="-1" onclick="stepSetupInput('plateauHoldMinutes',-1,event.shiftKey)" aria-label="Decrease Plateau hold">−</button><div class="input-unit"><input type="number" id="plateauHoldMinutes" value="10" min="0.1" step="0.1"><span class="unit">min</span></div><button type="button" class="pt-step-btn" data-step-target="plateauHoldMinutes" data-step-dir="1" onclick="stepSetupInput('plateauHoldMinutes',1,event.shiftKey)" aria-label="Increase Plateau hold">+</button></div><small class="field-hint">Time to hold once the plateau is confirmed.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="accent" aria-hidden="true"></span><label for="plateauControlSensor">Control sensor</label></div><div class="pt-select-ctl"><select id="plateauControlSensor"><option value="TC">TC</option><option value="IR">IR</option></select><button type="button" class="pt-flip-btn" data-flip-select="plateauControlSensor" onclick="flipSelectControl('plateauControlSensor')" aria-label="Toggle Plateau control sensor between TC and IR">⇄</button></div><small class="field-hint">Sensor used for detection and hold.</small></div>
                   </div></fieldset>
                   <fieldset class="field-cluster"><span class="cluster-label">Detection</span>
-                  <div class="tabbed-layout">
-                    <div class="form-group"><label for="detectionWindow">Detection window</label><div class="input-unit"><input type="number" id="detectionWindow" value="30" min="3" max="30"><span class="unit">s</span></div><small class="field-hint">Rolling window for the slope check (3–30 s).</small></div>
-                    <div class="form-group"><label for="maxAbsSlope">Max abs slope</label><div class="input-unit"><input type="number" id="maxAbsSlope" value="0.2" step="0.01"><span class="unit">°C/min</span></div><small class="field-hint">At or below this counts as flat.</small></div>
-                    <div class="form-group"><label for="maxPeakToPeak">Max peak-to-peak</label><div class="input-unit"><input type="number" id="maxPeakToPeak" value="1" step="0.1"><span class="unit">°C</span></div><small class="field-hint">Max wobble allowed within the window.</small></div>
-                    <div class="form-group"><label for="confirmationDuration">Confirmation</label><div class="input-unit"><input type="number" id="confirmationDuration" value="60"><span class="unit">s</span></div><small class="field-hint">Stable time needed to confirm the plateau.</small></div>
-                    <div class="form-group"><label for="maxDiscoveryTime">Max discovery time</label><div class="input-unit"><input type="number" id="maxDiscoveryTime" value="60"><span class="unit">min</span></div><small class="field-hint">Give up searching after this long.</small></div>
+                  <div class="tabbed-layout pt-param-stack">
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="lux" aria-hidden="true"></span><label for="detectionWindow">Detection window</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="detectionWindow" data-step-dir="-1" onclick="stepSetupInput('detectionWindow',-1,event.shiftKey)" aria-label="Decrease Detection window">−</button><div class="input-unit"><input type="number" id="detectionWindow" value="30" min="3" max="30"><span class="unit">s</span></div><button type="button" class="pt-step-btn" data-step-target="detectionWindow" data-step-dir="1" onclick="stepSetupInput('detectionWindow',1,event.shiftKey)" aria-label="Increase Detection window">+</button></div><small class="field-hint">Rolling window for the slope check (3–30 s).</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="lux" aria-hidden="true"></span><label for="maxAbsSlope">Max abs slope</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="maxAbsSlope" data-step-dir="-1" onclick="stepSetupInput('maxAbsSlope',-1,event.shiftKey)" aria-label="Decrease Max abs slope">−</button><div class="input-unit unit-wide"><input type="number" id="maxAbsSlope" value="0.2" step="0.01"><span class="unit">°C/m</span></div><button type="button" class="pt-step-btn" data-step-target="maxAbsSlope" data-step-dir="1" onclick="stepSetupInput('maxAbsSlope',1,event.shiftKey)" aria-label="Increase Max abs slope">+</button></div><small class="field-hint">At or below this counts as flat.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="lux" aria-hidden="true"></span><label for="maxPeakToPeak">Max peak-to-peak</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="maxPeakToPeak" data-step-dir="-1" onclick="stepSetupInput('maxPeakToPeak',-1,event.shiftKey)" aria-label="Decrease Max peak-to-peak">−</button><div class="input-unit"><input type="number" id="maxPeakToPeak" value="1" step="0.1"><span class="unit">°C</span></div><button type="button" class="pt-step-btn" data-step-target="maxPeakToPeak" data-step-dir="1" onclick="stepSetupInput('maxPeakToPeak',1,event.shiftKey)" aria-label="Increase Max peak-to-peak">+</button></div><small class="field-hint">Max wobble allowed within the window.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="accent" aria-hidden="true"></span><label for="confirmationDuration">Confirmation</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="confirmationDuration" data-step-dir="-1" onclick="stepSetupInput('confirmationDuration',-1,event.shiftKey)" aria-label="Decrease Confirmation">−</button><div class="input-unit"><input type="number" id="confirmationDuration" value="60"><span class="unit">s</span></div><button type="button" class="pt-step-btn" data-step-target="confirmationDuration" data-step-dir="1" onclick="stepSetupInput('confirmationDuration',1,event.shiftKey)" aria-label="Increase Confirmation">+</button></div><small class="field-hint">Stable time needed to confirm the plateau.</small></div>
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="plateau" aria-hidden="true"></span><label for="maxDiscoveryTime">Max discovery time</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="maxDiscoveryTime" data-step-dir="-1" onclick="stepSetupInput('maxDiscoveryTime',-1,event.shiftKey)" aria-label="Decrease Max discovery time">−</button><div class="input-unit"><input type="number" id="maxDiscoveryTime" value="60"><span class="unit">min</span></div><button type="button" class="pt-step-btn" data-step-target="maxDiscoveryTime" data-step-dir="1" onclick="stepSetupInput('maxDiscoveryTime',1,event.shiftKey)" aria-label="Increase Max discovery time">+</button></div><small class="field-hint">Give up searching after this long.</small></div>
                   </div></fieldset>
                   <fieldset class="field-cluster"><span class="cluster-label">After plateau</span>
-                  <div class="tabbed-layout">
-                    <div class="form-group"><label for="postPlateauBehavior">Post-plateau behavior</label><select id="postPlateauBehavior"><option value="PASSIVE" selected>Passive (same illumination)</option><option value="REGULATED">Regulated</option></select><small class="field-hint">How the lamp behaves during the hold.</small></div>
+                  <div class="tabbed-layout pt-param-stack">
+                    <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="plateau" aria-hidden="true"></span><label for="postPlateauBehavior">Post-plateau behavior</label></div><div class="pt-select-ctl"><select id="postPlateauBehavior"><option value="PASSIVE" selected>Passive (same illumination)</option><option value="REGULATED">Regulated</option></select><button type="button" class="pt-flip-btn" data-flip-select="postPlateauBehavior" onclick="flipSelectControl('postPlateauBehavior')" aria-label="Toggle Post-plateau behavior between Passive and Regulated">⇄</button></div><small class="field-hint">How the lamp behaves during the hold.</small></div>
                   </div></fieldset>
                   <div id="plateauDerived" class="derived-summary" aria-live="polite"><span class="ds-icon" aria-hidden="true">∑</span><span></span></div>
                 </div>
+                </div>
+                </div>
+                <div id="safetyCouplingHint" class="pt-coupling-hint" role="status" aria-live="polite" hidden></div>
                 <select id="experimentMode" class="visually-hidden"><option value="NORMAL_CYCLIC" selected>Normal cyclic</option><option value="FIXED_TEMPERATURE">Fixed temperature</option><option value="NATURAL_PLATEAU">Natural plateau</option></select>
                 </fieldset>
                 </div>
@@ -951,11 +1093,12 @@
                 <button class="mobile-advanced-toggle" type="button" aria-expanded="false" aria-controls="illuminationAdvanced" onclick="toggleMobileAdvanced('illuminationFieldset')"><span>Illumination &amp; acquisition</span><span id="illuminationMobileSummary" class="mobile-advanced-summary">Target lux · 38,000 lx · log 1 s</span></button>
                 <div id="illuminationAdvanced" class="mobile-advanced-content">
                 <div id="illuminationModeControl" class="form-group"><span id="illuminationModeLabel" class="field-group-label">Illumination mode</span><div class="segmented-control" role="radiogroup" aria-labelledby="illuminationModeLabel"><label for="illuminationTarget"><input id="illuminationTarget" type="radio" name="illuminationMode" value="TARGET_LUX" checked onchange="updateIlluminationFields()"><span>Target lux</span></label><label for="illuminationMaximum"><input id="illuminationMaximum" type="radio" name="illuminationMode" value="MAX_OUTPUT" onchange="updateIlluminationFields()"><span>Maximum output</span></label></div></div>
+                <div id="maxOutputOverridePill" class="pt-max-override-pill" hidden><strong>MAX 100% OUTPUT</strong><span>100% PWM active · Target lux preserved</span></div>
                 <p id="maxOutputNotice" class="illumination-notice" hidden>Maximum output drives the lamp at 100% PWM during active illumination phases. Measured lux is still recorded.</p>
                 <p id="temperatureControlNotice" class="illumination-notice" hidden>Lamp PWM is controlled automatically to maintain the selected temperature.</p>
-                <div class="form-pair"><div id="targetLuxGroup" class="form-group"><label for="targetLux">Target lux</label><div class="input-unit"><input type="number" id="targetLux" value="38000"><span class="unit">lx</span></div><small class="field-hint"><span id="maxLuxHint"></span></small></div>
-                <div class="form-group"><label for="interval">Logging interval</label><div class="input-unit"><input type="number" id="interval" value="1" min="1"><span class="unit">s</span></div><small class="field-hint">How often to record a sample.</small></div></div></div></fieldset>
-                <fieldset id="safetyFieldset" class="mobile-advanced-fieldset setup-section setup-section-advanced" data-expanded="false"><legend>Safety</legend><button class="mobile-advanced-toggle" type="button" aria-expanded="false" aria-controls="safetyAdvanced" onclick="toggleMobileAdvanced('safetyFieldset')"><span>Safety</span><span id="safetyMobileSummary" class="mobile-advanced-summary">Maximum · 100 °C</span></button><div id="safetyAdvanced" class="mobile-advanced-content"><div class="form-group"><label for="maxTemp">Max temperature</label><div class="input-unit"><input type="number" id="maxTemp" value="100"><span class="unit">°C</span></div><small class="field-hint">Hard safety cutoff — the lamp shuts off if exceeded.</small></div></div></fieldset>
+                <div class="form-pair pt-param-stack"><div id="targetLuxGroup" class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="lux" aria-hidden="true"></span><label for="targetLux">Target lux</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="targetLux" data-step-dir="-1" onclick="stepSetupInput('targetLux',-1,event.shiftKey)" aria-label="Decrease Target lux">−</button><div class="input-unit"><input type="number" id="targetLux" value="38000"><span class="unit">lx</span></div><button type="button" class="pt-step-btn" data-step-target="targetLux" data-step-dir="1" onclick="stepSetupInput('targetLux',1,event.shiftKey)" aria-label="Increase Target lux">+</button></div><small class="field-hint"><span id="maxLuxHint"></span></small></div>
+                <div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="accent" aria-hidden="true"></span><label for="interval">Logging interval</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="interval" data-step-dir="-1" onclick="stepSetupInput('interval',-1,event.shiftKey)" aria-label="Decrease Logging interval">−</button><div class="input-unit"><input type="number" id="interval" value="1" min="1"><span class="unit">s</span></div><button type="button" class="pt-step-btn" data-step-target="interval" data-step-dir="1" onclick="stepSetupInput('interval',1,event.shiftKey)" aria-label="Increase Logging interval">+</button></div><small class="field-hint">How often to record a sample.</small></div></div></div></fieldset>
+                <fieldset id="safetyFieldset" class="mobile-advanced-fieldset setup-section setup-section-advanced" data-expanded="false"><legend>Safety</legend><button class="mobile-advanced-toggle" type="button" aria-expanded="false" aria-controls="safetyAdvanced" onclick="toggleMobileAdvanced('safetyFieldset')"><span>Safety</span><span id="safetyMobileSummary" class="mobile-advanced-summary">Maximum · 100 °C</span></button><div id="safetyAdvanced" class="mobile-advanced-content"><div class="form-group pt-param-row"><div class="pt-param-meta"><span class="pt-ch-dot" data-ch="safety" aria-hidden="true"></span><label for="maxTemp">Max temperature</label></div><div class="pt-stepper"><button type="button" class="pt-step-btn" data-step-target="maxTemp" data-step-dir="-1" onclick="stepSetupInput('maxTemp',-1,event.shiftKey)" aria-label="Decrease Max temperature">−</button><div class="input-unit"><input type="number" id="maxTemp" value="100"><span class="unit">°C</span></div><button type="button" class="pt-step-btn" data-step-target="maxTemp" data-step-dir="1" onclick="stepSetupInput('maxTemp',1,event.shiftKey)" aria-label="Increase Max temperature">+</button></div><small class="field-hint">Hard safety cutoff — the lamp shuts off if exceeded.</small></div></div></fieldset>
                 </div>
             </div>
 
@@ -1059,24 +1202,56 @@ function setMobileAdvancedExpanded(fieldset,expanded,focusTarget) { if(!fieldset
 function toggleMobileAdvanced(id) { var fieldset=document.getElementById(id);if(!fieldset)return;var ds=fieldset.dataset||{};setMobileAdvancedExpanded(fieldset,ds.expanded!=='true'); }
 function syncMobileAdvancedVisibility() { ['illuminationFieldset','safetyFieldset'].forEach(function(id){var fieldset=document.getElementById(id);if(fieldset){var expanded=fieldset.dataset&&fieldset.dataset.expanded==='true';setMobileAdvancedExpanded(fieldset,expanded);}}); }
 function updateMobileSetupSummary() { var mode=valueOf('experimentMode'),illum=mode==='FIXED_TEMPERATURE'?'TEMPERATURE_CONTROLLED':selectedIlluminationMode(),lux=numberOf('targetLux'),interval=valueOf('interval'),max=valueOf('maxTemp'),modeLabel=mode==='NORMAL_CYCLIC'?'Normal cyclic · '+valueOf('cycles')+' cycles':mode==='FIXED_TEMPERATURE'?'Fixed temperature · '+valueOf('targetTemperature')+' °C':'Natural plateau · '+valueOf('plateauHoldMinutes')+' min hold',illumLabel=illum==='MAX_OUTPUT'?'Maximum output':illum==='TEMPERATURE_CONTROLLED'?'Temperature controlled':'Target lux · '+(Number.isFinite(lux)?lux.toLocaleString():'—')+'\u00A0lx';document.getElementById('illuminationMobileSummary').textContent=illumLabel+' · log '+interval+' s';document.getElementById('safetyMobileSummary').textContent='Maximum · '+max+' °C';document.getElementById('mobileReviewTitle').textContent=modeLabel;var luxVal=(Number.isFinite(lux)?lux.toLocaleString():'—')+'\u00A0lx',safetyVal='safety\u00A0'+max+'\u00A0°C';document.getElementById('mobileReviewDetail').innerHTML='<span style="white-space:nowrap">'+illumLabel+'</span><span style="white-space:nowrap">\u00A0·\u00A0'+safetyVal+'</span>';if(typeof renderReadyChip==='function'&&typeof getReadinessModel==='function'){renderReadyChip(getReadinessModel(lastEsp32State));} }
-function updateIlluminationFields() { var fixed=valueOf('experimentMode')==='FIXED_TEMPERATURE',maximum=!fixed&&selectedIlluminationMode()==='MAX_OUTPUT';document.getElementById('illuminationModeControl').hidden=fixed;document.getElementById('targetLuxGroup').hidden=fixed||maximum;document.getElementById('maxOutputNotice').hidden=!maximum;document.getElementById('temperatureControlNotice').hidden=!fixed;updateMobileSetupSummary(); }
+function updateIlluminationFields() { var fixed=valueOf('experimentMode')==='FIXED_TEMPERATURE',maximum=!fixed&&selectedIlluminationMode()==='MAX_OUTPUT';document.getElementById('illuminationModeControl').hidden=fixed;document.getElementById('targetLuxGroup').hidden=fixed||maximum;var ov=document.getElementById('maxOutputOverridePill');if(ov)ov.hidden=!maximum;document.getElementById('maxOutputNotice').hidden=!maximum;document.getElementById('temperatureControlNotice').hidden=!fixed;updateMobileSetupSummary();if(typeof renderPlannedProfiles==='function')renderPlannedProfiles(); }
+var MODE_ORDER=['NORMAL_CYCLIC','FIXED_TEMPERATURE','NATURAL_PLATEAU'];
+var modeSlideTimer=null;
 function applyModeTabSwitch(mode) {
-    ['NORMAL_CYCLIC','FIXED_TEMPERATURE','NATURAL_PLATEAU'].forEach(function(m){
+    var idx=MODE_ORDER.indexOf(mode);
+    if(idx<0)idx=0;
+    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var prevPanel=null;
+    MODE_ORDER.forEach(function(m,i){
         var tab=document.getElementById(m==='NORMAL_CYCLIC'?'tabNormal':m==='FIXED_TEMPERATURE'?'tabFixed':'tabPlateau');
         var panel=document.getElementById(m==='NORMAL_CYCLIC'?'panelNormal':m==='FIXED_TEMPERATURE'?'panelFixed':'panelPlateau');
-        if(tab){tab.classList.toggle('active',m===mode);tab.setAttribute('aria-selected',String(m===mode));}
-        if(panel)panel.classList.toggle('active',m===mode);
+        var slide=document.getElementById(m==='NORMAL_CYCLIC'?'plannedSlideNormal':m==='FIXED_TEMPERATURE'?'plannedSlideFixed':'plannedSlidePlateau');
+        var active=i===idx;
+        if(tab){tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));}
+        if(panel){
+            if(panel.classList&&panel.classList.contains&&panel.classList.contains('active')&&!active)prevPanel=panel;
+            panel.classList.toggle('active',active);
+            if(panel.classList)panel.classList.remove('is-outgoing');
+            panel.inert=!active;
+            panel.setAttribute('aria-hidden',String(!active));
+        }
+        if(slide){
+            slide.inert=!active;
+            slide.setAttribute('aria-hidden',String(!active));
+        }
     });
+    ['modeTabs','modeCarouselTrack','plannedProfileTrack'].forEach(function(id){
+        var el=document.getElementById(id);
+        if(!el)return;
+        el.dataset=el.dataset||{};
+        el.dataset.modeIndex=String(idx);
+        if(el.style&&typeof el.style.setProperty==='function')el.style.setProperty('--mode-index',String(idx));
+    });
+    if(modeSlideTimer){clearTimeout(modeSlideTimer);modeSlideTimer=null;}
+    if(!reduced&&prevPanel&&prevPanel.classList){
+        prevPanel.classList.add('is-outgoing');
+        modeSlideTimer=setTimeout(function(){
+            prevPanel.classList.remove('is-outgoing');
+            modeSlideTimer=null;
+        },360);
+    }
 }
 function switchModeTab(mode, fromSelect) {
-    // Instant DOM swap; the incoming panel's CSS fade-in (mode-panel-in) provides
-    // the animation. The outgoing panel is display:none the same frame, so it
-    // cannot overlap the card above.
     applyModeTabSwitch(mode);
     var sel=document.getElementById('experimentMode');
     if(sel&&sel.value!==mode){sel.value=mode;if(!fromSelect)updateModeFields();}
     renderModeHelp();
     updateIlluminationFields();
+    if(typeof renderPlannedTotalTime==='function')renderPlannedTotalTime();
+    if(typeof renderPlannedProfiles==='function')renderPlannedProfiles();
     if(typeof computePlannedDurationSeconds==='function'&&typeof setTimeout==='function')setTimeout(function(){if(typeof updateTotalTime==='function')updateTotalTime();},0);
     if(typeof updateMobileSetupSummary==='function')updateMobileSetupSummary();
     if(document&&typeof document.querySelector==='function'&&typeof setTimeout==='function')setTimeout(updateControlScrollHint,0);
@@ -1367,8 +1542,11 @@ function formatPlannedDuration(totalSeconds) {
 }
 function renderPlannedTotalTime() {
     if(isRunning||terminalUiState)return;
+    var values=currentSetupValues();
     var box=document.getElementById('valTime');
-    if(box)box.innerText=formatPlannedDuration(computePlannedDurationSeconds(currentSetupValues()));
+    if(box)box.innerText=formatPlannedDuration(computePlannedDurationSeconds(values));
+    var lbl=document.getElementById('timeLabel');
+    if(lbl)lbl.textContent=values.mode==='FIXED_TEMPERATURE'?'Qualified hold':values.mode==='NATURAL_PLATEAU'?'Upper bound':'Planned total';
 }
 function setDerived(id,html){var el=document.getElementById(id);if(el){var span=el.querySelector('span:last-child');if(span)span.innerHTML=html;}}
 function renderDerivedSummaries() {
@@ -1951,7 +2129,7 @@ function setReviewSubmitting(active){reviewStartInFlight=!!active;var cancel=doc
 function openReviewModal(){if(lastEsp32State!=='connected'){showMonitoringNotice('Connect ESP32 to begin','IDLE');return;}var values=currentSetupValues(),error=validateSetupValues(values);if(error){revealInvalidSetupField(error);showMonitoringNotice(error,'IDLE');return;}reviewModalOpener=document.activeElement;var model=buildReviewModel(values),box=document.getElementById('reviewDetails'),warning=document.getElementById('reviewWarning');pendingReviewPayload=JSON.parse(JSON.stringify(model.payload));setReviewSubmitting(false);renderChecklist(getChecklistModel(values,lastEsp32State,illuminationSettingLabel(model.payload.illumination_mode,model.payload.target_lux)));box.replaceChildren();model.rows.forEach(function(r){var dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=r[0];dd.textContent=r[1];box.append(dt,dd);});warning.hidden=!model.warning;warning.textContent=model.warning||'';document.getElementById('reviewModal').hidden=false;setPageModalIsolation(true);document.getElementById('confirmReview').focus();}
 function finishReviewModal(restoreFocus){pendingReviewPayload=null;setReviewSubmitting(false);document.getElementById('reviewModal').hidden=true;setPageModalIsolation(false);if(restoreFocus&&reviewModalOpener&&reviewModalOpener.focus)reviewModalOpener.focus();}
 function closeReviewModal(){if(reviewStartInFlight)return;finishReviewModal(true);setPageModalIsolation(false);}
-function confirmReviewedStart(){if(reviewStartInFlight||!pendingReviewPayload)return;var payload=JSON.parse(JSON.stringify(pendingReviewPayload));setReviewSubmitting(true);setPageModalIsolation(true);startExperiment(payload);}
+function confirmReviewedStart(){if(reviewStartInFlight||!pendingReviewPayload)return;var warning=document.getElementById('reviewWarning');if(lastEsp32State!=='connected'){if(warning){warning.hidden=false;warning.textContent='ESP32 disconnected — reconnect before starting.';}return;}if(isRunning){if(warning){warning.hidden=false;warning.textContent='Another experiment is already running.';}return;}var payload=JSON.parse(JSON.stringify(pendingReviewPayload));setReviewSubmitting(true);setPageModalIsolation(true);startExperiment(payload);}
 function handleReviewModalKeydown(e){if(document.getElementById('reviewModal').hidden)return;if(e.key==='Escape'){e.preventDefault();closeReviewModal();return;}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();confirmReviewedStart();return;}if(e.key==='Tab'){var a=[document.getElementById('cancelReview'),document.getElementById('confirmReview')].filter(function(x){return !x.disabled;}),i=a.indexOf(document.activeElement);if(!a.length){e.preventDefault();return;}var next=e.shiftKey?(i<=0?a.length-1:i-1):(i<0||i===a.length-1?0:i+1);e.preventDefault();a[next].focus();}}
 document.getElementById('reviewModal').addEventListener('keydown',handleReviewModalKeydown);
 document.getElementById('reviewModal').addEventListener('click',function(e){if(e.target===this)closeReviewModal();});
@@ -2152,9 +2330,33 @@ function handleCalWizardKeydown(e) {
 }
 document.getElementById('calWizardModal').addEventListener('keydown',handleCalWizardKeydown);
 document.getElementById('calWizardModal').addEventListener('click',function(e){if(e.target===this)closeCalWizard(true);});
+var START_REQUEST_TIMEOUT_MS=15000;
+function reconcileStartTimeout(fromReview) {
+    var warning=document.getElementById('reviewWarning');
+    if(warning){warning.hidden=false;warning.textContent='Start request timed out — checking instrument status…';}
+    return fetch('/api/current_status').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(data){
+        var exp=data&&data.active_experiment;
+        if(exp&&exp.status==='WAITING'){
+            if(fromReview)finishReviewModal(false);
+            currentExpId=exp.id;
+            activeMode=field(exp,['mode','experiment_mode'],activeMode);
+            setUIState('RUNNING',true);
+            log('Start reconciled: experiment #'+exp.id+' is active.');
+        } else {
+            if(fromReview)setReviewSubmitting(false);
+            if(warning){warning.hidden=false;warning.textContent='Start request timed out and no active run was found. Verify instrument state before trying again.';}
+            log('Start timed out — reconciled IDLE.');
+        }
+    }).catch(function(){
+        if(fromReview)setReviewSubmitting(false);
+        if(warning){warning.hidden=false;warning.textContent='Start timed out and status check failed. Do not retry until instrument state is verified.';}
+        log('Start timeout reconciliation failed.');
+    });
+}
 function startExperiment(payload) {
     var fromReview=reviewStartInFlight&&!document.getElementById('reviewModal').hidden;
     var mode=payload.mode||'NORMAL_CYCLIC';
+    var warning=document.getElementById('reviewWarning');
     
     log("Starting experiment...");
     isProcessingStart = true;
@@ -2162,12 +2364,20 @@ function startExperiment(payload) {
     startWaitData = false;
 
     var p=payload;
-    
-    return fetch('/api/start_experiment', {
+    var fetchOpts={
         method: 'POST', 
         headers: {'Content-Type': 'application/json'}, 
         body: JSON.stringify(p) 
-    }).then(async r => {
+    };
+    var controller=null, timer=null;
+    if(typeof AbortController==='function'&&START_REQUEST_TIMEOUT_MS>0){
+        controller=new AbortController();
+        fetchOpts.signal=controller.signal;
+        timer=setTimeout(function(){controller.abort();},START_REQUEST_TIMEOUT_MS);
+    }
+    
+    return fetch('/api/start_experiment', fetchOpts).then(async r => {
+        if(timer)clearTimeout(timer);
         var d; try { d = await r.json(); } catch (_) { d = {}; }
         if (!r.ok) throw new Error(d.detail || d.message || ('HTTP ' + r.status));
         return d;
@@ -2187,11 +2397,17 @@ function startExperiment(payload) {
         } else {
             isProcessingStart = false;
             if(fromReview)setReviewSubmitting(false);
+            if(warning&&fromReview){warning.hidden=false;warning.textContent='Failed to start: '+(d.message||'Unknown error');}
             log("Failed to start: " + (d.message || "Unknown error"));
         }
     }).catch(err => {
+        if(timer)clearTimeout(timer);
         isProcessingStart = false;
+        if(err&&err.name==='AbortError'){
+            return reconcileStartTimeout(fromReview);
+        }
         if(fromReview)setReviewSubmitting(false);
+        if(warning&&fromReview){warning.hidden=false;warning.textContent=String(err&&err.message?err.message:err);}
         log("Error starting experiment: " + err);
     });
 }
@@ -2302,16 +2518,380 @@ function setUIState(state, clearTerminal) {
     renderHeatingRateCaptions(isRunning && lastPlottedTime >= 0 ? lastTelemetrySample : null);
 }
 
+/* ===== Phase 2A: Tactile Steppers, Soft-Clamping, Reset & <16ms Live Reactive Planned Profiles ===== */
+var calibratedMaxLux = 94000;
+var PP_BOX = { x0: 44, x1: 508, w: 464, yTop: 12, yBot: 182, h: 170, tMin: 20, tMax: 155, tBase: 25 };
+var STEPPER_SPEC = {
+    duration:             { step: 15,   coarse: 60,   min: 1,    max: 4294967, digits: 0 },
+    cycles:               { step: 1,    coarse: 5,    min: 1,    max: 32767,   digits: 0 },
+    targetTemperature:    { step: 5,    coarse: 1,    min: 25,   max: 145,     digits: 1 },
+    rampRate:             { step: 1,    coarse: 0.5,  min: 0.5,  max: 30,      digits: 1 },
+    temperatureTolerance: { step: 0.5,  coarse: 0.1,  min: 0.1,  max: 10,      digits: 1 },
+    qualificationDwell:   { step: 10,   coarse: 30,   min: 1,    max: 3600,    digits: 0 },
+    qualifiedHoldMinutes: { step: 2,    coarse: 5,    min: 0.1,  max: 240,     digits: 1 },
+    plateauHoldMinutes:   { step: 2,    coarse: 5,    min: 0.1,  max: 240,     digits: 1 },
+    detectionWindow:      { step: 5,    coarse: 1,    min: 3,    max: 30,      digits: 0 },
+    maxAbsSlope:          { step: 0.05, coarse: 0.1,  min: 0.01, max: 5,       digits: 2 },
+    maxPeakToPeak:        { step: 0.2,  coarse: 0.5,  min: 0.1,  max: 10,      digits: 1 },
+    confirmationDuration: { step: 15,   coarse: 30,   min: 5,    max: 600,     digits: 0 },
+    maxDiscoveryTime:     { step: 5,    coarse: 15,   min: 1,    max: 108,     digits: 0 },
+    targetLux:            { step: 4000, coarse: 1000, min: 0,    max: 94000,   digits: 0 },
+    interval:             { step: 1,    coarse: 5,    min: 1,    max: 32767,   digits: 0 },
+    maxTemp:              { step: 5,    coarse: 10,   min: 50,   max: 150,     digits: 0 }
+};
+var MODE_DEFAULTS = {
+    NORMAL_CYCLIC: { duration: '60', cycles: '5', targetLux: '38000', illuminationMode: 'TARGET_LUX', maxTemp: '100', interval: '1' },
+    FIXED_TEMPERATURE: { targetTemperature: '60', rampRate: '5', fixedControlSensor: 'TC', temperatureTolerance: '1', qualificationDwell: '30', qualifiedHoldMinutes: '10', maxTemp: '100', interval: '1' },
+    NATURAL_PLATEAU: { plateauHoldMinutes: '10', plateauControlSensor: 'TC', detectionWindow: '30', maxAbsSlope: '0.2', maxPeakToPeak: '1', confirmationDuration: '60', maxDiscoveryTime: '60', postPlateauBehavior: 'PASSIVE', targetLux: '38000', illuminationMode: 'TARGET_LUX', maxTemp: '100', interval: '1' }
+};
+
+function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function roundClean(v, digits) { var f = Math.pow(10, digits || 0); return Math.round(v * f) / f; }
+function ppY(temp) {
+    var t = clampNum(Number(temp) || PP_BOX.tBase, PP_BOX.tMin, PP_BOX.tMax);
+    return roundClean(PP_BOX.yTop + PP_BOX.h * ((PP_BOX.tMax - t) / (PP_BOX.tMax - PP_BOX.tMin)), 1);
+}
+function buildCyclicPath(pulseCount, peakTemp) {
+    var n = Math.max(1, Math.min(12, Math.round(pulseCount || 1)));
+    var baseY = ppY(PP_BOX.tBase);
+    var peakY = ppY(peakTemp);
+    var step = PP_BOX.w / n;
+    var parts = [];
+    for (var i = 0; i < n; i++) {
+        var x0 = PP_BOX.x0 + i * step;
+        var x1 = x0 + step;
+        var cx = x0 + step * 0.34;
+        var px = x0 + step * 0.54;
+        parts.push((i === 0 ? 'M ' : 'L ') + x0.toFixed(1) + ' ' + baseY.toFixed(1) + ' Q ' + cx.toFixed(1) + ' ' + peakY.toFixed(1) + ' ' + px.toFixed(1) + ' ' + peakY.toFixed(1) + ' L ' + x1.toFixed(1) + ' ' + baseY.toFixed(1));
+    }
+    return parts.join(' ');
+}
+function buildPlannedProfileModel(v) {
+    var mode = (v && v.mode) || 'NORMAL_CYCLIC';
+    var maxTemp = clampNum(finiteOrNull(v && v.max_temp) !== null ? Number(v.max_temp) : 100, 50, 150);
+    var cutoffY = ppY(maxTemp);
+    var baseY = ppY(PP_BOX.tBase);
+    var luxRef = Math.max(94000, Number(calibratedMaxLux) || 94000);
+
+    // Mode 0: Normal Cyclic
+    var dur = Math.max(1, finiteOrNull(v && v.duration) || 60);
+    var cyc = Math.max(1, Math.round(finiteOrNull(v && v.cycles) || 5));
+    var illum = mode === 'FIXED_TEMPERATURE' ? 'TEMPERATURE_CONTROLLED' : ((v && v.illumination_mode) || 'TARGET_LUX');
+    var lux = finiteOrNull(v && v.target_lux);
+    if (lux === null) lux = 38000;
+    var normalPeak = illum === 'MAX_OUTPUT'
+        ? clampNum(maxTemp - 8, 36, Math.min(134, maxTemp - 6))
+        : clampNum(32 + clampNum(lux / luxRef, 0, 1) * 60, 32, Math.max(34, maxTemp - 8));
+    var normalGhostPeak = clampNum(32 + clampNum(38000 / luxRef, 0, 1) * 60, 32, 92);
+    var normalTotalS = Math.round(dur * cyc);
+
+    // Mode 1: Fixed Temp
+    var tgt = clampNum(finiteOrNull(v && v.target_temperature) || 60, 25, Math.max(30, maxTemp - 3));
+    var rampRate = clampNum(finiteOrNull(v && v.ramp_rate) || 5, 0.2, 60);
+    var holdMin = clampNum(finiteOrNull(v && v.hold_minutes) || 10, 0.1, 240);
+    var tol = clampNum(finiteOrNull(v && v.tolerance) || 1, 0.1, 15);
+    var sensor = (v && v.control_sensor) || 'TC';
+    var rampMin = Math.max(0.5, (tgt - PP_BOX.tBase) / rampRate);
+    var rampW = roundClean(PP_BOX.w * clampNum(0.10 + 0.30 * (rampMin / (rampMin + 10)), 0.10, 0.42), 1);
+    var holdW = roundClean(PP_BOX.w * clampNum(0.16 + 0.40 * (Math.min(holdMin, 60) / 60), 0.16, 0.56), 1);
+    if (rampW + holdW > PP_BOX.w - 42) holdW = roundClean(PP_BOX.w - 42 - rampW, 1);
+    var targetY = ppY(tgt);
+    var tolPx = clampNum(roundClean(3 + ((PP_BOX.h * tol) / (PP_BOX.tMax - PP_BOX.tMin)) * 1.4, 1), 3.5, 28);
+    var gxRampW = roundClean(PP_BOX.w * (0.10 + 0.30 * (7 / 17)), 1);
+    var gxHoldW = roundClean(PP_BOX.w * (0.16 + 0.40 * (10 / 60)), 1);
+    var gxTargetY = ppY(60);
+
+    // Mode 2: Natural Plateau
+    var winS = clampNum(finiteOrNull(v && v.window_s) || 30, 3, 30);
+    var confS = clampNum(finiteOrNull(v && v.confirmation_s) || 60, 5, 600);
+    var pHoldMin = clampNum(finiteOrNull(v && v.hold_minutes) || 10, 0.1, 240);
+    var discMin = clampNum(finiteOrNull(v && v.max_discovery_minutes) || 60, 1, 240);
+    var postMode = (v && v.post_mode) === 'REGULATED' ? 'REGULATED' : 'PASSIVE';
+    var platTemp = illum === 'MAX_OUTPUT'
+        ? clampNum(maxTemp - 16, 40, Math.min(124, maxTemp - 14))
+        : clampNum(42 + clampNum(lux / luxRef, 0, 1) * 48, 42, Math.max(42, maxTemp - 16));
+    var platY = ppY(platTemp);
+    var riseW = roundClean(PP_BOX.w * 0.25, 1);
+    var detectW = roundClean(PP_BOX.w * (0.04 + 0.11 * (winS / 30)), 1);
+    var confirmW = roundClean(PP_BOX.w * (0.04 + 0.13 * (Math.min(confS, 300) / 300)), 1);
+    var pHoldW = roundClean(PP_BOX.w * (0.12 + 0.28 * (Math.min(pHoldMin, 60) / 60)), 1);
+    var usedW = riseW + detectW + confirmW + pHoldW;
+    if (usedW > PP_BOX.w - 44) {
+        var scale = (PP_BOX.w - 44 - riseW) / (detectW + confirmW + pHoldW);
+        detectW = roundClean(detectW * scale, 1);
+        confirmW = roundClean(confirmW * scale, 1);
+        pHoldW = roundClean(pHoldW * scale, 1);
+    }
+
+    var totalSeconds = computePlannedDurationSeconds(v);
+    var timeLabel = mode === 'FIXED_TEMPERATURE' ? 'Qualified hold' : mode === 'NATURAL_PLATEAU' ? 'Upper bound' : 'Planned total';
+    var title = mode === 'FIXED_TEMPERATURE' ? 'Planned Fixed Profile' : mode === 'NATURAL_PLATEAU' ? 'Planned Plateau Profile' : 'Planned Cyclic Profile';
+    var badge = mode === 'FIXED_TEMPERATURE'
+        ? roundClean(tgt, 1) + '°C · ' + roundClean(rampRate, 1) + '°/m · ' + roundClean(holdMin, 1) + 'm · ' + sensor
+        : mode === 'NATURAL_PLATEAU'
+            ? Math.round(winS) + 's · ' + Math.round(confS) + 's · ' + roundClean(pHoldMin, 1) + 'm · ' + postMode
+            : cyc + '× · ' + Math.round(dur) + 's · ' + (illum === 'MAX_OUTPUT' ? 'MAX' : Math.round(lux / 1000) + 'klx') + ' · Max ' + Math.round(maxTemp) + '°C';
+
+    return {
+        mode: mode,
+        title: title,
+        badge: badge,
+        timeLabel: timeLabel,
+        totalSeconds: totalSeconds,
+        formattedTime: formatPlannedDuration(totalSeconds),
+        maxTemp: Math.round(maxTemp),
+        cutoffY: cutoffY,
+        baseY: baseY,
+        normal: {
+            pulseCount: cyc,
+            peakTemp: roundClean(normalPeak, 1),
+            totalSeconds: normalTotalS,
+            ghostPath: buildCyclicPath(5, normalGhostPeak),
+            activePath: buildCyclicPath(cyc, normalPeak)
+        },
+        fixed: {
+            targetTemp: roundClean(tgt, 1),
+            targetY: targetY,
+            rampW: rampW,
+            holdW: holdW,
+            tolHeight: tolPx * 2,
+            tolY: roundClean(targetY - tolPx, 1),
+            holdMin: roundClean(holdMin, 1),
+            ghostPath: 'M ' + PP_BOX.x0 + ' ' + baseY + ' L ' + (PP_BOX.x0 + gxRampW).toFixed(1) + ' ' + gxTargetY + ' L ' + (PP_BOX.x0 + gxRampW + gxHoldW).toFixed(1) + ' ' + gxTargetY + ' L ' + PP_BOX.x1 + ' ' + baseY
+        },
+        plateau: {
+            platY: platY,
+            riseW: riseW,
+            detectW: detectW,
+            confirmW: confirmW,
+            holdW: pHoldW,
+            winS: Math.round(winS),
+            confS: Math.round(confS),
+            holdMin: roundClean(pHoldMin, 1),
+            discMin: Math.round(discMin),
+            postMode: postMode,
+            ghostPath: 'M ' + PP_BOX.x0 + ' ' + baseY + ' Q ' + (PP_BOX.x0 + PP_BOX.w * 0.09).toFixed(1) + ' ' + (ppY(68) + 12).toFixed(1) + ' ' + (PP_BOX.x0 + PP_BOX.w * 0.25).toFixed(1) + ' ' + ppY(68) + ' L ' + (PP_BOX.x0 + PP_BOX.w * 0.78).toFixed(1) + ' ' + ppY(68) + ' Q ' + (PP_BOX.x0 + PP_BOX.w * 0.90).toFixed(1) + ' ' + ((ppY(68) + baseY) / 2).toFixed(1) + ' ' + PP_BOX.x1 + ' ' + (baseY - 8).toFixed(1)
+        }
+    };
+}
+function setSvgAttr(id, attrs) {
+    var el = document.getElementById(id);
+    if (!el || typeof el.setAttribute !== 'function') return;
+    Object.keys(attrs).forEach(function(k) { el.setAttribute(k, String(attrs[k])); });
+}
+function setSvgText(id, txt) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = String(txt);
+}
+function renderPlannedProfiles() {
+    var values = currentSetupValues();
+    var m = buildPlannedProfileModel(values);
+    setSvgText('plannedProfileTitle', m.title);
+    var badge = document.getElementById('plannedProfileBadge');
+    if (badge) { badge.textContent = m.badge; if (badge.dataset) badge.dataset.mode = m.mode; badge.setAttribute('data-mode', m.mode); }
+    setSvgText('plannedTimeBadge', m.timeLabel + ' ' + m.formattedTime);
+
+    var dangerH = Math.max(0, roundClean(m.cutoffY - PP_BOX.yTop, 1));
+    var cutPillY = clampNum(m.cutoffY - 20, PP_BOX.yTop + 2, PP_BOX.yBot - 22);
+    [['Normal', 'plannedNormal'], ['Fixed', 'plannedFixed'], ['Plateau', 'plannedPlateau']].forEach(function(pair) {
+        var p = pair[1];
+        setSvgAttr(p + 'Danger', { y: PP_BOX.yTop, height: dangerH });
+        setSvgAttr(p + 'CutoffLine', { y1: m.cutoffY, y2: m.cutoffY });
+        setSvgAttr(p + 'CutoffPill', { transform: 'translate(454, ' + cutPillY.toFixed(1) + ')' });
+        setSvgText(p + 'CutoffText', m.maxTemp + '°C');
+    });
+
+    // Mode 0: Normal Cyclic
+    setSvgAttr('plannedNormalGhost', { d: m.normal.ghostPath });
+    setSvgAttr('plannedNormalActive', { d: m.normal.activePath });
+    setSvgText('plannedNormalXMid', Math.round(m.normal.totalSeconds / 2) + 's');
+    setSvgText('plannedNormalXEnd', m.normal.totalSeconds >= 600 ? formatPlannedDuration(m.normal.totalSeconds) : m.normal.totalSeconds + 's');
+
+    // Mode 1: Fixed Temp
+    var fx = m.fixed;
+    var rx1 = roundClean(PP_BOX.x0 + fx.rampW, 1);
+    var hx1 = roundClean(rx1 + fx.holdW, 1);
+    var coolMidX = roundClean((hx1 + PP_BOX.x1) / 2, 1);
+    var coolMidY = roundClean(fx.targetY + (m.baseY - fx.targetY) * 0.62, 1);
+    setSvgAttr('plannedFixedGhost', { d: fx.ghostPath });
+    setSvgAttr('plannedFixedGuide', { y1: fx.targetY, y2: fx.targetY });
+    setSvgAttr('plannedFixedTolBand', { x: rx1, y: fx.tolY, width: fx.holdW, height: fx.tolHeight });
+    setSvgAttr('plannedFixedRamp', { d: 'M ' + PP_BOX.x0 + ' ' + m.baseY + ' L ' + rx1 + ' ' + fx.targetY });
+    setSvgAttr('plannedFixedHold', { x1: rx1, y1: fx.targetY, x2: hx1, y2: fx.targetY });
+    setSvgAttr('plannedFixedCool', { d: 'M ' + hx1 + ' ' + fx.targetY + ' Q ' + coolMidX + ' ' + coolMidY + ' ' + PP_BOX.x1 + ' ' + m.baseY });
+    setSvgAttr('plannedFixedKnee', { cx: rx1, cy: fx.targetY });
+    var tgtPillY = clampNum(fx.targetY - 20, PP_BOX.yTop + 2, PP_BOX.yBot - 22);
+    setSvgAttr('plannedFixedTgtPill', { transform: 'translate(48, ' + tgtPillY.toFixed(1) + ')' });
+    setSvgText('plannedFixedTgtText', fx.targetTemp + '°C');
+    setSvgText('plannedFixedXHold', 'Qualified hold ' + fx.holdMin + 'm');
+
+    // Mode 2: Natural Plateau
+    var pl = m.plateau;
+    var px1 = roundClean(PP_BOX.x0 + pl.riseW, 1);
+    var px2 = roundClean(px1 + pl.detectW, 1);
+    var px3 = roundClean(px2 + pl.confirmW, 1);
+    var px4 = roundClean(px3 + pl.holdW, 1);
+    var pRiseCx = roundClean(PP_BOX.x0 + pl.riseW * 0.34, 1);
+    var pRiseCy = roundClean(pl.platY + (m.baseY - pl.platY) * 0.24, 1);
+    var pTailCx = roundClean((px4 + PP_BOX.x1) / 2, 1);
+    var pTailCy = roundClean(pl.platY + (m.baseY - pl.platY) * 0.45, 1);
+    var pTailEndY = roundClean(pl.platY + (m.baseY - pl.platY) * 0.82, 1);
+    setSvgAttr('plannedPlateauGhost', { d: pl.ghostPath });
+    setSvgAttr('plannedPlateauRise', { d: 'M ' + PP_BOX.x0 + ' ' + m.baseY + ' Q ' + pRiseCx + ' ' + pRiseCy + ' ' + px1 + ' ' + pl.platY });
+    setSvgAttr('plannedPlateauDetectBand', { x: px1, y: roundClean(pl.platY - 10, 1), width: pl.detectW, height: 20 });
+    setSvgAttr('plannedPlateauDetectTop', { x1: px1, y1: pl.platY, x2: px2, y2: pl.platY });
+    setSvgAttr('plannedPlateauConfirmBand', { x: px2, y: roundClean(pl.platY - 7, 1), width: pl.confirmW, height: 14 });
+    setSvgAttr('plannedPlateauConfirmTop', { x1: px2, y1: pl.platY, x2: px3, y2: pl.platY });
+    setSvgAttr('plannedPlateauHoldBand', { x: px3, y: roundClean(pl.platY - 5, 1), width: pl.holdW, height: 10 });
+    setSvgAttr('plannedPlateauHoldTop', { x1: px3, y1: pl.platY, x2: px4, y2: pl.platY });
+    setSvgAttr('plannedPlateauPassiveTail', { d: 'M ' + px4 + ' ' + pl.platY + ' Q ' + pTailCx + ' ' + pTailCy + ' ' + PP_BOX.x1 + ' ' + pTailEndY });
+    setSvgAttr('plannedPlateauRegTail', { x: px4, y: roundClean(pl.platY - 1.5, 1), width: Math.max(4, roundClean(PP_BOX.x1 - px4, 1)), height: 3 });
+    var regPillY = clampNum(pl.platY - 21, PP_BOX.yTop + 2, PP_BOX.yBot - 22);
+    setSvgAttr('plannedPlateauRegPill', { transform: 'translate(422, ' + regPillY.toFixed(1) + ')' });
+    var isReg = pl.postMode === 'REGULATED';
+    [['plannedPlateauPassiveTail', !isReg], ['plannedPlateauRegTail', isReg], ['plannedPlateauRegPill', isReg]].forEach(function(pair) {
+        var el = document.getElementById(pair[0]);
+        if (!el) return;
+        if (pair[1]) {
+            if (typeof el.removeAttribute === 'function') el.removeAttribute('hidden');
+            el.hidden = false;
+        } else {
+            if (typeof el.setAttribute === 'function') el.setAttribute('hidden', '');
+            el.hidden = true;
+        }
+    });
+    setSvgText('plannedPlateauXMid', 'Detect ' + pl.winS + 's · Confirm ' + pl.confS + 's · Hold ' + pl.holdMin + 'm');
+    setSvgText('plannedPlateauXPost', pl.postMode);
+}
+function showSafetyCouplingHint(msg) {
+    var box = document.getElementById('safetyCouplingHint');
+    if (!box) return;
+    box.hidden = !msg;
+    box.textContent = msg || '';
+}
+function applySafetyCoupling(sourceId) {
+    var maxEl = document.getElementById('maxTemp');
+    var tgtEl = document.getElementById('targetTemperature');
+    if (!maxEl || !tgtEl) return;
+    var maxV = parseFloat(maxEl.value);
+    var tgtV = parseFloat(tgtEl.value);
+    if (!Number.isFinite(maxV) || !Number.isFinite(tgtV)) return;
+    var cap = roundClean(maxV - 5, 1);
+    if (maxV >= 50 && tgtV > cap) {
+        var clamped = Math.max(25, cap);
+        tgtEl.value = String(clamped);
+        showSafetyCouplingHint(
+            sourceId === 'maxTemp'
+                ? 'Target temperature soft-clamped to ' + clamped + ' °C (5 °C safety margin below Max Cutoff ' + maxV + ' °C).'
+                : 'Target temperature limited to ' + clamped + ' °C (5 °C below Max Cutoff ' + maxV + ' °C). Raise Max Cutoff to increase target.'
+        );
+    } else if (sourceId === 'maxTemp' || sourceId === 'targetTemperature') {
+        showSafetyCouplingHint('');
+    }
+}
+function syncSetupDerivedViews() {
+    updateMobileSetupSummary();
+    renderPlannedTotalTime();
+    renderDerivedSummaries();
+    renderPlannedProfiles();
+}
+function stepSetupInput(id, dir, coarse) {
+    var input = document.getElementById(id);
+    var spec = STEPPER_SPEC[id];
+    if (!input || !spec) return;
+    var delta = (coarse && spec.coarse ? spec.coarse : spec.step) * (dir < 0 ? -1 : 1);
+    var cur = parseFloat(input.value);
+    if (!Number.isFinite(cur)) cur = spec.min;
+    var maxBound = id === 'targetLux' ? Math.max(spec.max, Number(calibratedMaxLux) || spec.max) : spec.max;
+    var next = roundClean(clampNum(cur + delta, spec.min, maxBound), spec.digits);
+    if (id === 'targetTemperature') {
+        var maxTempVal = parseFloat(valueOf('maxTemp'));
+        if (Number.isFinite(maxTempVal) && maxTempVal >= 50 && next > maxTempVal - 5) {
+            next = Math.max(spec.min, roundClean(maxTempVal - 5, spec.digits));
+            input.value = String(next);
+            showSafetyCouplingHint('Target temperature limited to ' + next + ' °C (5 °C below Max Cutoff ' + maxTempVal + ' °C). Raise Max Cutoff to increase target.');
+            syncSetupDerivedViews();
+            return;
+        }
+    }
+    input.value = String(next);
+    if (id === 'maxTemp' || id === 'targetTemperature') applySafetyCoupling(id);
+    syncSetupDerivedViews();
+}
+function syncCustomSelectWrapper(sel) {
+    if (!sel || !sel.parentNode) return;
+    var wrap = sel.parentNode;
+    if (wrap && typeof wrap._sync === 'function') wrap._sync();
+}
+function flipSelectControl(id) {
+    var sel = document.getElementById(id);
+    if (!sel || !sel.options || !sel.options.length) return;
+    var curIdx = sel.selectedIndex >= 0 ? sel.selectedIndex : 0;
+    var nextIdx = (curIdx + 1) % sel.options.length;
+    sel.selectedIndex = nextIdx;
+    if (sel.options[nextIdx] && sel.options[nextIdx].value !== undefined) sel.value = sel.options[nextIdx].value;
+    syncCustomSelectWrapper(sel);
+    if (typeof Event === 'function' && typeof sel.dispatchEvent === 'function') {
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    syncSetupDerivedViews();
+}
+function resetModeDefaults(mode) {
+    var defs = MODE_DEFAULTS[mode] || MODE_DEFAULTS.NORMAL_CYCLIC;
+    Object.keys(defs).forEach(function(k) {
+        if (k === 'illuminationMode') {
+            var t = document.getElementById('illuminationTarget');
+            var m = document.getElementById('illuminationMaximum');
+            if (t) t.checked = defs[k] === 'TARGET_LUX';
+            if (m) m.checked = defs[k] === 'MAX_OUTPUT';
+            return;
+        }
+        var el = document.getElementById(k);
+        if (!el) return;
+        el.value = defs[k];
+        if (el.options && el.options.length) {
+            for (var i = 0; i < el.options.length; i++) {
+                if (el.options[i].value === defs[k]) { el.selectedIndex = i; break; }
+            }
+            syncCustomSelectWrapper(el);
+        }
+    });
+    showSafetyCouplingHint('');
+    updateIlluminationFields();
+    syncSetupDerivedViews();
+}
+function handleModeTabKeydown(e) {
+    if (!e) return;
+    var cur = MODE_ORDER.indexOf(valueOf('experimentMode'));
+    if (cur < 0) cur = 0;
+    var next = cur;
+    if (e.key === 'ArrowRight') next = (cur + 1) % MODE_ORDER.length;
+    else if (e.key === 'ArrowLeft') next = (cur + MODE_ORDER.length - 1) % MODE_ORDER.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = MODE_ORDER.length - 1;
+    else return;
+    if (e.preventDefault) e.preventDefault();
+    switchModeTab(MODE_ORDER[next]);
+    var nextTab = document.getElementById(next === 0 ? 'tabNormal' : next === 1 ? 'tabFixed' : 'tabPlateau');
+    if (nextTab && typeof nextTab.focus === 'function') nextTab.focus();
+}
+(function(){
+    var tabs = document.getElementById('modeTabs');
+    if (tabs && typeof tabs.addEventListener === 'function') tabs.addEventListener('keydown', handleModeTabKeydown);
+})();
+
 if(document.querySelectorAll){document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){setMonitoringView(b.dataset.view);});});document.querySelectorAll('[data-window]').forEach(function(b){b.addEventListener('click',function(){selectChartWindow(b.dataset.window);});});
 document.querySelectorAll('[data-channel]').forEach(function(b){b.addEventListener('click',function(){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));applyChannelVisibility();applyChartView();});});}
-document.getElementById('setupForm').addEventListener('input',function(){updateMobileSetupSummary();renderPlannedTotalTime();renderDerivedSummaries();});document.getElementById('setupForm').addEventListener('change',function(e){updateMobileSetupSummary(e);if(!(e.target&&e.target.name==='illuminationMode'))updateModeFields();renderPlannedTotalTime();renderDerivedSummaries();});if(window.matchMedia){var mobileSetupMedia=window.matchMedia('(max-width:600px)');if(mobileSetupMedia.addEventListener)mobileSetupMedia.addEventListener('change',syncMobileAdvancedVisibility);}
-updateModeFields(); initCustomSelects(); syncMobileAdvancedVisibility(); updateMobileSetupSummary(); renderDerivedSummaries(); if(document.body&&document.body.classList)document.body.classList.add('mobile-review-visible'); initChart(); setMonitoringView('temperature'); renderPhaseStepper('NORMAL_CYCLIC',0); renderPhaseVisibility('IDLE'); renderHealth(null,null,null); renderMonitoringVisibility(false,'IDLE',true); renderReadinessGate(); renderPlannedTotalTime(); var controlCard=document.querySelector('.control-card');if(controlCard&&typeof controlCard.addEventListener==='function')controlCard.addEventListener('scroll',updateControlScrollHint);if(window&&typeof window.addEventListener==='function')window.addEventListener('resize',updateControlScrollHint);if(typeof setTimeout==='function')setTimeout(updateControlScrollHint,0); setInterval(updateStatus, 1000);
+document.getElementById('setupForm').addEventListener('input',function(){updateMobileSetupSummary();renderPlannedTotalTime();renderDerivedSummaries();renderPlannedProfiles();});document.getElementById('setupForm').addEventListener('change',function(e){if(e&&e.target&&(e.target.id==='maxTemp'||e.target.id==='targetTemperature'))applySafetyCoupling(e.target.id);updateMobileSetupSummary(e);if(!(e.target&&e.target.name==='illuminationMode'))updateModeFields();renderPlannedTotalTime();renderDerivedSummaries();renderPlannedProfiles();});if(window.matchMedia){var mobileSetupMedia=window.matchMedia('(max-width:600px)');if(mobileSetupMedia.addEventListener)mobileSetupMedia.addEventListener('change',syncMobileAdvancedVisibility);}
+applyModeTabSwitch(valueOf('experimentMode')||'NORMAL_CYCLIC'); updateModeFields(); initCustomSelects(); syncMobileAdvancedVisibility(); updateMobileSetupSummary(); renderDerivedSummaries(); renderPlannedProfiles(); if(document.body&&document.body.classList)document.body.classList.add('mobile-review-visible'); initChart(); setMonitoringView('temperature'); renderPhaseStepper('NORMAL_CYCLIC',0); renderPhaseVisibility('IDLE'); renderHealth(null,null,null); renderMonitoringVisibility(false,'IDLE',true); renderReadinessGate(); renderPlannedTotalTime(); var controlCard=document.querySelector('.control-card');if(controlCard&&typeof controlCard.addEventListener==='function')controlCard.addEventListener('scroll',updateControlScrollHint);if(window&&typeof window.addEventListener==='function')window.addEventListener('resize',updateControlScrollHint);if(typeof setTimeout==='function')setTimeout(updateControlScrollHint,0); setInterval(updateStatus, 1000);
 
 // Load calibrated max lux hint on page load
 fetch('/api/get_config').then(function(r) { return r.json(); }).then(function(conf) {
     if (conf && conf.max_hardware_lux) {
+        calibratedMaxLux = parseFloat(conf.max_hardware_lux) || calibratedMaxLux;
         document.getElementById('maxLuxHint').innerText = 'Max ' + parseFloat(conf.max_hardware_lux).toFixed(0) + ' lx (calibrated).';
         document.getElementById('targetLux').max = parseFloat(conf.max_hardware_lux);
+        renderPlannedProfiles();
     }
 }).catch(function() {});
 
