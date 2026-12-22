@@ -1,5 +1,6 @@
 const fs=require('fs'),assert=require('node:assert/strict'),test=require('node:test'),vm=require('node:vm');
 const html=fs.readFileSync('app/static/index.html','utf8');
+const runDashboard = require('./dashboard_scripts');
 const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)[1];
 function pure(){const end=inline.indexOf('function renderPhaseStepper');const payload=inline.match(/function buildExperimentPayload\([^]*?\n\}/)[0];const src='var MAX_SCIENTIFIC_POINTS=10000;\n'+inline.slice(inline.indexOf('function field'),end)+'\n'+payload;const c={Number,Math,JSON};vm.createContext(c);vm.runInContext(src,c);return c}
 const plain=x=>JSON.parse(JSON.stringify(x));
@@ -32,7 +33,7 @@ function integrationHarness(){
       json: async () => responses.get(key) };
   };
   const context={document,Chart,console,Date,Math,JSON,Number,parseInt,parseFloat,Promise,fetch,setInterval(){},clearInterval(){},setTimeout(fn){fn()},clearTimeout(){},alert(){throw Error('live DOM validation called')}};
-  context.window=context;vm.createContext(context);vm.runInContext(inline,context);return {c:context,elements,requests};
+  context.window=context;vm.createContext(context);runDashboard(html, context);return {c:context,elements,requests};
 }
 const tick=()=>new Promise(r=>setImmediate(r));
 test('real updateStatus integration synchronizes cached idle/running telemetry into both charts',async()=>{const h=integrationHarness(),c=h.c;let calls=0,original=c.appendScientificSample;c.appendScientificSample=function(...a){calls++;return original(...a)};const samples=[{total_time:1,ir_temp:31,tc_temp:30,current_lux:100,state_code:9,temp_setpoint:40},{total_time:2,ir_temp:32,tc_temp:31,current_lux:110,state_code:10,temp_setpoint:40}];c.fetch=async()=>({ok:true,json:async()=>({active_experiment:{status:'IDLE',mode:'FIXED_TEMPERATURE',temperature_tolerance:1,max_temp:90,target_lux:120},recent_data:samples})});c.updateStatus();await tick();await tick();assert.equal(calls,2);assert.equal(c.scientificSeries.samples.length,2);assert.equal(c.chart.data.datasets[0].data.length,2);assert.equal(c.luxChart.data.datasets[0].data.length,2);assert.equal(c.chart.options.plugins.phaseRegions.regions.length,2);c.updateStatus();await tick();await tick();assert.equal(c.scientificSeries.samples.length,2,'cached idle response dedupes');c.isRunning=true;c.lastPlottedTime=-1;c.updateStatus();await tick();await tick();assert.equal(c.scientificSeries.samples.length,2,'cached running response dedupes');assert.equal(calls,6,'handler routes every candidate through append exactly once')});

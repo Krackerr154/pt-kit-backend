@@ -88,7 +88,7 @@ async def run(out):
                     addEventListener('DOMContentLoaded',()=>{
                       new MutationObserver(()=>{
                         const connection=document.querySelector('#connStatus')?.textContent||'';
-                        if(connection.includes('🟢'))window.__falseReady.push(connection);
+                        if(connection.includes('ESP32 connected'))window.__falseReady.push(connection);
                       }).observe(document.querySelector('#connStatus'),{childList:true,subtree:true});
                     });""")
 
@@ -110,6 +110,8 @@ async def run(out):
                         falseReady:window.__falseReady,
                         width:innerWidth
                     })""")
+                    assert data["connection"] == f"ESP32 {expected}", (name, data)
+                    assert await page.locator('#connStatus').get_attribute('data-status') == expected
                     locked = expected != "connected"
                     assert data["desktopLocked"] is locked, (name, data)
                     assert data["mobileLocked"] is locked, (name, data)

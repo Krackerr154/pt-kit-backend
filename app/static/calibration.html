@@ -1,78 +1,103 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/static/pt-shell.js"></script>
+  <link rel="stylesheet" href="/static/pt-tokens.css">
   <title>Lux Calibration - PT Kit</title>
   
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
   
   <style>
-    body { font-family: 'Roboto', sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+    body { font-family: var(--pt-font-ui); background: var(--pt-canvas); margin: 0; padding: 20px; color: var(--pt-ink); }
     .container { max-width: 900px; margin: auto; }
-    .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .card { background: var(--pt-surface); padding: clamp(16px, 4vw, 30px); border-radius: var(--pt-radius-card); border: 1px solid var(--line); margin-bottom: 20px; }
     h1 { margin-top: 0; text-align: center; }
-    .nav-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007bff; font-weight: bold; }
 
     /* Step Indicator */
     .step-indicator { display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
     .step-circle { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; transition: all 0.3s; }
-    .step-circle.pending { background: #e9ecef; color: #999; }
-    .step-circle.active { background: #ffbc00; color: #000; box-shadow: 0 0 12px rgba(255, 188, 0, 0.5); }
-    .step-circle.done { background: #28a745; color: white; }
-    .step-line { width: 60px; height: 3px; background: #e9ecef; margin: 0 8px; transition: background 0.3s; }
-    .step-line.done { background: #28a745; }
-    .step-label { text-align: center; font-size: 0.75rem; color: #999; margin-top: 5px; }
+    .step-circle.pending { background: var(--pt-inset); color: var(--pt-subtle); }
+    .step-circle.active { background: var(--pt-action-primary-bg); color: var(--pt-action-primary-ink); }
+    .step-circle.done { background: var(--pt-ok-bg); color: var(--pt-ok-ink); }
+    .step-line { width: 60px; height: 3px; background: var(--pt-inset); margin: 0 8px; transition: background 0.3s; }
+    .step-line.done { background: var(--pt-ok-ink); }
+    .step-label { text-align: center; font-size: 0.75rem; color: var(--pt-subtle); margin-top: 5px; }
     .step-group { display: flex; flex-direction: column; align-items: center; }
 
     /* Buttons */
     .btn { border: none; padding: 15px 30px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.3s; display: inline-block; margin-top: 15px; }
-    .btn:disabled { background: #ccc !important; color: #999 !important; cursor: not-allowed; box-shadow: none !important; }
-    .btn-primary { background: #ffbc00; color: #000; }
-    .btn-primary:hover:not(:disabled) { background: #e0a600; }
-    .btn-next { background: #007bff; color: white; }
-    .btn-next:hover:not(:disabled) { background: #0056b3; }
-    .btn-success { background: #28a745; color: white; }
-    .btn-success:hover:not(:disabled) { background: #1e7e34; }
-    .btn-reset { background: #6c757d; color: white; margin-left: 10px; }
-    .btn-reset:hover:not(:disabled) { background: #545b62; }
+    .btn:disabled { background: var(--pt-inset) !important; color: var(--pt-subtle) !important; cursor: not-allowed; box-shadow: none !important; }
+    .btn-primary, .btn-next, .btn-success { background: var(--pt-action-primary-bg); color: var(--pt-action-primary-ink); }
+    .btn-reset { background: var(--pt-inset); color: var(--pt-ink); }
+    .btn:hover:not(:disabled) { background: var(--pt-ink-secondary); color: var(--pt-action-primary-ink); }
+    .btn-group { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+    .btn-group .btn { min-height:44px; max-width:100%; box-sizing:border-box; }
+    @media (max-width: 600px) {
+        .container h1 { font-size:var(--pt-size-title); }
+        .btn-group .btn { padding:12px; margin:0; font-size:1rem; }
+        .step-line { margin-inline:4px; }
+    }
 
     /* Phase Panel */
     .phase-panel { display: none; }
     .phase-panel.active { display: block; }
-    .phase-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; color: #2c3e50; }
-    .phase-desc { color: #666; margin-bottom: 15px; line-height: 1.6; }
-    .instruction-box { background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 15px; margin: 15px 0; font-weight: 500; }
-    .instruction-box .emoji { font-size: 1.3rem; margin-right: 8px; }
+    .phase-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; color: var(--pt-ink); }
+    .phase-desc { color: var(--pt-subtle); margin-bottom: 15px; line-height: 1.6; }
+    .instruction-box { color: var(--pt-warn-ink); background: var(--pt-warn-bg); border: 1px solid var(--pt-ch-lux); border-radius: 8px; padding: 15px; margin: 15px 0; font-weight: 500; }
 
     /* Live Display */
-    .lux-display { font-size: 2.5rem; font-weight: bold; color: #ffbc00; text-align: center; margin: 15px 0; }
-    .lux-display small { font-size: 1rem; color: #999; }
+    .lux-display { font-size: 2.5rem; font-weight: bold; color: var(--pt-ch-lux); text-align: center; margin: 15px 0; }
+    .lux-display small { font-size: 1rem; color: var(--pt-subtle); }
     .chart-container { position: relative; height: 300px; width: 100%; margin-top: 20px; }
-    .status-text { text-align: center; font-style: italic; color: #666; margin-top: 10px; }
+    .status-text { text-align: center; font-style: italic; color: var(--pt-subtle); margin-top: 10px; }
 
     /* Results */
-    .results-card { background: #f8fff8; border: 2px solid #28a745; border-radius: 12px; padding: 25px; margin-top: 20px; }
-    .results-card h3 { color: #28a745; margin-top: 0; text-align: center; }
-    .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e9ecef; }
+    .results-card { background: var(--pt-ok-bg); border: 2px solid var(--pt-ok-ink); border-radius: 12px; padding: 25px; margin-top: 20px; }
+    .results-card h3 { color: var(--pt-ok-ink); margin-top: 0; text-align: center; }
+    .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--pt-inset); }
     .result-row:last-child { border-bottom: none; }
-    .result-label { color: #666; }
-    .result-value { font-weight: bold; color: #333; }
-    .factor-highlight { font-size: 1.5rem; color: #ffbc00; font-weight: bold; text-align: center; margin: 10px 0; }
+    .result-label { color: var(--pt-subtle); }
+    .result-value { font-weight: bold; color: var(--pt-ink); }
+    .factor-highlight { font-size: 1.5rem; color: var(--pt-ch-lux); font-weight: bold; text-align: center; margin: 10px 0; }
 
     .btn-group { text-align: center; margin-top: 20px; }
-    .last-calibrated { text-align: center; font-size: .85rem; color: #5a6b7b; margin-top: 12px; }
-    .last-calibrated.uncalibrated { color: #a06200; font-weight: 500; }
+    .last-calibrated { text-align: center; font-size: .85rem; color: var(--pt-subtle); margin-top: 12px; }
+    .last-calibrated.uncalibrated { color: var(--pt-warn-ink); font-weight: 500; }
   </style>
+  <link rel="stylesheet" href="/static/pt-shell.css">
 </head>
-<body>
+<body class="pt-calibration">
+
+<header class="instrument-header" aria-label="PT-Kit instrument">
+    <div class="header-grid">
+        <div class="header-brand">
+            <span class="instrument-title"><svg class="pt-icon pt-mark" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg>PT-Kit</span>
+        </div>
+        <nav class="instrument-utilities" aria-label="Instrument utilities">
+            <a href="/"><span><span class="pt-long">Live </span>Monitor</span></a>
+            <a href="/history"><span><span class="pt-long">Data </span>Archive</span><span id="archiveCount" class="pt-count" hidden></span></a>
+            <a href="/static/calibration.html" aria-current="page"><span><span class="pt-long">Lux </span>Calibration</span></a>
+        </nav>
+        <div class="instrument-status">
+            <span id="connStatus" class="pt-pill" aria-live="polite">ESP32 unknown</span>
+            <div class="pt-details">
+                <span id="backendStatus" class="pt-pill" aria-live="polite">Backend unknown</span>
+                <span id="sampleFreshness" class="pt-pill" aria-live="polite">Sample: waiting</span>
+            </div>
+        </div>
+        <div class="header-utilities">
+            <button id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><svg class="pt-icon pt-moon" aria-hidden="true"><use href="/static/pt-icons.svg#moon"></use></svg><svg class="pt-icon pt-sun" aria-hidden="true"><use href="/static/pt-icons.svg#sun"></use></svg></button>
+        </div>
+    </div>
+</header>
 
 <div class="container">
-    <a href="/" class="nav-link">← Back to Dashboard</a>
     
     <div class="card">
-        <h1>🔧 Lux Calibration — Teflon Tape Method</h1>
-        <p style="text-align:center; color:#666;">Calibrate the BH1750 sensor to extend its measurement range using teflon tape as a physical attenuator.</p>
+        <h1>Lux Calibration — Teflon Tape Method</h1>
+        <p style="text-align:center; color:var(--pt-subtle);">Calibrate the BH1750 sensor to extend its measurement range using teflon tape as a physical attenuator.</p>
         <div id="lastCalibrated" class="last-calibrated">Checking calibration record…</div>
         
         <!-- Step Indicator -->
@@ -105,33 +130,33 @@
 
     <!-- Phase 1: Bare Sensor -->
     <div class="card phase-panel active" id="phase1">
-        <div class="phase-title">① Bare Sensor Measurement</div>
+        <div class="phase-title">1. Bare Sensor Measurement</div>
         <div class="phase-desc">
             The lamp will turn on at <b>50% PWM</b> (reference level). The system will wait for the lux reading to stabilize.
             <br><b>Make sure:</b> No teflon tape is on the sensor. The sensor should be bare/uncovered.
         </div>
         <div class="btn-group">
-            <button class="btn btn-primary" id="btnBare" onclick="startPhase('bare')">▶ START BARE MEASUREMENT</button>
+            <button class="btn btn-primary" id="btnBare" onclick="startPhase('bare')"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> START BARE MEASUREMENT</button>
         </div>
     </div>
 
     <!-- Phase 2: Taped Sensor -->
     <div class="card phase-panel" id="phase2">
-        <div class="phase-title">② Taped Sensor Measurement</div>
+        <div class="phase-title">2. Taped Sensor Measurement</div>
         <div class="instruction-box">
-            <span class="emoji">📎</span> Apply teflon tape layers on the BH1750 sensor now. Press the button below when ready.
+            Apply teflon tape layers on the BH1750 sensor now. Press the button below when ready.
         </div>
         <div class="phase-desc">
             The lamp will turn on at the same <b>50% PWM</b>. The system will measure the attenuated reading and compute the correction factor.
         </div>
         <div class="btn-group">
-            <button class="btn btn-primary" id="btnTape" onclick="startPhase('tape')">▶ MEASURE WITH TAPE</button>
+            <button class="btn btn-primary" id="btnTape" onclick="startPhase('tape')"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> MEASURE WITH TAPE</button>
         </div>
     </div>
 
     <!-- Phase 3: Full Power -->
     <div class="card phase-panel" id="phase3">
-        <div class="phase-title">③ Full Power Verification</div>
+        <div class="phase-title">3. Full Power Verification</div>
         <div class="phase-desc">
             The lamp will ramp to <b>100% PWM</b> with the tape still on the sensor. The system will apply the correction factor and determine the true maximum lux output.
         </div>
@@ -139,14 +164,14 @@
             <div class="factor-highlight">Attenuation Factor: <span id="previewFactor">--</span>×</div>
         </div>
         <div class="btn-group">
-            <button class="btn btn-success" id="btnFull" onclick="startPhase('full')">⚡ FULL POWER TEST</button>
+            <button class="btn btn-success" id="btnFull" onclick="startPhase('full')"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> FULL POWER TEST</button>
         </div>
     </div>
 
     <!-- Results Panel -->
     <div class="card phase-panel" id="phaseResults">
         <div class="results-card">
-            <h3>✅ Calibration Complete!</h3>
+            <h3><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#check"></use></svg> Calibration Complete!</h3>
             <div class="result-row">
                 <span class="result-label">Bare Reference (50% PWM)</span>
                 <span class="result-value" id="resBare">--</span>
@@ -157,15 +182,15 @@
             </div>
             <div class="result-row">
                 <span class="result-label">Attenuation Factor</span>
-                <span class="result-value" id="resFactor" style="color:#ffbc00; font-size:1.2rem;">--</span>
+                <span class="result-value" id="resFactor" style="color:var(--pt-ch-lux); font-size:1.2rem;">--</span>
             </div>
             <div class="result-row">
                 <span class="result-label">Corrected Max Lux</span>
-                <span class="result-value" id="resMax" style="color:#28a745; font-size:1.2rem;">--</span>
+                <span class="result-value" id="resMax" style="color:var(--pt-ok-ink); font-size:1.2rem;">--</span>
             </div>
         </div>
         <div class="btn-group">
-            <button class="btn btn-primary" onclick="resetWizard()">🔄 RECALIBRATE</button>
+            <button class="btn btn-primary" onclick="resetWizard()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> RECALIBRATE</button>
             <a href="/" class="btn btn-next" style="text-decoration:none;">← Dashboard</a>
         </div>
     </div>
@@ -193,8 +218,7 @@ function initChart() {
             labels: [],
             datasets: [{ 
                 label: 'Light Intensity (Lux)', 
-                borderColor: '#ffbc00', 
-                backgroundColor: 'rgba(255, 188, 0, 0.15)', 
+                ptChannel: 'lux',
                 borderWidth: 3, 
                 data: [], 
                 fill: true,
@@ -210,6 +234,7 @@ function initChart() {
             }
         }
     });
+    PTShell.paint(chart);
 }
 
 function setStep(stepNum) {
@@ -225,11 +250,13 @@ function setStep(stepNum) {
 }
 
 function showPhase(phaseId) {
+    clearLiveStatus();
     document.querySelectorAll('.phase-panel').forEach(function(p) { p.classList.remove('active'); });
     document.getElementById(phaseId).classList.add('active');
 }
 
 function startPhase(phase) {
+    clearLiveStatus();
     currentPhase = phase;
     
     // Disable the button that was clicked
@@ -260,23 +287,43 @@ function startPhase(phase) {
         });
 }
 
-function pollLiveData() {
-    fetch('/api/current_status')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            var dataList = data.recent_data;
-            if (dataList && dataList.length > 0) {
-                var latest = dataList[dataList.length - 1];
-                var lux = latest.current_lux || 0;
-                document.getElementById('luxVal').innerHTML = lux.toFixed(0) + ' <small>lx</small>';
-                
-                var elapsed = Math.floor((Date.now() - startTime) / 1000);
-                chart.data.labels.push(elapsed);
-                chart.data.datasets[0].data.push(lux);
-                chart.update('none');
-            }
-        });
+let lastStatusRead = 0, lastStatusApplied = 0;
+function clearLiveStatus() {
+    // At a step boundary, invalidate even responses from a previous visit to this step.
+    lastStatusApplied = ++lastStatusRead;
+    PTShell.calibrationStatus();
+    document.getElementById('luxVal').innerHTML = '-- <small>lx</small>';
 }
+async function refreshLux(collect) {
+    const request = ++lastStatusRead;
+    const phase = currentPhase;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    let data;
+    try {
+        const response = await fetch('/api/current_status', {signal: controller.signal});
+        if (!response.ok) throw new Error('Status unavailable');
+        data = await response.json();
+        if (!Array.isArray(data?.recent_data)) throw new Error('Invalid status');
+    } catch (_) {
+        data = null;
+    } finally {
+        clearTimeout(timeout);
+    }
+    // A slower response is useful until a newer response has actually arrived.
+    if (request <= lastStatusApplied || phase !== currentPhase) return;
+    lastStatusApplied = request;
+    PTShell.calibrationStatus(data);
+    const lux = data?.recent_data.at(-1)?.current_lux;
+    const valid = Number.isFinite(lux);
+    document.getElementById('luxVal').innerHTML = (valid ? lux.toFixed(0) : '--') + ' <small>lx</small>';
+    if (collect && valid) {
+        chart.data.labels.push(Math.floor((Date.now() - startTime) / 1000));
+        chart.data.datasets[0].data.push(lux);
+        chart.update('none');
+    }
+}
+function pollLiveData() { return refreshLux(true); }
 
 function pollCalStatus() {
     fetch('/api/calibration_status')
@@ -416,20 +463,12 @@ function loadExistingConfig() {
 var idlePoll = null;
 function startIdleMonitor() {
     idlePoll = setInterval(function() {
-        if (currentPhase !== 'idle') return;
-        fetch('/api/current_status')
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                var dataList = data.recent_data;
-                if (dataList && dataList.length > 0) {
-                    var latest = dataList[dataList.length - 1];
-                    var lux = latest.current_lux || 0;
-                    document.getElementById('luxVal').innerHTML = lux.toFixed(0) + ' <small>lx</small>';
-                }
-            })
-            .catch(function() {});
+        if (currentPhase === 'idle') refreshLux(false);
     }, 2000);
 }
+
+fetch('/api/archive/count').then(r => r.ok ? r.json() : null)
+    .then(d => PTShell.archiveCount(d?.count)).catch(() => PTShell.archiveCount(null));
 
 initChart();
 loadExistingConfig();

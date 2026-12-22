@@ -1,8 +1,10 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/static/pt-shell.js"></script>
+  <link rel="stylesheet" href="/static/pt-tokens.css">
   <title>Data Archive - PT Kit</title>
   
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -11,35 +13,24 @@
   <script src="https://cdn.jsdelivr.net/npm/jstat@1.9.6/dist/jstat.min.js"></script>
   <script src="/static/pt-stats.js"></script>
   
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root { --ink:#17212b; --muted:#52606d; --line:#d9e0e7; --surface:#fff; --surface-soft:#f4f7f9; --navy:#173f67; --navy-hover:#0f3151; --green:#287d3c; }
     * { box-sizing:border-box; }
     html, body { max-width:100%; overflow-x:hidden; }
-    body { font-family:'Roboto',sans-serif; background:#eef2f5; margin:0; padding:16px; color:var(--ink); font-size:16px; line-height:1.45; }
+    body { font-family:var(--pt-font-ui); background:var(--pt-canvas); margin:0; padding:16px; color:var(--ink); font-size:16px; line-height:1.45; }
     button, input, select { font:inherit; min-height:44px; }
-    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid #1d70b8; outline-offset:2px; }
-    button:disabled { cursor:not-allowed; opacity:.48; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid var(--pt-accent); outline-offset:2px; }
+    button:disabled { cursor:not-allowed; opacity:1; }
     [hidden] { display:none !important; }
     .page-shell { width:100%; max-width:none; margin:0; }
-    .instrument-header { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:16px; }
-    .instrument-mainline { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
-    .instrument-title { display:flex; align-items:baseline; gap:10px; margin-right:auto; }
-    .instrument-title h1 { margin:0; font-size:1.35rem; letter-spacing:-.01em; }
-    .instrument-title span { color:var(--muted); font-size:.85rem; }
-    .instrument-utilities { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-    .instrument-utility-link, .instrument-current { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); color:#29465f; text-decoration:none; font-size:.82rem; font-weight:600; white-space:nowrap; }
-    .instrument-utility-link:hover { background:#e8eef3; border-color:#aeb8c2; }
-    .instrument-current { background:#173f67; border-color:#173f67; color:#fff; }
     .page-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 20px; margin:0 0 16px; }
-    .page-heading h2 { margin:0; color:#20364b; font-size:1.35rem; }
+    .page-heading h2 { margin:0; color:var(--pt-ink); font-size:1.35rem; }
     .page-heading p { margin:3px 0 0; color:var(--muted); font-size:.9rem; }
     .archive-layout { display:grid; grid-template-columns:clamp(260px,24vw,320px) minmax(0,1fr); gap:16px; align-items:start; }
     .archive-sidebar { position:sticky; top:16px; display:grid; gap:16px; }
     .card { background:var(--surface); padding:16px; border:1px solid var(--line); border-radius:8px; box-shadow:none; min-width:0; }
     .panel-title { display:block; font-weight:700; color:var(--navy); margin:0 0 12px; }
     .field-label { display:block; margin:0 0 5px; color:var(--ink); font-weight:500; font-size:.9rem; }
-    select, input[type="text"] { width:100%; padding:10px 12px; margin:0 0 12px; border:1px solid #aeb8c2; border-radius:6px; background:#fff; color:var(--ink); }
+    select, input[type="text"] { width:100%; padding:10px 12px; margin:0 0 12px; border:1px solid var(--pt-edge); border-radius:6px; background:var(--pt-surface); color:var(--ink); }
     .filter-note { margin:0; color:var(--muted); font-size:.8rem; }
     .selection-card { min-height:470px; display:flex; flex-direction:column; }
     .selection-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; margin-bottom:12px; }
@@ -48,22 +39,22 @@
     .scroll-list { flex:1; min-height:330px; max-height:52vh; overflow-y:auto; border:1px solid var(--line); border-radius:7px; background:var(--surface-soft); padding:6px; scrollbar-gutter:stable; }
     .exp-table { width:100%; border-collapse:collapse; table-layout:auto; font-size:.85rem; }
     .exp-table th, .exp-table td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
-    .exp-table th { background:var(--surface-soft); color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; position:sticky; top:0; z-index:2; cursor:pointer; user-select:none; border-bottom:2px solid #aeb8c2; }
+    .exp-table th { background:var(--surface-soft); color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; position:sticky; top:0; z-index:2; cursor:pointer; user-select:none; border-bottom:2px solid var(--pt-edge); }
     .exp-table th:hover { color:var(--navy); }
     .exp-table th.sorted::after { content:' ▾'; }
     .exp-table th.sorted-asc::after { content:' ▴'; }
     .exp-table tbody tr { cursor:pointer; transition:background .12s; }
-    .exp-table tbody tr:hover { background:#e8eef3; }
-    .exp-table tbody tr.selected { background:#eef5fb; }
-    .exp-table tbody tr.selected td { border-bottom-color:#b6cbe0; }
+    .exp-table tbody tr:hover { background:var(--pt-inset); }
+    .exp-table tbody tr.selected { background:var(--pt-accent-soft); }
+    .exp-table tbody tr.selected td { border-bottom-color:var(--pt-border-hairline); }
     .exp-table td input[type="checkbox"] { width:16px; height:16px; min-height:16px; margin:0; accent-color:var(--navy); vertical-align:middle; }
     .exp-table td.metric { text-align:right; font-weight:600; }
     .exp-table td.mode-badge { text-align:center; }
-    .exp-table .badge-mode { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.7rem; font-weight:700; background:#e8eef3; color:#29465f; white-space:nowrap; }
+    .exp-table .badge-mode { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.7rem; font-weight:700; background:var(--pt-inset); color:var(--pt-ink-secondary); white-space:nowrap; }
     .list-item { display:grid; grid-template-columns:22px minmax(0,1fr); align-items:start; gap:0 8px; padding:10px; border:1px solid transparent; border-radius:6px; cursor:pointer; font-size:.9rem; }
     .list-item + .list-item { margin-top:4px; }
-    .list-item:hover { background:#e8eef3; border-color:#cbd6df; }
-    .list-item:has(input:checked) { background:#eef5fb; border-color:#89a8c4; }
+    .list-item:hover { background:var(--pt-inset); border-color:var(--pt-border-hairline); }
+    .list-item:has(input:checked) { background:var(--pt-accent-soft); border-color:var(--pt-accent); }
     .list-item input { grid-row:1 / span 2; width:18px; height:18px; min-height:18px; margin:2px 0 0; accent-color:var(--navy); }
     .list-item br { display:none; }
     .list-item small { grid-column:2; display:block; margin-top:3px; color:var(--muted); line-height:1.35; overflow-wrap:anywhere; }
@@ -71,53 +62,62 @@
     .quick-metric { font-size:.82rem; }
     .quick-metric .qm-label { color:var(--muted); font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; }
     .quick-metric .qm-value { font-weight:700; color:var(--navy); font-size:1.1rem; }
-    .analysis-empty { min-height:430px; display:grid; place-content:center; text-align:center; padding:32px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
+    .analysis-empty { min-height:430px; display:grid; place-content:center; text-align:center; padding:32px; border:1px dashed var(--pt-edge); border-radius:8px; background:var(--surface-soft); }
     .btn-group { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
     .btn { min-width:0; min-height:44px; padding:9px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:.86rem; }
-    .btn-compare { background:var(--navy); border:1px solid var(--navy); color:white; }
+    .btn-compare { background:var(--navy); border:1px solid var(--navy); color:var(--pt-action-primary-ink); }
     .btn-compare:hover { background:var(--navy-hover); }
-    .btn-exp { background:#fff; border:1px solid #8090a0; color:var(--ink); }
+    .btn-exp { background:var(--pt-surface); border:1px solid var(--pt-edge); color:var(--ink); }
     .btn-exp:hover { background:var(--surface-soft); }
-    .btn-dl { grid-column:1 / -1; background:#f1f7f3; border:1px solid #76a584; color:#205e31; }
-    .btn-dl:hover { background:#e6f1e9; }
+    .btn-dl { grid-column:1 / -1; background:var(--pt-ok-bg); border:1px solid var(--pt-ch-plateau); color:var(--pt-ok-ink); }
+    .btn-dl:hover { background:var(--pt-inset); }
     .analysis-card { min-height:470px; }
-    .analysis-empty { min-height:430px; display:grid; place-content:center; text-align:center; padding:32px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
+    .analysis-empty { min-height:430px; display:grid; place-content:center; text-align:center; padding:32px; border:1px dashed var(--pt-edge); border-radius:8px; background:var(--surface-soft); }
     .analysis-empty-icon { font-size:2rem; line-height:1; }
-    .analysis-empty h3 { margin:12px 0 4px; font-size:1.15rem; color:#20364b; }
+    .analysis-empty h3 { margin:12px 0 4px; font-size:1.15rem; color:var(--pt-ink); }
     .analysis-empty p { max-width:440px; margin:0; color:var(--muted); }
     .analysis-tools { display:none; margin-bottom:15px; border-bottom:1px solid var(--line); padding-bottom:12px; }
     .tool-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 16px; }
     .tool-label { color:var(--muted); margin-right:6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
-    .toggle-btn { min-height:40px; background:white; border:1px solid #8090a0; color:var(--ink); padding:6px 12px; cursor:pointer; border-radius:6px; margin:2px 4px 2px 0; font-size:.84rem; font-weight:500; }
-    .toggle-btn:hover { background:var(--surface-soft); } .toggle-btn.active { background:var(--navy); border-color:var(--navy); color:white; }
+    .toggle-btn { min-height:40px; background:var(--pt-surface); border:1px solid var(--pt-edge); color:var(--ink); padding:6px 12px; cursor:pointer; border-radius:6px; margin:2px 4px 2px 0; font-size:.84rem; font-weight:500; }
+    .toggle-btn:hover { background:var(--surface-soft); } .toggle-btn.active { background:var(--navy); border-color:var(--navy); color:var(--pt-action-primary-ink); }
     .zoom-hint { font-size:.8rem; color:var(--muted); background:var(--surface-soft); padding:6px 10px; border-radius:6px; border:1px solid var(--line); }
-    #statsBox { display:none; background:#fff8e1; color:#5f4700; border-left:4px solid #9a6700; padding:10px 12px; margin-bottom:10px; font-size:.9rem; line-height:1.6; }
-    #compareStatsBox { display:none; background:#eef5fb; color:#173f67; border:1px solid #b6cbe0; padding:10px 12px; border-radius:7px; margin-bottom:10px; font-size:.9rem; }
-    #modeSummary { color:var(--muted); border-left:4px solid #5f7d97; }
-    .badge-sig { background:var(--green); color:white; padding:3px 8px; border-radius:999px; font-weight:700; }
-    .badge-insig { background:#5a6570; color:white; padding:3px 8px; border-radius:999px; font-weight:700; }
+    #statsBox { display:none; background:var(--pt-warn-bg); color:var(--pt-ink); border-left:4px solid var(--pt-warn-ink); padding:10px 12px; margin-bottom:10px; font-size:.9rem; line-height:1.6; }
+    #compareStatsBox { display:none; background:var(--pt-accent-soft); color:var(--pt-ink); border:1px solid var(--pt-border-hairline); padding:10px 12px; border-radius:7px; margin-bottom:10px; font-size:.9rem; }
+    #modeSummary { color:var(--muted); border-left:4px solid var(--pt-edge); }
+    .badge-sig { background:var(--pt-ok-bg); color:var(--pt-ok-ink); padding:3px 8px; border-radius:999px; font-weight:700; }
+    .badge-insig { background:var(--pt-inset); color:var(--pt-ink); padding:3px 8px; border-radius:999px; font-weight:700; }
     #loading { display:none; text-align:center; color:var(--muted); margin:16px; }
     .chart-container { position:relative; height:450px; width:100%; min-width:0; }
     .debug-action { text-align:right; }
     .debug-action button { min-height:36px; background:none; border:none; color:var(--muted); font-size:.75rem; cursor:pointer; }
-    #debugBox { margin-top:12px; padding:10px; background:#1e2933; color:#b8e0c2; font-family:monospace; font-size:11px; border-radius:6px; display:none; height:150px; overflow-y:auto; border:1px solid #53606c; }
+    #debugBox { margin-top:12px; padding:10px; background:var(--pt-inset); color:var(--pt-ink-secondary); font-family:var(--pt-font-mono); font-size:11px; border-radius:6px; display:none; height:150px; overflow-y:auto; border:1px solid var(--pt-border-hairline); }
     @media (min-width:1440px) { body { padding:16px 24px; } .archive-layout { grid-template-columns:clamp(280px,20vw,340px) minmax(0,1fr); gap:20px; } }
     @media (max-width:900px) { body { padding:12px; } .archive-layout { grid-template-columns:1fr; } .archive-sidebar { position:static; grid-template-columns:1fr 1.4fr; } .selection-card { min-height:420px; } .scroll-list { max-height:360px; } }
-    @media (max-width:600px) { body { padding:8px; } .card,.instrument-header { padding:12px; } .instrument-title { width:100%; } .instrument-title span { display:none; } .archive-sidebar { grid-template-columns:1fr; } .btn-group { grid-template-columns:1fr; } .btn-dl { grid-column:auto; } .tool-row { align-items:flex-start; } .chart-container { height:340px; } }
+    @media (max-width:600px) { body { padding:8px; } .card { padding:12px; } .archive-sidebar { grid-template-columns:1fr; } .btn-group { grid-template-columns:1fr; } .btn-dl { grid-column:auto; } .tool-row { align-items:flex-start; } .chart-container { height:340px; } }
   </style>
+  <link rel="stylesheet" href="/static/pt-shell.css">
 </head>
-<body>
+<body class="pt-archive">
 <div class="page-shell">
-    <header class="instrument-header" aria-label="PT-Kit data archive">
-        <div class="instrument-mainline">
-            <div class="instrument-title"><h1>PT-Kit</h1><span>Thermal photostability instrument</span></div>
-            <nav class="instrument-utilities" aria-label="Instrument utilities">
-                <a class="instrument-utility-link" href="/">← Dashboard</a>
-                <span class="instrument-current" aria-current="page">📁 Data archive</span>
-                <a class="instrument-utility-link" href="/static/calibration.html">🔧 Lux calibration</a>
-            </nav>
+<header class="instrument-header" aria-label="PT-Kit instrument">
+    <div class="header-grid">
+        <div class="header-brand">
+            <h1 class="instrument-title"><svg class="pt-icon pt-mark" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg>PT-Kit</h1>
         </div>
-    </header>
+        <nav class="instrument-utilities" aria-label="Instrument utilities">
+            <a href="/"><span><span class="pt-long">Live </span>Monitor</span></a>
+            <a href="/history" aria-current="page"><span><span class="pt-long">Data </span>Archive</span><span id="archiveCount" class="pt-count" hidden></span></a>
+            <a href="/static/calibration.html"><span><span class="pt-long">Lux </span>Calibration</span></a>
+        </nav>
+        <div class="instrument-status">
+            <span id="archiveStatus" class="pt-pill" aria-live="polite">Loading archive</span>
+        </div>
+        <div class="header-utilities">
+            <button id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><svg class="pt-icon pt-moon" aria-hidden="true"><use href="/static/pt-icons.svg#moon"></use></svg><svg class="pt-icon pt-sun" aria-hidden="true"><use href="/static/pt-icons.svg#sun"></use></svg></button>
+        </div>
+    </div>
+</header>
     <div class="page-heading"><div><h2>Data archive</h2><p>Filter, compare, analyze, and export recorded experiments.</p></div></div>
     <div class="archive-layout">
       <aside class="archive-sidebar" aria-label="Archive selection controls">
@@ -141,7 +141,7 @@
       </aside>
       <main class="card analysis-card">
         <div id="analysisEmpty" class="analysis-empty">
-            <div class="analysis-empty-icon" aria-hidden="true">⌁</div>
+            <div class="analysis-empty-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg></div>
             <h3>Select an experiment to begin</h3>
             <p>Choose one experiment for detailed analysis, or select multiple experiments to compare their temperature profiles.</p>
         </div>
@@ -160,11 +160,11 @@
             <div id="statsBox">Calculating statistics…</div>
           </div>
           <div id="compareStatsBox">Calculating comparison statistics…</div>
-          <div id="modeSummary" style="display:none;background:#f8f9fa;padding:10px 15px;border-radius:6px;margin-bottom:10px"></div>
+          <div id="modeSummary" style="display:none;background:var(--pt-inset);padding:10px 15px;border-radius:6px;margin-bottom:10px"></div>
           <div class="chart-container"><canvas id="analysisChart" ondblclick="resetZoom()"></canvas></div>
           <div class="debug-action"><button onclick="toggleDebug()">Show debug log</button></div>
           <div id="debugBox">System Ready...</div>
-          <div id="noticeBar" role="alert" aria-live="assertive" hidden style="margin-top:10px;padding:10px 14px;border-radius:6px;background:#fff4e5;color:#8a5a00;border:1px solid #f0c36d;font-size:.9rem;"></div>
+          <div id="noticeBar" role="alert" aria-live="assertive" hidden style="margin-top:10px;padding:10px 14px;border-radius:6px;background:var(--pt-warn-bg);color:var(--pt-warn-ink);border:1px solid var(--pt-ch-lux);font-size:.9rem;"></div>
         </div>
       </main>
     </div>
@@ -172,16 +172,30 @@
 <script>
 var allExperiments = []; var chartInstance = null; var currentData = null; var currentExpName = '';
 var lastAdvancedSummary = null; var lastCompareSummary = null;
-const COLORS = ['#007bff', '#dc3545', '#28a745', '#fd7e14', '#6610f2', '#17a2b8', '#e83e8c'];
 function log(msg) { var out = document.getElementById('debugBox'); var t = new Date().toLocaleTimeString(); out.innerHTML += `<div>[${t}] ${msg}</div>`; out.scrollTop = out.scrollHeight; }
 function toggleDebug() { var x = document.getElementById('debugBox'); x.style.display = x.style.display==='none'?'block':'none'; }
 function notify(msg) {
     var n = document.getElementById('noticeBar');
-    if (!n) { try { log('⚠ ' + msg); } catch (e) {} return; }
+    if (!n) { try { log('Warning: ' + msg); } catch (e) {} return; }
     n.textContent = msg; n.hidden = false;
     clearTimeout(n._t); n._t = setTimeout(function () { n.hidden = true; }, 6000);
 }
-fetch('/api/experiments').then(r => { if(!r.ok) throw new Error('Archive request failed ('+r.status+')'); return r.json(); }).then(d => { allExperiments = d; populateOperators(); renderList(d); }).catch(e => { var list=document.getElementById('sampleList');list.innerHTML='<div class="list-empty">Archive data could not be loaded. Return to the dashboard and check backend status.</div>';log("❌ ERROR Fetch: " + e); });
+fetch('/api/experiments').then(r => {
+    if (!r.ok) throw new Error('Archive request failed (' + r.status + ')');
+    return r.json();
+}).then(d => {
+    if (!Array.isArray(d)) throw new Error('Invalid archive response');
+    allExperiments = d;
+    populateOperators();
+    renderList(d);
+    PTShell.archiveCount(d.length);
+    PTShell.status('archiveStatus', d.length ? 'Archive loaded' : 'Archive empty', 'connected');
+}).catch(e => {
+    PTShell.archiveCount(null);
+    PTShell.status('archiveStatus', 'Archive unavailable', 'disconnected');
+    document.getElementById('sampleList').innerHTML = '<div class="list-empty">Archive data could not be loaded. Return to the dashboard and check backend status.</div>';
+    log('ERROR Fetch: ' + e);
+});
 function populateOperators() { var ops = [...new Set(allExperiments.map(e => e.operator_name || "Unknown"))]; var s = document.getElementById('operatorSelect'); ops.forEach(op => { var o = document.createElement('option'); o.value=op; o.innerText=op; s.appendChild(o); }); }
 function filterSamples() { var op = document.getElementById('operatorSelect').value; var k = document.getElementById('searchBox').value.toLowerCase(); var r = allExperiments.filter(e => (op === 'all' || e.operator_name === op) && String(e.sample_name||'').toLowerCase().includes(k)); renderList(r); }
 function illuminationArchiveLabel(e) { var mode=e.illumination_mode||(e.mode==='FIXED_TEMPERATURE'?'TEMPERATURE_CONTROLLED':'TARGET_LUX');return mode==='MAX_OUTPUT'?'MAX OUTPUT (100% PWM)':mode==='TEMPERATURE_CONTROLLED'?'TEMPERATURE CONTROLLED':'TARGET '+(e.target_lux===null||e.target_lux===undefined?'—':e.target_lux)+' lx'; }
@@ -291,7 +305,7 @@ function loadExpAnalysis() {
     currentExpName = sel[0].name;
     fetch(`/api/experiment/${sel[0].id}`).then(r => r.json()).then(d => {
         document.getElementById('loading').style.display = 'none'; var rows=Array.isArray(d)?d:(d.data||d.readings||[]); if (!rows.length) return notify("No data in this experiment."); currentData = rows; showModeSummary(Array.isArray(d)?allExperiments.find(e=>String(e.id)===String(sel[0].id)):d, rows); switchView('expanded');
-    }).catch(e => { document.getElementById('loading').style.display = 'none'; log(`❌ Error: ${e}`); });
+    }).catch(e => { document.getElementById('loading').style.display = 'none'; log(`Error: ${e}`); });
 }
 
 function switchView(mode) {
@@ -312,8 +326,8 @@ function switchView(mode) {
         if (mode === 'expanded') {
             var irData = currentData.map(d => ({x: d[kTime], y: parseFloat(d[kIR])}));
             var tcData = currentData.map(d => ({x: d[kTime], y: parseFloat(d[kTC])}));
-            ds.push({ label: 'IR Temp', data: irData, borderColor: '#007bff', backgroundColor: '#007bff', pointRadius: 0, tension: 0.3 });
-            ds.push({ label: 'TC Temp', data: tcData, borderColor: '#dc3545', backgroundColor: '#dc3545', borderDash: [5,5], pointRadius: 0, tension: 0.3 });
+            ds.push({ label: 'IR Temp', data: irData, ptChannel: 'ir', pointRadius: 0, tension: 0.3 });
+            ds.push({ label: 'TC Temp', data: tcData, ptChannel: 'tc', borderDash: [5,5], pointRadius: 0, tension: 0.3 });
             title = `Expanded: ${currentExpName}`;
         } else if (mode === 'overlay') {
             var cycles = PTStats.groupDataByCycle(currentData, kCyc); xLabel = 'Relative Time (s)'; title = `Overlay: ${Object.keys(cycles).length} Cycles`;
@@ -326,8 +340,8 @@ function switchView(mode) {
                 if (filteredData.length === 0) return; // Skip if no data after filtering
 
                 var startT = filteredData[0][kTime]; // Use filtered data start time
-                ds.push({ label: `C${cNum} IR`, data: filteredData.map(d => ({x: d[kTime]-startT, y: parseFloat(d[kIR])})), borderColor: 'rgba(0,123,255,0.4)', borderWidth: 1.5, pointRadius: 0, tension: 0.3 });
-                ds.push({ label: `C${cNum} TC`, data: filteredData.map(d => ({x: d[kTime]-startT, y: parseFloat(d[kTC])})), borderColor: 'rgba(220,53,69,0.4)', borderWidth: 1.5, borderDash:[2,2], pointRadius: 0, tension: 0.3 });
+                ds.push({ label: `C${cNum} IR`, data: filteredData.map(d => ({x: d[kTime]-startT, y: parseFloat(d[kIR])})), ptChannel: 'ir', ptCycle: true, borderWidth: 1.5, pointRadius: 0, tension: 0.3 });
+                ds.push({ label: `C${cNum} TC`, data: filteredData.map(d => ({x: d[kTime]-startT, y: parseFloat(d[kTC])})), ptChannel: 'tc', ptCycle: true, borderWidth: 1.5, borderDash:[2,2], pointRadius: 0, tension: 0.3 });
             });
         } else if (mode === 'advanced') {
             xLabel = 'Relative Time (s)'; title = `Statistics & Regression Model (Heating Phase)`;
@@ -335,13 +349,13 @@ function switchView(mode) {
 
             // --- IR DATA ---
             ds.push({ label: 'IR Low', data: stats.ir.lower, borderColor: 'transparent', pointRadius: 0, fill: false });
-            ds.push({ label: 'IR High', data: stats.ir.upper, borderColor: 'transparent', backgroundColor: 'rgba(0,123,255,0.2)', pointRadius: 0, fill: '-1' });
-            ds.push({ label: 'IR Mean', data: stats.ir.mean, borderColor: '#007bff', borderWidth: 2.5, pointRadius:0, tension: 0.3 });
+            ds.push({ label: 'IR High', data: stats.ir.upper, ptChannel: 'ir', ptBand: true, pointRadius: 0, fill: '-1' });
+            ds.push({ label: 'IR Mean', data: stats.ir.mean, ptChannel: 'ir', borderWidth: 2.5, pointRadius:0, tension: 0.3 });
 
             // --- TC DATA (DITAMBAHKAN LAGI) ---
             ds.push({ label: 'TC Low', data: stats.tc.lower, borderColor: 'transparent', pointRadius: 0, fill: false });
-            ds.push({ label: 'TC High', data: stats.tc.upper, borderColor: 'transparent', backgroundColor: 'rgba(220,53,69,0.2)', pointRadius: 0, fill: '-1' });
-            ds.push({ label: 'TC Mean', data: stats.tc.mean, borderColor: '#dc3545', borderWidth: 2.5, borderDash: [5,5], pointRadius:0, tension: 0.3 });
+            ds.push({ label: 'TC High', data: stats.tc.upper, ptChannel: 'tc', ptBand: true, pointRadius: 0, fill: '-1' });
+            ds.push({ label: 'TC Mean', data: stats.tc.mean, ptChannel: 'tc', borderWidth: 2.5, borderDash: [5,5], pointRadius:0, tension: 0.3 });
 
             // CALCULATE REGRESSION & STATS FOR BOTH
             var statsIR = PTStats.calculateSlopeStats(currentData, kCyc, kState, kTime, kIR);
@@ -349,34 +363,34 @@ function switchView(mode) {
             var regIR = PTStats.calculateLinearRegression(currentData, kCyc, kState, kTime, kIR);
             var regTC = PTStats.calculateLinearRegression(currentData, kCyc, kState, kTime, kTC);
 
-            if (regIR.points.length > 0) ds.push({ label: `Reg IR`, data: regIR.points, borderColor: '#28a745', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
-            if (regTC.points.length > 0) ds.push({ label: `Reg TC`, data: regTC.points, borderColor: '#fd7e14', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
+            if (regIR.points.length > 0) ds.push({ label: `Reg IR`, data: regIR.points, ptChannel: 'ir', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
+            if (regTC.points.length > 0) ds.push({ label: `Reg TC`, data: regTC.points, ptChannel: 'tc', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
 
             var tInv = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.inv) ? jStat.studentt.inv : undefined;
             var ciIR = PTStats.slopeCI95(statsIR, tInv); var ciTC = PTStats.slopeCI95(statsTC, tInv);
             lastAdvancedSummary = { statsIR, statsTC, regIR, regTC, ciIR, ciTC, expName: currentExpName };
             document.getElementById('statsBox').innerHTML = `
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; text-align:center;">
-                    <div style="border-right:1px solid #ddd;">
-                        <b style="color:#007bff">IR SENSOR — CYCLE SLOPE STATS (n=${statsIR.n} cycles):</b><br>
+                    <div style="border-right:1px solid var(--pt-border-hairline);">
+                        <b style="color:var(--pt-ch-ir)">IR SENSOR — CYCLE SLOPE STATS (n=${statsIR.n} cycles):</b><br>
                         Cycle slope mean: <b>${statsIR.mean.toFixed(4)} °C/s</b><br>
                         Cycle slope SD: <b>± ${statsIR.sd.toFixed(4)}</b><br>
                         95% CI of mean: <b>${ciIR ? '± ' + ciIR.toFixed(4) : 'n/a (need n≥2)'}</b><br>
-                        <span style="color:#777; font-size:.85em;">Pooled heating R² (visual guide only): ${regIR.r2.toFixed(4)}</span>
+                        <span style="color:var(--pt-subtle); font-size:.85em;">Pooled heating R² (visual guide only): ${regIR.r2.toFixed(4)}</span>
                     </div>
                     <div>
-                        <b style="color:#dc3545">TC SENSOR — CYCLE SLOPE STATS (n=${statsTC.n} cycles):</b><br>
+                        <b style="color:var(--pt-ch-tc)">TC SENSOR — CYCLE SLOPE STATS (n=${statsTC.n} cycles):</b><br>
                         Cycle slope mean: <b>${statsTC.mean.toFixed(4)} °C/s</b><br>
                         Cycle slope SD: <b>± ${statsTC.sd.toFixed(4)}</b><br>
                         95% CI of mean: <b>${ciTC ? '± ' + ciTC.toFixed(4) : 'n/a (need n≥2)'}</b><br>
-                        <span style="color:#777; font-size:.85em;">Pooled heating R² (visual guide only): ${regTC.r2.toFixed(4)}</span>
+                        <span style="color:var(--pt-subtle); font-size:.85em;">Pooled heating R² (visual guide only): ${regTC.r2.toFixed(4)}</span>
                     </div>
                 </div>
-                <div style="margin-top:10px; text-align:right;"><button onclick="exportAnalysisSummary()" style="min-height:32px; padding:4px 10px; border-radius:6px; border:1px solid #8090a0; background:#fff; cursor:pointer; font-size:.8rem;">⬇ Export analysis summary (CSV)</button></div>
+                <div style="margin-top:10px; text-align:right;"><button onclick="exportAnalysisSummary()" style="min-height:44px; padding:4px 10px; color:var(--pt-ink); border-radius:6px; border:1px solid var(--pt-edge); background:var(--pt-surface); cursor:pointer; font-size:.8rem;"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> Export analysis summary (CSV)</button></div>
             `;
         }
         drawChart(ds, title, xLabel);
-    } catch (err) { log(`❌ Error: ${err.message}`); }
+    } catch (err) { log(`Error: ${err.message}`); }
 }
 
 function loadCompare() {
@@ -393,11 +407,10 @@ function loadCompare() {
             var kCyc = getColumnName(data[0], ['cycle_num', 'Cycle', 'cycle']);
             var kState = getColumnName(data[0], ['state_label', 'State', 'state']);
             var kTime = getColumnName(data[0], ['total_time', 'TotalTime', 'time']);
-            var col = COLORS[idx % COLORS.length];
             // Use elapsed time (relative to this experiment's own start) rather than row index,
             // so experiments with different sampling intervals aren't distorted on the x-axis.
             var t0 = data.length ? data[0][kTime] : 0;
-            ds.push({ label: sel[idx].name + ' (IR)', borderColor: col, backgroundColor: col, data: data.map(d => ({x: d[kTime]-t0, y: parseFloat(d[kIR])})), pointRadius: 0, tension: 0.3 });
+            ds.push({ label: sel[idx].name + ' (IR)', ptSample: idx, data: data.map(d => ({x: d[kTime]-t0, y: parseFloat(d[kIR])})), pointRadius: 0, tension: 0.3 });
             var stats = PTStats.calculateSlopeStats(data, kCyc, kState, kTime, kIR);
             compareData.push({ name: sel[idx].name, stats: stats });
         });
@@ -409,18 +422,18 @@ function loadCompare() {
             var tCdf = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.cdf) ? jStat.studentt.cdf : undefined;
             if (minN < 3) {
                 var box = document.getElementById('compareStatsBox'); box.style.display = 'block';
-                box.innerHTML = `<b>⚖️ Statistical Significance Test:</b><br>Insufficient cycles for a reliable test (Sample A n=${sA.n}, Sample B n=${sB.n}; need n≥3 each). Slope means shown for reference only:<br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b> (SD ± ${sA.sd.toFixed(4)}, n=${sA.n})<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b> (SD ± ${sB.sd.toFixed(4)}, n=${sB.n})`;
+                box.innerHTML = `<b>Statistical Significance Test:</b><br>Insufficient cycles for a reliable test (Sample A n=${sA.n}, Sample B n=${sB.n}; need n≥3 each). Slope means shown for reference only:<br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b> (SD ± ${sA.sd.toFixed(4)}, n=${sA.n})<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b> (SD ± ${sB.sd.toFixed(4)}, n=${sB.n})`;
                 lastCompareSummary = { compareData, result: null, insufficientN: true };
             } else {
                 var result = PTStats.welchTTest(A, B, tCdf);
                 var box = document.getElementById('compareStatsBox'); box.style.display = 'block';
                 lastCompareSummary = { compareData, result, insufficientN: false };
                 if (!result || result.p === null) {
-                    box.innerHTML = `<b>⚖️ Welch's Two-Sample T-Test:</b><br>Could not compute (degenerate variance or missing t-distribution CDF).<br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b>, SD ± ${sA.sd.toFixed(4)}, n=${sA.n} cycles<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b>, SD ± ${sB.sd.toFixed(4)}, n=${sB.n} cycles`;
+                    box.innerHTML = `<b>Welch's Two-Sample T-Test:</b><br>Could not compute (degenerate variance or missing t-distribution CDF).<br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b>, SD ± ${sA.sd.toFixed(4)}, n=${sA.n} cycles<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b>, SD ± ${sB.sd.toFixed(4)}, n=${sB.n} cycles`;
                 } else {
                     var pVal = result.p;
                     var sig = pVal < 0.05 ? '<span class="badge-sig">SIGNIFICANT</span>' : '<span class="badge-insig">NOT SIGNIFICANT</span>';
-                    box.innerHTML = `<b>⚖️ Welch's Two-Sample T-Test (cycle slopes, unequal variances assumed):</b><br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b>, SD ± ${sA.sd.toFixed(4)}, n=${sA.n} cycles<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b>, SD ± ${sB.sd.toFixed(4)}, n=${sB.n} cycles<br>t = ${result.t.toFixed(4)}, df = ${result.df.toFixed(2)}<br>P-Value = <b>${pVal.toFixed(4)}</b> (${sig})<br><span style="font-size:.85em; color:#555;">Note: with small n, treat p-value as indicative rather than conclusive.</span>`;
+                    box.innerHTML = `<b>Welch's Two-Sample T-Test (cycle slopes, unequal variances assumed):</b><br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b>, SD ± ${sA.sd.toFixed(4)}, n=${sA.n} cycles<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b>, SD ± ${sB.sd.toFixed(4)}, n=${sB.n} cycles<br>t = ${result.t.toFixed(4)}, df = ${result.df.toFixed(2)}<br>P-Value = <b>${pVal.toFixed(4)}</b> (${sig})<br><span style="font-size:.85em; color:var(--pt-ink-secondary);">Note: with small n, treat p-value as indicative rather than conclusive.</span>`;
                 }
             }
         }
@@ -429,7 +442,7 @@ function loadCompare() {
         if (expBtnHost.style.display === 'block') {
             var expBtn = document.createElement('div');
             expBtn.style.marginTop = '10px'; expBtn.style.textAlign = 'right';
-            expBtn.innerHTML = '<button onclick="exportCompareSummary()" style="min-height:32px; padding:4px 10px; border-radius:6px; border:1px solid #8090a0; background:#fff; cursor:pointer; font-size:.8rem;">⬇ Export comparison summary (CSV)</button>';
+            expBtn.innerHTML = '<button onclick="exportCompareSummary()" style="min-height:44px; padding:4px 10px; color:var(--pt-ink); border-radius:6px; border:1px solid var(--pt-edge); background:var(--pt-surface); cursor:pointer; font-size:.8rem;"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> Export comparison summary (CSV)</button>';
             expBtnHost.appendChild(expBtn);
         }
     });
@@ -473,10 +486,11 @@ function exportCompareSummary() {
     downloadTextFile('pt-kit_comparison_summary.csv', csv);
 }
 
-function drawChart(ds, t, xl) {
+function drawChart(ds, t, xl, yl = 'Temperature (°C)') {
     var ctx = document.getElementById('analysisChart').getContext('2d');
     if(chartInstance) chartInstance.destroy();
-    chartInstance = new Chart(ctx, { type: 'line', data: { datasets: ds }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { type: 'linear', position: 'bottom', title: {display:true, text:xl} }, y: { title: {display:true, text:'Temperature (°C)'} } }, plugins: { title: { display: true, text: t, font: {size:16} }, zoom: { pan: { enabled: true, mode: 'xy' }, zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'xy' } }, legend: { labels: { filter: function(i) { return !i.text.includes('Low') && !i.text.includes('High'); } } } } } });
+    chartInstance = new Chart(ctx, { type: 'line', data: { datasets: ds }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { type: 'linear', position: 'bottom', title: {display:true, text:xl} }, y: { title: {display:true, text:yl} } }, plugins: { title: { display: true, text: t, font: {size:16} }, zoom: { pan: { enabled: true, mode: 'xy' }, zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'xy' } }, legend: { labels: { filter: function(i) { return !i.text.includes('Low') && !i.text.includes('High'); } } } } } });
+    PTShell.paint(chartInstance);
 }
 function resetZoom() { if(chartInstance) chartInstance.resetZoom(); }
 function downloadSelected() { var s = getSelected(); if(s.length===0) return notify("Select at least 1 sample to download."); s.forEach(i => window.open(`/api/export/${i.id}`)); }

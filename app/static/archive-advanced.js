@@ -6,7 +6,7 @@
 
 // ---- CSS injection ----
 var style = document.createElement('style');
-style.textContent = '.extra-views-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}.extra-views-row .toggle-btn{margin:0}.data-quality{display:flex;flex-wrap:wrap;gap:5px 10px;margin-bottom:12px;padding:8px 10px;border-radius:7px;background:#f4f7f9;font-size:.82rem}.dq-ok{color:#1e7e34}.dq-warn{color:#9a6700}.dq-bad{color:#ac1b1b}#batchStatsBox{display:none;background:#eef5fb;color:#173f67;border:1px solid #b6cbe0;padding:10px 12px;border-radius:7px;margin-bottom:10px;font-size:.9rem}';
+style.textContent = '.extra-views-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}.extra-views-row .toggle-btn{margin:0}.data-quality{display:flex;flex-wrap:wrap;gap:5px 10px;margin-bottom:12px;padding:8px 10px;border-radius:7px;background:var(--pt-inset);font-size:.82rem}.dq-ok{color:var(--pt-ok-ink)}.dq-warn{color:var(--pt-warn-ink)}.dq-bad{color:var(--pt-err-ink)}#batchStatsBox{display:none;background:var(--pt-accent-soft);color:var(--pt-ink);border:1px solid var(--pt-border-hairline);padding:10px 12px;border-radius:7px;margin-bottom:10px;font-size:.9rem}';
 document.head.appendChild(style);
 
 // ---- HTML injection — gallery row + data quality + batch stats ----
@@ -122,17 +122,17 @@ window.switchView = function(mode) {
                     var dt=cData[i][kTime]-cData[i-1][kTime];
                     if(dt>0)rates.push({x:parseFloat(cData[i][kIR]),y:(parseFloat(cData[i][kIR])-parseFloat(cData[i-1][kIR]))/dt});
                 }
-                ds.push({label:'C'+cNum+' IR Rate',data:rates,borderColor:'rgba(0,123,255,0.5)',pointRadius:1,tension:0.2,showLine:false});
+                ds.push({label:'C'+cNum+' IR Rate',data:rates,ptChannel:'ir',pointRadius:1,tension:0.2,showLine:false});
             });
         } else if (mode==='lux') {
             xLabel='Time (s)';title='Lux Profile - '+window.currentExpName;
             var luxData=window.currentData.map(function(d){var v=parseFloat(d.current_lux||d.lux||0);return Number.isFinite(v)?{x:d[kTime],y:v}:null;}).filter(Boolean);
-            ds.push({label:'Lux',data:luxData,borderColor:'#e0a63c',backgroundColor:'rgba(224,166,60,0.15)',pointRadius:0,tension:0.3});
+            ds.push({label:'Lux',data:luxData,ptChannel:'lux',pointRadius:0,tension:0.3});
         } else if (mode==='sensor') {
             xLabel='IR Temp (°C)';title='Sensor Cross-Plot - '+window.currentExpName;
             var cross=[];
             window.currentData.forEach(function(d){var ir=parseFloat(d[kIR]),tc=parseFloat(d[kTC]);if(Number.isFinite(ir)&&Number.isFinite(tc))cross.push({x:ir,y:tc});});
-            ds.push({label:'IR vs TC',data:cross,borderColor:'#6610f2',pointRadius:1,showLine:false});
+            ds.push({label:'IR vs TC',data:cross,ptChannel:'setpoint',pointRadius:1,showLine:false});
         } else if (mode==='batch') {
             xLabel='Experiment Date';title='Batch Trend - IR Slope Over Time';
             var bb=document.getElementById('batchStatsBox');if(bb){bb.style.display='block';bb.innerHTML='Computing slopes across '+window.allExperiments.length+' experiments...';}
@@ -150,8 +150,8 @@ window.switchView = function(mode) {
                     if(loaded===window.allExperiments.length){
                         var bp=batchSlopes.filter(function(b){return Number.isFinite(b.x)&&Number.isFinite(b.y);});
                         bp.sort(function(a,b){return a.x-b.x;});
-                        var bds=[];bp.forEach(function(b){bds.push({label:b.name,data:[{x:b.x,y:b.y}],borderColor:window.COLORS[bds.length%window.COLORS.length],pointRadius:4,showLine:false});});
-                        window.drawChart(bds,title,xLabel);
+                        var bds=[];bp.forEach(function(b){bds.push({label:b.name,data:[{x:b.x,y:b.y}],ptSample:bds.length,pointRadius:4,showLine:false});});
+                        window.drawChart(bds,title,xLabel,'IR heating rate (°C/s)');
                         var st='<b>'+bp.length+' experiments with slope data</b>';
                         if(bp.length>1){var sl=bp.map(function(b){return b.y;});var mn=sl.reduce(function(a,b){return a+b;},0)/sl.length;var sd=Math.sqrt(sl.reduce(function(a,b){return a+Math.pow(b-mn,2);},0)/sl.length);st+='<br>Mean slope: '+mn.toFixed(4)+' °C/s · SD: ±'+sd.toFixed(4);}
                         if(bb)bb.innerHTML=st;
@@ -160,7 +160,7 @@ window.switchView = function(mode) {
             });
             return;
         }
-        window.drawChart(ds, title, xLabel);
+        window.drawChart(ds, title, xLabel, {rate:'IR heating rate (°C/s)', lux:'Illuminance (lx)', sensor:'TC temperature (°C)'}[mode]);
         return;
     }
     // Pass through to original for expanded/overlay/advanced
@@ -170,7 +170,7 @@ window.switchView = function(mode) {
         setTimeout(function(){
             var sb=document.getElementById('statsBox');
             if(sb&&sb.innerHTML.indexOf('Full report')===-1){
-                sb.innerHTML=sb.innerHTML.replace('</button></div>','</button><button onclick="exportExperimentReport()" style="min-height:32px;margin-left:4px;padding:4px 10px;border-radius:6px;border:1px solid #8090a0;background:#fff;cursor:pointer;font-size:.8rem;">📄 Full report (CSV)</button></div>');
+                sb.innerHTML=sb.innerHTML.replace('</button></div>','</button><button onclick="exportExperimentReport()" style="min-height:44px;color:var(--pt-ink);margin-left:4px;padding:4px 10px;border-radius:6px;border:1px solid var(--pt-edge);background:var(--pt-surface);cursor:pointer;font-size:.8rem;"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> Full report (CSV)</button></div>');
             }
         }, 200);
     }

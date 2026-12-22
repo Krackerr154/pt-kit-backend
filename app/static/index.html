@@ -1,89 +1,22 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>
-  (function(){try{var t=localStorage.getItem('ptkit-theme');if(t!=='dark'&&t!=='light')t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
-  </script>
+  <script src="/static/pt-shell.js"></script>
+  <link rel="stylesheet" href="/static/pt-tokens.css">
   <title>Dashboard Live - PT Kit</title>
   
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
   
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root { --space:8px; --ink:#17212b; --muted:#52606d; --line:#d9e0e7; --surface:#fff; --surface-soft:#f4f7f9; --navy:#173f67; --accent:#0b5fff; }
-    /* Dark lab theme: overrides variables + every hardcoded component color. */
-    [data-theme="dark"] { --ink:#e2eaf2; --muted:#93a3b3; --line:#34424f; --surface:#1b242e; --surface-soft:#232f3b; --navy:#4d7fb8; --accent:#5ea3f7; }
-    [data-theme="dark"] body { background:#0f151c; }
-    [data-theme="dark"] .card-title { color:#d5e2ee; }
-    [data-theme="dark"] .c-ir { color:#4aa8e0; } [data-theme="dark"] .c-tc { color:#e06a5f; } [data-theme="dark"] .c-rate { color:#55b86f; } [data-theme="dark"] .c-lux { color:#d9b545; }
-    [data-theme="dark"] #modeProgress { background:#232f3b; }
-    [data-theme="dark"] .mode-summary { background:#1d3044; border-color:#33506e; color:#a9cde9; }
-    [data-theme="dark"] .mode-help-btn { border-color:#3c4c5c; background:#232f3b; color:#8fb6d9; }
-    [data-theme="dark"] .mode-help-btn:hover { background:#2b3b4a; border-color:#4d667c; }
-    [data-theme="dark"] .mode-help-tip { background:#2b5484; box-shadow:0 8px 22px rgba(0,0,0,.5); }
-    [data-theme="dark"] .segmented-control { border-color:#3c4c5c; }
-    [data-theme="dark"] .segmented-control span { color:#c2d0dd; }
-    [data-theme="dark"] .illumination-notice { border-left-color:#d9a62e; background:#33290f; color:#e6c669; }
-    [data-theme="dark"] input, [data-theme="dark"] select { border-color:#3c4c5c; background:#131b23; color:var(--ink); }
-    [data-theme="dark"] .instrument-utility-link { color:#a9c6e2; }
-    [data-theme="dark"] .instrument-utility-link:hover { background:#2b3b4a; border-color:#4d667c; }
-    [data-theme="dark"] .chart-controls button { border-color:#4d5f70; background:#232f3b; }
-    [data-theme="dark"] .chart-controls button[aria-pressed="true"] { background:#2b5484; }
-    [data-theme="dark"] .result-cards div { background:#232f3b; }
-    [data-theme="dark"] .chart-overlay { background:rgba(15,21,28,.88); color:#d5e2ee; }
-    [data-theme="dark"] .chart-overlay.telemetry-stale { background:rgba(62,48,10,.9); color:#f3d36b; border-color:#d9a62e; }
-    [data-theme="dark"] .chart-overlay.telemetry-offline { background:rgba(53,27,27,.92); color:#ffb4ab; border-color:#f26d5f; }
-    [data-theme="dark"] .telemetry-notice { background:#3e300a; color:#f3d36b; border-left-color:#d9a62e; }
-    [data-theme="dark"] .telemetry-notice.telemetry-offline { background:#351b1b; color:#ffb4ab; border-left-color:#f26d5f; }
-    [data-theme="dark"] .phase-ready { border-left-color:#55b86f; background:#16281c; }
-    [data-theme="dark"] .phase-ready.phase-ready-waiting { border-left-color:#d9a62e; background:#2e2712; color:#e6c669; }
-    [data-theme="dark"] .phase-ready.phase-ready-blocked { border-left-color:#f26d5f; background:#351b1b; color:#ffb4ab; }
-    [data-theme="dark"] .hardware-lock-note { color:#ffb4ab; }
-    [data-theme="dark"] .btn-start:disabled { background:#4a5866; }
-    [data-theme="dark"] .bg-not-ready { background:#8f1d14; }
-    [data-theme="dark"] .start-hint { color:#e6c669; }
-    [data-theme="dark"] .troubleshooting { color:#93a3b3; }
-    [data-theme="dark"] .troubleshooting summary { color:#7fa8cf; }
-    [data-theme="dark"] .phase-stepper li { border-bottom-color:#3c4c5c; }
-    [data-theme="dark"] .phase-stepper .completed { background:#16281c; border-color:#55b86f; }
-    [data-theme="dark"] .phase-stepper [aria-current="step"] { background:#2b5484; border-color:#2b5484; }
-    [data-theme="dark"] .health-item { background:#232f3b; }
-    [data-theme="dark"] .run-overview { background:#1d3044; border-color:#33506e; }
-    [data-theme="dark"] .primary-metric { color:#7fa8cf; }
-    [data-theme="dark"] button:focus-visible, [data-theme="dark"] input:focus-visible, [data-theme="dark"] select:focus-visible, [data-theme="dark"] a:focus-visible { outline-color:#4da3e8; }
-    [data-theme="dark"] .segmented-control input:focus-visible + span { outline-color:#4da3e8; }
-    [data-theme="dark"] .modal { background:#1b242e; }
-    [data-theme="dark"] .modal-actions { background:#1b242e; }
-    [data-theme="dark"] .review-checklist li.ok .ck { color:#4cc069; }
-    [data-theme="dark"] .review-checklist li.missing .ck { color:#f26d5f; }
-    [data-theme="dark"] .zoom-hint { color:#7a8896; }
-    [data-theme="dark"] .state-indicator { background:#232f3b; }
-    [data-theme="dark"] table.cycle-table th, [data-theme="dark"] table.cycle-table td { border-bottom-color:#2a3540; }
-    [data-theme="dark"] table.cycle-table th { background:#232f3b; color:#93a3b3; }
-    [data-theme="dark"] table.cycle-table tfoot, [data-theme="dark"] table.cycle-table tfoot tr { background:#232f3b; }
-    [data-theme="dark"] table.cycle-table tfoot td, [data-theme="dark"] table.cycle-table td { border-bottom-color:#2a3540; }
-    [data-theme="dark"] .err-val { color:#7a8896; }
-    [data-theme="dark"] .theme-toggle-btn { color:#e2eaf2; }
-    [data-theme="dark"] .theme-toggle-btn:hover { background:#2b3b4a; border-color:#4d667c; }
-    [data-theme="dark"] .utilities-menu-btn { color:#a9c6e2; }
-    [data-theme="dark"] .utilities-menu-btn:hover { background:#2b3b4a; border-color:#4d667c; }
-    [data-theme="dark"] .utilities-menu { box-shadow:0 10px 28px rgba(0,0,0,.5); }
-    [data-theme="dark"] .utilities-menu a { color:#a9c6e2; }
-    [data-theme="dark"] .archive-badge { background:#2b5484; }
-    [data-theme="dark"] .monitoring-empty { border-color:#3c4c5c; }
-    [data-theme="dark"] .control-scroll-hint { border-color:#33506e; background:#1d3044; color:#7fa8cf; }
-    [data-theme="dark"] .csel-btn:hover { border-color:#4d5f70; }
-    [data-theme="dark"] .control-card { scrollbar-color:#4d5f70 transparent; }
-    [data-theme="dark"] #setupForm .setup-column > fieldset { background:#1f2833; }
+    /* Shared tokens resolve on both surfaces; route-specific layout stays here. */
     [data-theme="dark"] .mobile-review-bar { box-shadow:0 2px 10px rgba(0,0,0,.4); }
-    [data-theme="dark"] #reviewModal .modal-handle { background:#4d5f70; }
     * { box-sizing:border-box; }
     html, body { max-width:100%; overflow-x:clip; }
-    body { font-family:'Roboto',sans-serif; background:#eef2f5; margin:0; padding:16px; color:var(--ink); font-size:16px; line-height:1.45; }
+    body { font-family:var(--pt-font-ui); background:var(--pt-canvas); margin:0; padding:16px; color:var(--ink); font-size:16px; line-height:1.45; }
     /* === FLUID RESPONSIVE SYSTEM (4 tiers, no breakpoint conflicts) === */
     .page-shell { width:100%; max-width:none; margin:0; }
     /* Base: fluid grid with natural right-panel cap. 340-540px, never exceeds 30vw. */
@@ -93,7 +26,7 @@
     .monitor-stage > section.card { display:flex; flex-direction:column; flex:1 1 auto; }
     .right-col { grid-area:control; position:sticky; top:0; min-width:0; overflow-y:auto; scrollbar-gutter:stable; }
     .card { background:var(--surface); padding:clamp(10px, min(2vw, 16px), 16px); border:1px solid var(--line); border-radius:8px; box-shadow:none; margin-bottom:16px; }
-    .card-title { font-size:clamp(1rem, 1rem + 0.3vw, 1.25rem); font-weight:700; margin-bottom:16px; color:#20364b; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+    .card-title { font-size:clamp(1rem, 1rem + 0.3vw, 1.25rem); font-weight:700; margin-bottom:16px; color:var(--pt-ink); display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
     
     /* Stat boxes: auto-fit, no fixed columns needed */
     .status-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:16px; }
@@ -112,7 +45,7 @@
     .stat-box .stat-meta { min-height:1.2em; }
     .stat-label { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; font-weight:700; }
     
-    .c-ir { color:#0969a5; } .c-tc { color:#b42318; } .c-rate { color:#146c2e; } .c-lux { color:#765a00; }
+    .c-ir { color:var(--pt-ch-ir); } .c-tc { color:var(--pt-ch-tc); } .c-rate { color:var(--pt-ok-ink); } .c-lux { color:var(--pt-ch-lux); }
     
     .form-group { margin-bottom:12px; min-width:0; }
     /* Container query for form-pair: 2-col only when container is wide enough */
@@ -128,91 +61,83 @@
     }
     .mode-fields { display:none; padding:0; }
     .mode-summary, #modeProgress { padding:10px; border-radius:6px; font-size:.85rem; margin-bottom:12px; line-height:1.5; }
-    #modeProgress { background:#f8f9fa; }
-    .mode-summary { background:#eaf2fb; border:1px solid #cfdfef; color:#2c4a6b; }
+    #modeProgress { background:var(--pt-inset); }
+    .mode-summary { background:var(--pt-accent-soft); border:1px solid var(--pt-border-hairline); color:var(--pt-ink-secondary); }
     .mode-select-group { position:relative; }
     .mode-label-row { display:flex; align-items:center; gap:6px; }
     .mode-label-row label { flex:1; }
-    .mode-help-btn { flex:0 0 auto; width:22px; height:22px; min-height:0; padding:0; border:1px solid #c9d6e2; border-radius:50%; background:#eef4fa; color:#3d6285; font-size:.72rem; line-height:1; cursor:pointer; }
-    .mode-help-btn:hover { background:#dce9f5; border-color:#a9c2d8; }
-    .mode-help-tip { position:absolute; z-index:70; top:100%; left:0; right:0; margin-top:4px; padding:8px 10px; background:#173f67; color:#fff; border-radius:6px; font-size:.78rem; line-height:1.45; box-shadow:0 8px 22px rgba(23,33,43,.18); }
-    .segmented-control { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border:1px solid #aeb8c2; border-radius:8px; background:var(--surface-soft); }
+    .mode-help-btn { flex:0 0 auto; width:22px; height:22px; min-height:0; padding:0; border:1px solid var(--pt-edge); border-radius:50%; background:var(--pt-accent-soft); color:var(--pt-ink-secondary); font-size:.72rem; line-height:1; cursor:pointer; }
+    .mode-help-btn:hover { background:var(--pt-inset); border-color:var(--pt-edge); }
+    .mode-help-tip { position:absolute; z-index:70; top:100%; left:0; right:0; margin-top:4px; padding:8px 10px; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border-radius:6px; font-size:.78rem; line-height:1.45; box-shadow:0 8px 22px rgba(23,33,43,.18); }
+    .segmented-control { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border:1px solid var(--pt-edge); border-radius:8px; background:var(--surface-soft); }
     .segmented-control label { margin:0; cursor:pointer; }
     .segmented-control input { position:absolute; width:1px; height:1px; min-height:0; margin:-1px; opacity:0; pointer-events:none; }
-    .segmented-control span { display:flex; min-height:40px; align-items:center; justify-content:center; padding:7px 8px; border-radius:5px; color:#34495e; text-align:center; }
-    .segmented-control input:checked + span { background:var(--navy); color:#fff; font-weight:700; }
-    .segmented-control input:focus-visible + span { outline:3px solid #1d70b8; outline-offset:2px; }
-    .illumination-notice { margin:0 0 12px; padding:9px 10px; border-left:4px solid #9a6700; background:#fff8e1; color:#5f4700; font-size:.84rem; }
+    .segmented-control span { display:flex; min-height:40px; align-items:center; justify-content:center; padding:7px 8px; border-radius:5px; color:var(--pt-ink-secondary); text-align:center; }
+    .segmented-control input:checked + span { background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); font-weight:700; }
+    .segmented-control input:focus-visible + span { outline:3px solid var(--pt-accent); outline-offset:2px; }
+    .illumination-notice { margin:0 0 12px; padding:9px 10px; border-left:4px solid var(--pt-warn-ink); background:var(--pt-warn-bg); color:var(--pt-warn-ink); font-size:.84rem; }
     label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem; }
-    input, select { width:100%; padding:10px 12px; border:1px solid #aeb8c2; border-radius:6px; background:#fff; color:var(--ink); font:inherit; }
+    input, select { width:100%; padding:10px 12px; border:1px solid var(--pt-edge); border-radius:6px; background:var(--pt-surface); color:var(--ink); font:inherit; }
     
-    .btn-start { width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
-    .btn-stop { width: 100%; padding: 12px; background: #dc3545; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; display: none; }
+    .btn-start { width: 100%; padding: 12px; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .btn-stop { width: 100%; padding: 12px; background:var(--pt-danger-bg); color:var(--pt-danger-ink); border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; display: none; }
     
-    .btn-download { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; display: block; text-decoration: none; text-align: center; }
-    .btn-reset { width: 100%; padding: 12px; background: #6c757d; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    .btn-download { width: 100%; padding: 12px; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; display: block; text-decoration: none; text-align: center; }
+    .btn-reset { width: 100%; padding: 12px; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border: none; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
 
-    .instrument-utilities { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-    .header-utilities { grid-area:utilities; display:flex; align-items:center; gap:6px; }
-    .theme-toggle-btn { min-width:44px; min-height:44px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); color:#29465f; font-size:1.05rem; cursor:pointer; line-height:1; }
-    .theme-toggle-btn:hover { background:#e8eef3; border-color:#aeb8c2; }
-    .instrument-utility-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); color:#29465f; text-decoration:none; font-size:.82rem; font-weight:600; white-space:nowrap; }
-    .instrument-utility-link:hover { background:#e8eef3; border-color:#aeb8c2; }
-    .instrument-utility-link[aria-disabled="true"] { opacity:.52; cursor:not-allowed; pointer-events:none; }
 
     .chart-container { position:relative; height:340px; width:100%; min-width:0; }
     .lux-chart-container { position:relative; height:170px; width:100%; margin-top:8px; min-width:0; }
     .chart-controls { display:flex; flex-wrap:wrap; align-items:end; gap:8px 16px; margin:8px 0 16px; }
     .chart-control-group { display:flex; flex-wrap:wrap; gap:8px; border:0; padding:0; margin:0; min-width:0; }
     .chart-control-group legend { float:left; width:100%; margin-bottom:4px; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
-    .chart-controls button { min-height:44px; border:1px solid #8090a0; background:#fff; border-radius:6px; padding:6px 10px; color:var(--ink); font-weight:500; }
-    .chart-controls button[aria-pressed="true"] { background:#173f67; color:#fff; }
+    .chart-controls button { min-height:44px; border:1px solid var(--pt-edge); background:var(--pt-surface); border-radius:6px; padding:6px 10px; color:var(--ink); font-weight:500; }
+    .chart-controls button[aria-pressed="true"] { background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); }
     /* Desktop: options are always shown inline; toggle button hidden (row has room). */
     .chart-options-toggle { display:none; }
     .chart-options-body { display:contents; }
-    [data-theme="dark"] .chart-controls button { border-color:#4d5f70; background:#232f3b; }
     .setup-column { display:contents; }
     #setupForm fieldset { border:0; border-top:1px solid var(--line); border-radius:0; margin:0; padding:16px 0 4px; }
     #setupForm .setup-column-primary > fieldset:first-child { border-top:0; padding-top:0; }
     #setupForm fieldset > legend { font-weight:700; color:var(--navy); padding:0 8px 0 0; }
-    .result-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; } .result-cards div { background:#f5f7f9;padding:8px;border-radius:6px; }
-    .chart-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; box-sizing:border-box; background:rgba(255,255,255,.86); color:#374151; font-weight:700; z-index:2; }
-    .chart-overlay.telemetry-stale { background:rgba(255,248,225,.88); color:#725400; border:1px solid #d9a62e; }
-    .chart-overlay.telemetry-offline { background:rgba(255,241,240,.9); color:#8f1d14; border:1px solid #b42318; }
-    .telemetry-notice { margin:0 0 10px; padding:9px 12px; border-left:4px solid #d9a62e; border-radius:6px; background:#fff8e1; color:#725400; font-size:.84rem; font-weight:700; }
-    .telemetry-notice.telemetry-offline { border-left-color:#b42318; background:#fff1f0; color:#8f1d14; }
+    .result-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; } .result-cards div { background:var(--pt-inset);padding:8px;border-radius:6px; }
+    .chart-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; box-sizing:border-box; background:color-mix(in srgb,var(--pt-surface) 90%,transparent); color:var(--pt-ink-secondary); font-weight:700; z-index:2; }
+    .chart-overlay.telemetry-stale { background:color-mix(in srgb,var(--pt-warn-bg) 92%,transparent); color:var(--pt-warn-ink); border:1px solid var(--pt-ch-lux); }
+    .chart-overlay.telemetry-offline { background:color-mix(in srgb,var(--pt-err-bg) 92%,transparent); color:var(--pt-err-ink); border:1px solid var(--pt-err-ink); }
+    .telemetry-notice { margin:0 0 10px; padding:9px 12px; border-left:4px solid var(--pt-ch-lux); border-radius:6px; background:var(--pt-warn-bg); color:var(--pt-warn-ink); font-size:.84rem; font-weight:700; }
+    .telemetry-notice.telemetry-offline { border-left-color:var(--pt-err-ink); background:var(--pt-err-bg); color:var(--pt-err-ink); }
     .monitoring-view-group { margin-right:auto; }
     .run-overview { display:grid; gap:6px; }
     .run-overview strong { color:var(--navy); }
     .chart-overlay[hidden], .sticky-stop[hidden], .modal-backdrop[hidden], [hidden] { display:none !important; }
-    .phase-ready { padding:10px 12px; margin-bottom:12px; border-left:4px solid #376f50; background:#f1f7f3; font-weight:700; }
-    .phase-ready.phase-ready-waiting { border-left-color:#9a6700; background:#f7f4ec; color:#6b5d2a; font-weight:600; }
-    .phase-ready.phase-ready-blocked { border-left-color:#b42318; background:#fff1f0; color:#8f1d14; }
-    .hardware-lock-note { margin-top:6px; font-size:.82rem; color:#8f1d14; }
+    .phase-ready { padding:10px 12px; margin-bottom:12px; border-left:4px solid var(--pt-ok-ink); background:var(--pt-ok-bg); font-weight:700; }
+    .phase-ready.phase-ready-waiting { border-left-color:var(--pt-warn-ink); background:var(--pt-warn-bg); color:var(--pt-warn-ink); font-weight:600; }
+    .phase-ready.phase-ready-blocked { border-left-color:var(--pt-err-ink); background:var(--pt-err-bg); color:var(--pt-err-ink); }
+    .hardware-lock-note { margin-top:6px; font-size:.82rem; color:var(--pt-err-ink); }
     .c-idle { color:var(--muted) !important; }
         .stat-meta { min-height:1.2em; margin-top:4px; color:var(--muted); font-size:.72rem; font-weight:600; }
-    .btn-start:disabled { background:#9aa5b1; cursor:not-allowed; opacity:.65; }
-    .start-hint { margin-top:6px; font-size:.82rem; color:#9a6700; }
-    .troubleshooting { margin-top:12px; font-size:.85rem; color:#52606d; }
-    .troubleshooting summary { cursor:pointer; font-weight:600; color:#173f67; }
+    .btn-start:disabled { background:var(--pt-inset); cursor:not-allowed; opacity:.65; }
+    .start-hint { margin-top:6px; font-size:.82rem; color:var(--pt-warn-ink); }
+    .troubleshooting { margin-top:12px; font-size:.85rem; color:var(--pt-subtle); }
+    .troubleshooting summary { cursor:pointer; font-weight:600; color:var(--pt-action-primary-bg); }
     .troubleshooting ul { margin:8px 0 0; padding-left:20px; text-align:left; line-height:1.6; }
     .phase-stepper { display:flex; gap:0; padding:0; margin:0 0 16px; list-style:none; overflow-x:auto; }
-    .phase-stepper li { min-width:92px; flex:1; padding:10px 6px; border:0; border-bottom:3px solid #cbd5e1; border-radius:0; text-align:center; font-size:.78rem; font-weight:600; }
-    .phase-stepper .completed { background:#f1f7f3; border-color:#287d3c; }
-    .phase-stepper [aria-current="step"] { background:#173f67; border-color:#173f67; color:#fff; }
+    .phase-stepper li { min-width:92px; flex:1; padding:10px 6px; border:0; border-bottom:3px solid var(--pt-border-hairline); border-radius:0; text-align:center; font-size:.78rem; font-weight:600; }
+    .phase-stepper .completed { background:var(--pt-ok-bg); border-color:var(--pt-ok-ink); }
+    .phase-stepper [aria-current="step"] { background:var(--pt-action-primary-bg); border-color:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); }
     .health-cluster { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:8px; }
-    .health-item { display:inline-flex; align-items:baseline; gap:5px; border:0; border-radius:999px; padding:4px 8px; font-size:.78rem; background:#edf2f6; color:var(--muted); }
+    .health-item { display:inline-flex; align-items:baseline; gap:5px; border:0; border-radius:999px; padding:4px 8px; font-size:.78rem; background:var(--pt-inset); color:var(--muted); }
     .health-item strong { display:inline; color:var(--ink); }
-    .run-overview { background:#eef5fb; border:1px solid #b6cbe0; border-radius:8px; padding:12px; margin-bottom:12px; }
-    .primary-metric { font-size:2rem; font-weight:700; color:#173f67; }
-    .sticky-stop { position:sticky; bottom:12px; width:100%; min-height:48px; background:#b42318; color:white; border:0; border-radius:7px; font-weight:700; z-index:4; }
+    .run-overview { background:var(--pt-accent-soft); border:1px solid var(--pt-border-hairline); border-radius:8px; padding:12px; margin-bottom:12px; }
+    .primary-metric { font-size:2rem; font-weight:700; color:var(--pt-action-primary-bg); }
+    .sticky-stop { position:sticky; bottom:12px; width:100%; min-height:48px; background:var(--pt-danger-bg); color:var(--pt-danger-ink); border:0; border-radius:7px; font-weight:700; z-index:4; }
     /* One stop control, not two. #stopBtn (EMERGENCY STOP) is the single owner and
        already routes through the confirmation modal; #stickyStop duplicated it 44px
        above with different wording for the identical action. */
     .sticky-stop:not([hidden]) { display:none; }
-    button, input, select { min-height:44px; } button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid #1d70b8; outline-offset:2px; }
-    .modal-backdrop { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.65); padding:20px; }
-    .modal { width:min(100%,440px); max-height:calc(100dvh - 40px); background:#fff; border-radius:10px; padding:24px; display:flex; flex-direction:column; overflow:hidden; }
+    button, input, select { min-height:44px; } button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid var(--pt-accent); outline-offset:2px; }
+    .modal-backdrop { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.65); padding:20px; }
+    .modal { width:min(100%,440px); max-height:calc(100dvh - 40px); background:var(--pt-surface); border-radius:10px; padding:24px; display:flex; flex-direction:column; overflow:hidden; }
     .modal-handle { display:none; }
     .modal-header { flex:0 0 auto; }
     .modal-header h2 { margin-top:0; }
@@ -221,14 +146,14 @@
     .review-details dt, .review-details dd { padding:9px 0; border-bottom:1px solid var(--line); }
     .review-details dt { color:var(--muted); font-size:.82rem; font-weight:600; }
     .review-details dd { margin:0; color:var(--ink); font-weight:600; overflow-wrap:anywhere; }
-    .modal-actions { flex:0 0 auto; display:flex; gap:10px; justify-content:flex-end; padding-top:16px; background:#fff; }
+    .modal-actions { flex:0 0 auto; display:flex; gap:10px; justify-content:flex-end; padding-top:16px; background:var(--pt-surface); }
     .modal-actions button { min-height:44px; padding:8px 18px; }
     .modal-actions button:disabled { cursor:wait; }
     /* --- Lux calibration wizard (7.1) --- */
     .cal-progress { display:flex; align-items:center; gap:6px; margin:2px 0 14px; }
     .cal-dot { flex:0 0 auto; width:30px; height:30px; min-height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.85rem; font-weight:700; background:var(--surface-soft); color:var(--muted); border:2px solid var(--line); }
     .cal-dot.active { border-color:var(--accent); color:var(--accent); }
-    .cal-dot.done { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .cal-dot.done { background:var(--pt-action-primary-bg); border-color:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); }
     .cal-bar { flex:1 1 auto; height:3px; background:var(--line); border-radius:2px; }
     .cal-bar.done { background:var(--accent); }
     .cal-step-panel h3 { margin:.2rem 0 .5rem; font-size:1.05rem; }
@@ -237,7 +162,7 @@
     .cal-lux { font-size:1.6rem; font-weight:700; color:var(--accent); text-align:center; margin:.6rem 0; }
     .cal-lux small { font-size:.85rem; color:var(--muted); font-weight:400; }
     .cal-status { text-align:center; font-size:.85rem; color:var(--muted); font-style:italic; min-height:1.2em; }
-    .cal-measure { width:100%; min-height:44px; margin-top:.5rem; background:var(--accent); color:#fff; border:0; border-radius:6px; font-weight:600; cursor:pointer; }
+    .cal-measure { width:100%; min-height:44px; margin-top:.5rem; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border:0; border-radius:6px; font-weight:600; cursor:pointer; }
     .cal-measure:disabled { background:var(--line); color:var(--muted); cursor:not-allowed; }
     .cal-summary { width:100%; border-collapse:collapse; margin:.4rem 0; }
     .cal-summary td { padding:6px 0; border-bottom:1px solid var(--line); font-size:.92rem; }
@@ -248,53 +173,32 @@
     .review-checklist { list-style:none; margin:0 0 12px; padding:10px 12px; background:var(--surface-soft); border:1px solid var(--line); border-radius:8px; display:grid; gap:6px; }
     .review-checklist li { display:flex; gap:8px; align-items:baseline; font-size:.88rem; color:var(--ink); }
     .review-checklist .ck { font-weight:700; }
-    .review-checklist li.ok .ck { color:#1e7e34; }
-    .review-checklist li.missing .ck { color:#b42318; }
+    .review-checklist li.ok .ck { color:var(--pt-ok-ink); }
+    .review-checklist li.missing .ck { color:var(--pt-err-ink); }
     .review-checklist .ck-detail { color:var(--muted); }
-    .danger { background:#b42318; color:#fff; border:0; }
-    .zoom-hint { font-size: 0.75rem; color: #999; font-style: italic; margin-top: 5px; text-align: right; }
+    .danger { background:var(--pt-danger-bg); color:var(--pt-danger-ink); border:0; }
+    .zoom-hint { font-size: 0.75rem; color: var(--pt-subtle); font-style: italic; margin-top: 5px; text-align: right; }
     .badge { display:inline-flex; align-items:center; min-height:28px; padding:4px 10px; border-radius:999px; font-size:.8rem; color:white; font-weight:700; }
-    .bg-not-ready { background:#b42318; }
-    .bg-idle { background:#5a6570; } .bg-preheat { background:#9a5700; } .bg-heat { background:#b42318; } .bg-cool { background:#155a9c; } .bg-stabil { background:#6f3b82; } .bg-done { background:#155a9c; } .bg-run { background:#287d3c; box-shadow:none; }
+    .bg-not-ready { background:var(--pt-danger-bg); }
+    .bg-idle { background:var(--pt-subtle); } .bg-preheat { background:var(--pt-warn-ink); } .bg-heat { background:var(--pt-danger-bg); } .bg-cool { background:var(--pt-accent); } .bg-stabil { background:var(--pt-ch-setpoint); } .bg-done { background:var(--pt-accent); } .bg-run { background:var(--pt-ok-ink); box-shadow:none; }
     
-    .state-indicator { display: flex; justify-content: space-between; margin-bottom: 10px; padding: 5px; background: #f8f9fa; border-radius: 6px; }
+    .state-indicator { display: flex; justify-content: space-between; margin-bottom: 10px; padding: 5px; background: var(--pt-inset); border-radius: 6px; }
     .state-dot { width: 12px; height: 12px; border-radius: 50%; margin: 0 2px; opacity: 0.3; }
     .state-active { opacity: 1; box-shadow: 0 0 5px currentColor; }
-    .state-dot.idle { background: #6c757d; }
-    .state-dot.preheat { background: #ff9800; }
-    .state-dot.heat { background: #f44336; }
-    .state-dot.cool { background: #2196f3; }
-    .state-dot.stabil { background: #9c27b0; }
-    .state-dot.done { background: #007bff; }
+    .state-dot.idle { background: var(--pt-subtle); }
+    .state-dot.preheat { background: var(--pt-ch-lux); }
+    .state-dot.heat { background: var(--pt-ch-safety); }
+    .state-dot.cool { background: var(--pt-accent); }
+    .state-dot.stabil { background: var(--pt-ch-setpoint); }
+    .state-dot.done { background: var(--pt-accent); }
 
     table.cycle-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    table.cycle-table th, table.cycle-table td { padding: 8px 5px; border-bottom: 1px solid #eee; text-align: center; }
-    table.cycle-table th { background: #f1f3f5; color: #555; }
-    table.cycle-table tfoot { font-weight: bold; background: #e9ecef; }
-    .err-val { font-size: 0.75rem; color: #999; } 
+    table.cycle-table th, table.cycle-table td { padding: 8px 5px; border-bottom: 1px solid var(--pt-border-hairline); text-align: center; }
+    table.cycle-table th { background: var(--pt-inset); color: var(--pt-subtle); }
+    table.cycle-table tfoot { font-weight: bold; background: var(--pt-inset); }
+    .err-val { font-size: 0.75rem; color: var(--pt-subtle); }
 
-    .instrument-header { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:16px; }
-    .header-grid { display:grid; grid-template-areas:"brand status utilities"; grid-template-columns:auto 1fr auto; align-items:center; gap:8px 20px; }
-    .header-brand { grid-area:brand; min-width:0; }
-    .header-brand .health-cluster { margin-top:6px; }
-    .instrument-title { display:flex; align-items:baseline; gap:10px; }
-    .instrument-title h1 { margin:0; font-size:1.35rem; letter-spacing:-.01em; }
-    .instrument-title span { color:var(--muted); font-size:.85rem; }
-    .instrument-status { grid-area:status; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 12px; color:var(--muted); font-size:.82rem; }
-    .header-brand > .health-cluster { display:none; }
-    .instrument-status .status-text { white-space:nowrap; }
-    .instrument-status .status-text:not(#connStatus) { opacity:.78; }
-    .utilities-overflow { display:block; position:relative; }
-    .instrument-utilities { display:none; }
-    .utilities-menu-btn { min-width:96px; }
-    .utilities-menu-btn { min-width:96px; min-height:44px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); color:#29465f; font-size:.82rem; font-weight:700; cursor:pointer; line-height:1; }
-    .utilities-menu-btn:hover { background:#e8eef3; border-color:#aeb8c2; }
-    .utilities-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:60; display:flex; flex-direction:column; gap:2px; min-width:190px; padding:6px; background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 28px rgba(23,33,43,.14); }
-    .utilities-menu a { display:flex; align-items:center; gap:6px; padding:9px 10px; border-radius:6px; color:#29465f; text-decoration:none; font-size:.85rem; font-weight:600; white-space:nowrap; }
-    .utilities-menu a:hover { background:var(--surface-soft); }
-    .archive-badge { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#173f67; color:#fff; font-size:.68rem; font-weight:700; }
-    .status-text { display:inline-flex; align-items:center; min-height:28px; font-weight:600; }
-    .monitoring-empty { min-height:0; display:grid; place-content:center; text-align:center; padding:24px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
+    .monitoring-empty { min-height:0; display:grid; place-content:center; text-align:center; padding:24px; border:1px dashed var(--pt-edge); border-radius:8px; background:var(--surface-soft); }
     /* Idle: the empty monitoring card must not claim the stage — it collapses to a
        compact status strip so the setup form owns the screen until a run exists. */
     .dashboard-grid[data-ui-state="IDLE"] .monitor-stage > section.card { flex:0 0 auto; }
@@ -317,15 +221,10 @@
     .irr-list li:nth-child(odd) { background:var(--surface-soft); }
     .irr-list .irr-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.84rem; font-weight:600; color:var(--ink); }
     .irr-list .irr-meta { font-size:.72rem; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .irr-list .irr-status { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; padding:1px 7px; border-radius:999px; background:#e9eef3; color:#43586c; }
-    .irr-list .irr-status[data-s="COMPLETED"] { background:#e3f4e7; color:#146c2e; }
-    .irr-list .irr-status[data-s="STOPPED"], .irr-list .irr-status[data-s="ABORTED"] { background:#fdeceb; color:#b42318; }
+    .irr-list .irr-status { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; padding:1px 7px; border-radius:999px; background:var(--pt-inset); color:var(--pt-ink-secondary); }
+    .irr-list .irr-status[data-s="COMPLETED"] { background:var(--pt-ok-bg); color:var(--pt-ok-ink); }
+    .irr-list .irr-status[data-s="STOPPED"], .irr-list .irr-status[data-s="ABORTED"] { background:var(--pt-err-bg); color:var(--pt-err-ink); }
     /* Dark ground: the light pill fills would glare, so restate every state. */
-    [data-theme="dark"] .irr-list .irr-status { background:#2b3b4a; color:#c2d0dd; }
-    [data-theme="dark"] .irr-list .irr-status[data-s="COMPLETED"], [data-theme="dark"] .irr-list .irr-status[data-s="DONE"] { background:#1e3b2b; color:#7ed69a; }
-    [data-theme="dark"] .irr-list .irr-status[data-s="STOPPED"], [data-theme="dark"] .irr-list .irr-status[data-s="ABORTED"] { background:#42211f; color:#f08d82; }
-    [data-theme="dark"] .irr-list li:nth-child(odd) { background:#232f3b; }
-    [data-theme="dark"] .irr-head a { color:#7fa8cf; }
     .irr-empty { font-size:.82rem; color:var(--muted); padding:6px 8px; }
     .dashboard-grid:not([data-ui-state="IDLE"]) .monitoring-empty { min-height:clamp(220px,42vh,420px); }
     #monitoringData:not([hidden]) { flex:1 1 auto; display:flex; flex-direction:column; }
@@ -359,7 +258,6 @@
     /* On desktop the disclosure button is hidden, so the section must never stay
        collapsed — otherwise Illumination and Safety are unreachable entirely. */
     .mobile-advanced-content { display:block; }
-    .mobile-advanced-content[hidden] { display:block !important; }
     .mobile-advanced-fieldset > legend { display:block; }
     .mobile-advanced-summary { color:var(--muted); font-size:.78rem; font-weight:500; }
     .system-log-toggle { width:100%; min-height:44px; border:0; background:transparent; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
@@ -368,7 +266,7 @@
     .system-log-card[data-collapsed="true"] .system-log-toggle::after { content:'+'; }
     .system-log-card[data-collapsed="true"] .system-log-content { display:none; }
     .system-log-content { height:96px !important; overflow-y:auto; overscroll-behavior:contain; }
-    .control-scroll-hint { display:inline-flex; align-items:center; min-height:26px; padding:3px 8px; border:1px solid #b6cbe0; border-radius:999px; background:#eef5fb; color:#315a7d; font-size:.72rem; font-weight:600; white-space:nowrap; }
+    .control-scroll-hint { display:inline-flex; align-items:center; min-height:26px; padding:3px 8px; border:1px solid var(--pt-border-hairline); border-radius:999px; background:var(--pt-accent-soft); color:var(--pt-ink-secondary); font-size:.72rem; font-weight:600; white-space:nowrap; }
     .setup-section { border:1px solid var(--line) !important; border-radius:8px !important; padding:12px !important; margin:0 0 10px !important; background:var(--surface) !important; }
     .setup-section > legend { padding:0 6px 0 0 !important; color:var(--navy) !important; font-size:.9rem; }
     .setup-section-advanced { background:var(--surface-soft) !important; }
@@ -376,25 +274,25 @@
     /* --- Custom themed dropdown (replaces native <select> look) --- */
     .csel { position:relative; width:100%; font:inherit; }
     .csel > select.visually-hidden { position:absolute !important; }
-    .csel-btn { width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:var(--surface,#fff); border:1px solid var(--line,#cfd6dd); border-radius:8px; color:var(--ink,#1c2b3a); font:inherit; font-weight:500; text-align:left; cursor:pointer; transition:border-color .15s,box-shadow .15s; }
-    .csel-btn:hover { border-color:#9fb0c0; }
-    .csel-btn:focus-visible, .csel[data-open="true"] .csel-btn { outline:none; border-color:var(--accent,#0b5fff); box-shadow:0 0 0 3px rgba(11,95,255,.18); }
+    .csel-btn { width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; background:var(--surface,var(--pt-surface)); border:1px solid var(--line,var(--pt-border-hairline)); border-radius:8px; color:var(--ink,var(--pt-ink)); font:inherit; font-weight:500; text-align:left; cursor:pointer; transition:border-color .15s,box-shadow .15s; }
+    .csel-btn:hover { border-color:var(--pt-edge); }
+    .csel-btn:focus-visible, .csel[data-open="true"] .csel-btn { outline:none; border-color:var(--accent,var(--pt-accent)); box-shadow:0 0 0 3px rgba(11,95,255,.18); }
     .csel-btn .csel-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .csel-btn .csel-caret { flex:0 0 auto; width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid var(--muted,#5b6b7a); transition:transform .18s ease; }
+    .csel-btn .csel-caret { flex:0 0 auto; width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid var(--muted,var(--pt-subtle)); transition:transform .18s ease; }
     .csel[data-open="true"] .csel-caret { transform:rotate(180deg); }
-    .csel-list { position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:40; margin:0; padding:6px; list-style:none; background:var(--surface,#fff); border:1px solid var(--line,#cfd6dd); border-radius:10px; box-shadow:0 12px 32px rgba(23,63,103,.18),0 2px 6px rgba(23,63,103,.08); max-height:260px; overflow-y:auto; opacity:0; transform:translateY(-6px) scale(.98); transform-origin:top; pointer-events:none; transition:opacity .16s ease,transform .16s ease; }
+    .csel-list { position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:40; margin:0; padding:6px; list-style:none; background:var(--surface,var(--pt-surface)); border:1px solid var(--line,var(--pt-border-hairline)); border-radius:10px; box-shadow:0 12px 32px rgba(23,63,103,.18),0 2px 6px rgba(23,63,103,.08); max-height:260px; overflow-y:auto; opacity:0; transform:translateY(-6px) scale(.98); transform-origin:top; pointer-events:none; transition:opacity .16s ease,transform .16s ease; }
     .csel[data-open="true"] .csel-list { opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
-    .csel-opt { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 12px; border-radius:7px; color:var(--ink,#1c2b3a); font-size:.92rem; cursor:pointer; transition:background .12s,color .12s; }
-    .csel-opt:hover, .csel-opt[data-active="true"] { background:var(--surface-soft,#eef2f6); }
-    .csel-opt[data-selected="true"] { background:rgba(11,95,255,.10); color:var(--accent,#0b5fff); font-weight:600; }
+    .csel-opt { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 12px; border-radius:7px; color:var(--ink,var(--pt-ink)); font-size:.92rem; cursor:pointer; transition:background .12s,color .12s; }
+    .csel-opt:hover, .csel-opt[data-active="true"] { background:var(--surface-soft,var(--pt-inset)); }
+    .csel-opt[data-selected="true"] { background:var(--pt-accent-soft); color:var(--accent,var(--pt-accent)); font-weight:600; }
     .csel-opt[data-selected="true"]::after { content:'✓'; font-weight:700; }
-    .csel-opt .csel-desc { display:block; font-size:.72rem; color:var(--muted,#5b6b7a); margin-top:2px; font-weight:400; }
+    .csel-opt .csel-desc { display:block; font-size:.72rem; color:var(--muted,var(--pt-subtle)); margin-top:2px; font-weight:400; }
     /* --- Mode tabs (replaces dropdown) --- */
     .mode-tabs { display:flex; gap:0; border:1px solid var(--line); border-radius:8px 8px 0 0; overflow:hidden; margin-bottom:0; }
     .mode-tab { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px 8px; background:var(--surface-soft); border:0; border-bottom:3px solid transparent; color:var(--muted); font-family:inherit; font-size:.82rem; font-weight:600; cursor:pointer; transition:background .15s,border-color .15s,color .15s; text-align:center; line-height:1.3; }
-    .mode-tab:hover { background:#e8eef3; color:var(--ink); }
+    .mode-tab:hover { background:var(--pt-inset); color:var(--ink); }
     .mode-tab.active { background:var(--surface); border-bottom-color:var(--accent); color:var(--navy); }
-    .mode-tab small { display:block; font-weight:400; font-size:.68rem; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+    .mode-tab small { display:block; font-weight:400; font-size:.68rem; opacity:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
     /* Icon + description spans: mobile cards show them; desktop row-tabs hide them */
     .mode-tab .mt-icon { display:none; }
     .mode-tab .mt-desc { display:none; }
@@ -428,7 +326,6 @@
       font-size:.76rem; color:var(--ink); display:flex; align-items:center; gap:6px; line-height:1.35; }
     .derived-summary .ds-icon { color:var(--accent); }
     .derived-summary strong { color:var(--navy); font-weight:700; }
-    [data-theme="dark"] .derived-summary { background:var(--surface-soft); }
     /* --- Mode micro-diagram (thermal profile schematic) --- */
     .mode-diagram { margin:0 0 12px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); }
     .mode-diagram svg { display:block; width:100%; height:auto; }
@@ -465,15 +362,15 @@
       .dashboard-grid { grid-template-columns:minmax(0,1fr) clamp(420px, min(28vw, 580px), 580px); height:calc(100dvh - 152px); min-height:0; grid-template-rows:minmax(0,1fr); }
       /* The monitor column owns its own scroll: a row taller than the shell must not
          push the document (measured 332px of page overflow before this rule). */
-      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
+      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--pt-edge) transparent; overscroll-behavior:contain; }
       .right-col { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; overflow:hidden; min-height:0; }
-      .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
+      .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--pt-edge) transparent; overscroll-behavior:contain; }
       .control-card > .card-title { position:sticky; top:0; z-index:5; margin-bottom:10px; padding:10px 0 10px 0; background:var(--surface); }
       #setupForm { display:grid; grid-template-columns:1fr; grid-template-areas:"primary" "secondary" "summary" "action"; row-gap:10px; align-items:start; min-height:0; overflow-y:auto; scrollbar-gutter:stable; overscroll-behavior:contain; }
       .setup-column { display:flex; flex-direction:column; gap:10px; min-width:0; }
       .setup-column-primary { grid-area:primary; }
       .setup-column-secondary { grid-area:secondary; }
-      #setupForm .setup-column > fieldset { min-width:0; border:1px solid var(--line); border-radius:8px; padding:12px; background:#fbfcfd; }
+      #setupForm .setup-column > fieldset { min-width:0; border:1px solid var(--line); border-radius:8px; padding:12px; background:var(--pt-inset); }
       #setupForm .setup-column-primary > fieldset:first-child { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; align-items:start; }
       #setupForm .setup-column-primary > fieldset:first-child > legend, #setupForm .setup-column-primary > fieldset:first-child .form-group:last-child { grid-column:1 / -1; }
       #modeSummary { grid-area:summary; margin:0; }
@@ -487,9 +384,9 @@
     /* --- TIER 2: Tall narrow — viewport-contained with tighter right panel --- */
     @media (min-width: 901px) and (max-width: 1359px) and (min-height: 800px) {
       .dashboard-grid { height:calc(100dvh - 152px); min-height:0; grid-template-rows:minmax(0,1fr); }
-      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
+      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--pt-edge) transparent; overscroll-behavior:contain; }
       .right-col { position:sticky; top:0; display:flex; flex-direction:column; gap:12px; overflow:hidden; min-height:0; }
-      .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
+      .control-card { flex:0 1 auto; min-height:0; max-height:calc(100% - 70px); margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--pt-edge) transparent; overscroll-behavior:contain; }
       .control-card > .card-title { position:sticky; top:0; z-index:5; margin-bottom:10px; padding:10px 0 10px 0; background:var(--surface); }
       .control-timing { margin-top:8px !important; display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:10px; text-align:left !important; }
       .control-timing #modeProgress { margin:0; }
@@ -542,13 +439,12 @@
     @media (min-width: 901px) and (max-height: 799px) {
       body { padding:8px; font-size:14px; overflow:hidden; }
       .page-shell { height:calc(100dvh - 16px); min-height:0; display:flex; flex-direction:column; }
-      .instrument-header { padding:8px 12px; margin-bottom:8px; }
       .dashboard-grid { flex:1 1 auto; grid-template-rows:minmax(0,1fr); height:auto; min-height:0; gap:10px; }
-      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; }
+      .left-col { min-height:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--pt-edge) transparent; overscroll-behavior:contain; }
       .card { padding:10px; margin-bottom:10px; }
       .card-title { font-size:clamp(0.85rem, 1.2vw, 1rem); margin-bottom:8px; }
       .right-col { position:relative; top:0; display:flex; flex-direction:column; gap:8px; overflow:hidden; min-height:0; }
-      .control-card { flex:1 1 auto; min-height:0; height:auto; margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#aeb8c2 transparent; overscroll-behavior:contain; font-size:0.82rem; }
+      .control-card { flex:1 1 auto; min-height:0; height:auto; margin-bottom:0; overflow-y:auto; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:var(--pt-edge) transparent; overscroll-behavior:contain; font-size:0.82rem; }
       .control-card input, .control-card select, .control-card .csel-btn { min-height:34px; padding:5px 8px; font-size:0.82rem; }
       .control-card label { font-size:0.78rem; margin-bottom:2px; }
       .control-card .form-group { margin-bottom:5px; }
@@ -577,11 +473,6 @@
     }
     @media (max-width:900px) {
       body { padding:12px; }
-      .header-grid { grid-template-areas:"brand overflow" "status status"; grid-template-columns:1fr auto; }
-      .header-utilities { grid-area:overflow; justify-self:end; }
-      .instrument-utilities { display:none; }
-      .utilities-overflow { display:block; }
-      .instrument-status { justify-content:flex-start; }
       .dashboard-grid { grid-template-columns:minmax(0, 1fr); grid-template-areas:"monitor" "control"; align-items:start; }
       .dashboard-grid[data-ui-state="IDLE"] { grid-template-areas:"control" "monitor"; }
       .right-col { position:static; max-height:none; overflow:visible; }
@@ -592,9 +483,7 @@
     }
     @media (max-width:600px) {
       body { padding:8px; }
-      .card, .instrument-header { padding:12px; }
-      .instrument-title span { display:none; }
-      .instrument-status { gap:6px 10px; }
+      .card { padding:12px; }
       .health-cluster { margin-top:8px; gap:6px 8px; }
       .form-pair { grid-template-columns:1fr; gap:0; }
       .chart-container { height:280px; }
@@ -608,7 +497,6 @@
       .monitoring-empty { min-height:150px; padding:20px 16px; }
       .monitoring-empty-icon { font-size:1.5rem; }
       .monitoring-empty h2 { margin:8px 0 4px; font-size:1.05rem; }
-      .instrument-utility-link { min-height:44px; }
       .segmented-control input[type="radio"] { width:1px; height:1px; min-height:0; margin:-1px; }
       .mobile-advanced-fieldset { padding:0 !important; border-top:1px solid var(--line) !important; }
       .mobile-advanced-fieldset > legend { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
@@ -632,7 +520,7 @@
       #systemLogToggle { min-height:48px; }
       #reviewModal { align-items:flex-end; padding:0; }
       #reviewModal .modal { width:100%; max-width:none; max-height:min(86dvh,720px); border-radius:16px 16px 0 0; padding:0; padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -10px 32px rgba(0,0,0,.24); }
-      #reviewModal .modal-handle { display:block; width:42px; height:5px; margin:9px auto 5px; border-radius:999px; background:#aeb8c2; }
+      #reviewModal .modal-handle { display:block; width:42px; height:5px; margin:9px auto 5px; border-radius:999px; background:var(--pt-edge); }
       #reviewModal .modal-header { padding:6px 20px 10px; border-bottom:1px solid var(--line); }
       #reviewModal .modal-header h2 { margin:0; font-size:1.15rem; }
       #reviewModal .modal-header p { margin:4px 0 0; color:var(--muted); font-size:.82rem; }
@@ -646,28 +534,22 @@
       table.cycle-table thead { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
       table.cycle-table tr { display:block; margin-bottom:10px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
       table.cycle-table tbody tr:nth-child(odd) { background:var(--surface); }
-      table.cycle-table tfoot tr { background:#e9ecef; }
+      table.cycle-table tfoot tr { background:var(--pt-inset); }
       table.cycle-table tfoot tr { display:block; margin-bottom:10px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-      table.cycle-table tfoot td { display:flex; justify-content:space-between; align-items:baseline; gap:12px; text-align:right; padding:8px 12px; border-bottom:1px solid #eef1f4; }
+      table.cycle-table tfoot td { display:flex; justify-content:space-between; align-items:baseline; gap:12px; text-align:right; padding:8px 12px; border-bottom:1px solid var(--pt-inset); }
       table.cycle-table tfoot tr td:last-child { border-bottom:0; }
-      table.cycle-table td { display:flex; justify-content:space-between; align-items:baseline; gap:12px; text-align:right; padding:8px 12px; border-bottom:1px solid #eef1f4; }
+      table.cycle-table td { display:flex; justify-content:space-between; align-items:baseline; gap:12px; text-align:right; padding:8px 12px; border-bottom:1px solid var(--pt-inset); }
       table.cycle-table tr td:last-child { border-bottom:0; }
       table.cycle-table td::before { content:attr(data-label); font-weight:700; color:var(--muted); text-align:left; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em; flex:0 0 auto; }
       /* placeholder / colspan rows: no label, centered */
       table.cycle-table td[colspan]::before { content:none; }
       table.cycle-table td[colspan] { justify-content:center; text-align:center; }
-      /* Sticky, condensed top chrome: keep run state + ESP32 link visible while scrolling */
-      .instrument-header { position:sticky; top:0; z-index:40; margin-bottom:10px; padding:8px 12px; box-shadow:0 2px 10px rgba(23,63,103,.12); }
-      .instrument-title h1 { font-size:1.1rem; }
       .health-cluster { margin-top:6px; }
-      .instrument-status { gap:4px 10px; font-size:.8rem; }
-      .instrument-status .status-text { min-height:24px; }
       /* Readability floor: no body-adjacent text below 12px on phones */
       .stat-meta { font-size:.78rem; }
       .csel-opt .csel-desc { font-size:.78rem; }
       .mode-tab small { font-size:.75rem; }
       .control-scroll-hint { font-size:.75rem; }
-      .archive-badge { font-size:.75rem; min-width:20px; height:20px; }
 
       /* ===== Setup redesign (mobile): mode cards + sticky action + readiness ===== */
       /* Mode selector becomes stacked full-width cards with descriptions */
@@ -675,8 +557,7 @@
       .control-card .mode-tab { flex-direction:row; align-items:flex-start; gap:10px; text-align:left; padding:12px; min-height:auto;
         border:1.5px solid var(--line); border-radius:12px; background:var(--surface); }
       .control-card .mode-tab { transition:background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease; }
-      .control-card .mode-tab.active { border-color:var(--accent); background:#f3f8ff; border-bottom-color:var(--accent); box-shadow:0 0 0 3px rgba(11,95,255,.12); }
-      [data-theme="dark"] .control-card .mode-tab.active { background:#12233b; }
+      .control-card .mode-tab.active { border-color:var(--accent); background:var(--pt-accent-soft); border-bottom-color:var(--accent); box-shadow:0 0 0 3px rgba(11,95,255,.12); }
       @media (prefers-reduced-motion: no-preference) {
         /* Selected card gives a quick settle; icon fill eases in. */
         .control-card .mode-tab.active { animation: card-settle .22s cubic-bezier(.34,1.4,.64,1); }
@@ -686,9 +567,9 @@
       }
       .control-card .mode-tab .mt-icon { display:grid; flex:0 0 auto; width:34px; height:34px; border-radius:9px; place-content:center; font-size:1.05rem;
         background:var(--surface-soft); border:1px solid var(--line); }
-      .control-card .mode-tab.active .mt-icon { background:var(--accent); border-color:var(--accent); }
+      .control-card .mode-tab.active .mt-icon { background:var(--pt-action-primary-bg); border-color:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); }
       .control-card .mode-tab .mt-label { font-weight:700; font-size:.92rem; color:var(--navy); display:flex; flex-direction:column; }
-      .control-card .mode-tab .mt-label small { font-weight:400; font-size:.72rem; opacity:.8; }
+      .control-card .mode-tab .mt-label small { font-weight:400; font-size:.72rem; opacity:1; }
       .control-card .mode-tab .mt-desc { display:block; flex:1 1 100%; width:100%; margin-top:4px; font-size:.76rem; font-weight:400; color:var(--muted); line-height:1.35; white-space:normal; }
 
       /* Grouped fieldsets look like cards (identity + mode + advanced share the styling) */
@@ -703,9 +584,9 @@
         padding:10px 12px calc(10px + env(safe-area-inset-bottom));
         box-shadow:0 -6px 20px rgba(23,63,103,.16); }
       .mobile-review-ready { display:block; font-size:.82rem; font-weight:700; margin-bottom:2px; color:var(--muted); }
-      .mobile-review-ready.ready-ok { color:var(--ok,#137333); }
-      .mobile-review-ready.ready-warn { color:var(--warn,#9a6700); }
-      .mobile-review-ready.ready-blocked { color:var(--danger,#b42318); }
+      .mobile-review-ready.ready-ok { color:var(--ok,var(--pt-ok-ink)); }
+      .mobile-review-ready.ready-warn { color:var(--warn,var(--pt-warn-ink)); }
+      .mobile-review-ready.ready-blocked { color:var(--danger,var(--pt-err-ink)); }
       .mobile-review-bar .btn-start { min-height:48px; }
 
       /* ===== Chart controls de-clutter (mobile) ===== */
@@ -715,7 +596,7 @@
       .monitoring-view-group legend { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); border:0; }
       .monitoring-view-group button { min-height:42px; border:0; border-right:1px solid var(--line); border-radius:0; background:var(--surface); font-weight:600; }
       .monitoring-view-group button:last-child { border-right:0; }
-      .monitoring-view-group button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+      .monitoring-view-group button[aria-pressed="true"] { background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); }
 
       /* Options disclosure: Range + Series collapse behind a toggle */
       .chart-options-toggle { display:inline-flex; align-items:center; gap:6px; align-self:flex-start;
@@ -738,11 +619,11 @@
         border-radius:999px; padding:6px 12px 6px 10px; font-size:.82rem; }
       .chart-series-group button::before { content:''; width:10px; height:10px; border-radius:50%;
         background:currentColor; flex:0 0 auto; opacity:.9; }
-      .chart-series-group button[aria-pressed="false"] { opacity:.5; }
-      #toggleIR::before { color:#007bff; } #toggleTC::before { color:#dc3545; }
-      #toggleLux::before { color:#765a00; } #toggleSetpoint::before { color:#6542a6; }
+      .chart-series-group button[aria-pressed="false"] { opacity:1; text-decoration:line-through; }
+      #toggleIR::before { color:var(--pt-ch-ir); } #toggleTC::before { color:var(--pt-ch-tc); }
+      #toggleLux::before { color:var(--pt-ch-lux); } #toggleSetpoint::before { color:var(--pt-ch-setpoint); }
       .chart-series-group { display:flex; flex-wrap:wrap; gap:6px; }
-      .chart-series-group button[aria-pressed="true"] { background:var(--surface); color:var(--ink); border-color:#8090a0; }
+      .chart-series-group button[aria-pressed="true"] { background:var(--surface); color:var(--ink); border-color:var(--pt-edge); }
     }
     @media (min-width:360px) and (max-width:600px) {
       #normalFields .form-pair, #illuminationAdvanced .form-pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
@@ -815,7 +696,6 @@
         & .stat-box:has(#rateIR, #rateTC) { grid-column:span 3; }
         & .stat-box:last-child { grid-area:1 / 5 / 2 / 7; }
       }
-      #stopModal { z-index:65; }
       #stopModal .modal { overflow-y:auto; }
     }
     @media (max-width:600px) {
@@ -826,9 +706,6 @@
     }
     @media (min-width:601px) and (max-width:900px) and (max-height:500px) {
       .page-shell:has(> .dashboard-grid:is([data-ui-state="RUNNING"],[data-ui-state="STOPPING"])) {
-        & .instrument-header { padding:4px 8px; margin-bottom:6px; }
-        & .header-grid { grid-template-areas:"brand status overflow"; grid-template-columns:auto 1fr auto; gap:8px; }
-        & .instrument-title span { display:none; }
         & .monitor-stage > section.card { padding-block:6px; }
         & .telemetry-notice { padding:4px 8px; margin-bottom:4px; }
         & #monitoringData .chart-container { height:160px; min-height:160px; }
@@ -845,35 +722,41 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/static/pt-shell.css">
 </head>
-<body>
+<body class="pt-monitor">
 
 <div class="page-shell">
-<header class="instrument-header" aria-label="PT-Kit instrument status">
+<header class="instrument-header" aria-label="PT-Kit instrument">
     <div class="header-grid">
         <div class="header-brand">
-            <div class="instrument-title"><h1>PT-Kit</h1><span>Thermal photostability instrument</span></div>
-            <div id="healthCluster" class="health-cluster" aria-label="Detailed system health diagnostics"></div>
+            <h1 class="instrument-title"><svg class="pt-icon pt-mark" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg>PT-Kit</h1>
+            <div id="healthCluster" class="health-cluster" aria-label="Detailed system health diagnostics" hidden></div>
         </div>
+        <nav class="instrument-utilities" aria-label="Instrument utilities">
+            <a href="/" aria-current="page"><span><span class="pt-long">Live </span>Monitor</span></a>
+            <a href="/history"><span><span class="pt-long">Data </span>Archive</span><span id="archiveCount" class="pt-count" hidden></span></a>
+            <a href="/static/calibration.html"><span><span class="pt-long">Lux </span>Calibration</span></a>
+        </nav>
         <div class="instrument-status">
-            <span id="stateBadge" class="badge bg-idle" aria-live="polite">IDLE</span>
-            <span id="backendStatus" class="status-text" aria-live="polite">Backend online</span>
-            <span id="connStatus" class="status-text" aria-live="polite">🔴 ESP32 disconnected</span>
-            <span id="sampleFreshness" class="status-text" aria-live="polite">Sample: waiting</span>
+            <span id="connStatus" class="pt-pill" aria-live="polite">ESP32 unknown</span>
+            <div class="pt-details">
+                <span id="stateBadge" class="badge bg-idle" aria-live="polite">IDLE</span>
+                <span id="backendStatus" class="pt-pill" aria-live="polite">Backend unknown</span>
+                <span id="sampleFreshness" class="pt-pill" aria-live="polite">Sample: waiting</span>
+            </div>
         </div>
         <div class="header-utilities">
-            <button id="themeToggle" class="theme-toggle-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Switch to dark theme" onclick="toggleTheme()">🌙</button>
-            <nav class="instrument-utilities" aria-label="Instrument utilities">
-                <a class="instrument-utility-link" href="/history">📁 Data archive <span id="archiveCount" class="archive-badge" hidden></span></a>
-                <a id="calUtilityLink" class="instrument-utility-link" href="/static/calibration.html" onclick="openCalWizard();return false;">🔧 Lux calibration</a>
-            </nav>
+            <button type="button" id="calUtilityLink" aria-disabled="true" aria-haspopup="dialog" onclick="openCalWizard()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#guide"></use></svg>Guided calibration</button>
             <div class="utilities-overflow">
-                <button id="utilitiesMenuBtn" class="utilities-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="utilitiesMenu" aria-label="Instrument utilities" onclick="toggleUtilitiesMenu()">Utilities ▾</button>
-                <div id="utilitiesMenu" class="utilities-menu" role="menu" hidden>
-                    <a role="menuitem" href="/history">📁 Data archive <span id="archiveCountMenu" class="archive-badge" hidden></span></a>
-                    <a id="calUtilityMenuLink" role="menuitem" href="/static/calibration.html" onclick="openCalWizard();return false;">🔧 Lux calibration</a>
+                <button id="utilitiesMenuBtn" type="button" aria-expanded="false" aria-controls="utilitiesMenu" aria-label="Instrument utilities and guided calibration" title="Instrument utilities and guided calibration" onclick="toggleUtilitiesMenu()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#guide"></use></svg></button>
+                <div id="utilitiesMenu" class="utilities-menu" hidden>
+                    <button id="calUtilityMenuLink" type="button" aria-disabled="true" aria-haspopup="dialog" onclick="openCalWizard()">Guided calibration</button>
+                    <a href="/static/calibration.html">Advanced calibration</a>
+                    <a href="/history">Data archive <span id="archiveCountMenu" class="pt-count" hidden></span></a>
                 </div>
             </div>
+            <button id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><svg class="pt-icon pt-moon" aria-hidden="true"><use href="/static/pt-icons.svg#moon"></use></svg><svg class="pt-icon pt-sun" aria-hidden="true"><use href="/static/pt-icons.svg#sun"></use></svg></button>
         </div>
     </div>
 </header>
@@ -907,13 +790,13 @@
         <section class="card" aria-labelledby="monitoringTitle">
             <div class="card-title">
                 <span id="monitoringTitle">Live monitoring</span>
-                <span id="cycleInfo" style="font-weight:normal; color:#52606d;">Cycle: - | Phase: -</span>
+                <span id="cycleInfo" style="font-weight:normal; color:var(--muted);">Cycle: - | Phase: -</span>
             </div>
             
             <div id="phaseReady" class="phase-ready" role="status" aria-live="assertive">NOT READY — ESP32 disconnected. Reconnect device to enable experiment controls.</div>
             <ol id="phaseStepper" class="phase-stepper" aria-label="Experiment phases" hidden></ol>
             <div id="monitoringEmpty" class="monitoring-empty" role="status" aria-live="polite">
-                <div class="monitoring-empty-icon" aria-hidden="true">⌁</div>
+                <div class="monitoring-empty-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg></div>
                 <div class="me-copy">
                     <h2 id="monitoringEmptyTitle">Waiting for telemetry</h2>
                     <p id="monitoringEmptyContext">Connect ESP32 to begin monitoring.</p>
@@ -935,7 +818,7 @@
                 <div id="telemetryNotice" class="telemetry-notice" role="status" aria-live="assertive" hidden></div>
                 <div id="chartToolbar" class="chart-controls" aria-label="Scientific chart controls">
                     <fieldset class="chart-control-group monitoring-view-group"><legend>View</legend><button type="button" data-view="temperature" aria-pressed="true">Temperature</button><button type="button" data-view="illuminance" aria-pressed="false">Illuminance</button><button type="button" data-view="both" aria-pressed="false">Both</button></fieldset>
-                    <button type="button" id="chartOptionsToggle" class="chart-options-toggle" aria-expanded="false" aria-controls="chartOptionsBody" onclick="toggleChartOptions()">⚙ Options</button>
+                    <button type="button" id="chartOptionsToggle" class="chart-options-toggle" aria-expanded="false" aria-controls="chartOptionsBody" onclick="toggleChartOptions()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#guide"></use></svg> Options</button>
                     <div id="chartOptionsBody" class="chart-options-body">
                     <fieldset class="chart-control-group"><legend>Range</legend><button type="button" data-window="live" aria-pressed="true">Live (latest 60s)</button><button type="button" data-window="1m" aria-pressed="false">1 min</button><button type="button" data-window="5m" aria-pressed="false">5 min</button><button type="button" data-window="all" aria-pressed="false">All</button><button id="resetZoomButton" type="button" onclick="resetZoom()" hidden disabled>Reset zoom</button></fieldset>
                     <fieldset class="chart-control-group chart-series-group"><legend>Series</legend><button id="toggleIR" type="button" aria-pressed="true" data-channel="ir">IR temperature</button><button id="toggleTC" type="button" aria-pressed="true" data-channel="tc">TC temperature</button><button id="toggleLux" type="button" aria-pressed="true" data-channel="lux">Illuminance</button><button id="toggleSetpoint" type="button" aria-pressed="true" data-channel="setpoint">Setpoint &amp; limits</button></fieldset>
@@ -950,7 +833,7 @@
       </div>
 
         <div id="cycleHistoryCard" class="card" hidden>
-            <div class="card-title">📊 Cycle Performance History (Heating Phase)</div>
+            <div class="card-title"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#chart"></use></svg> Cycle Performance History (Heating Phase)</div>
             <div class="cycle-table-wrap"><table class="cycle-table">
                 <thead>
                     <tr>
@@ -962,7 +845,7 @@
                     </tr>
                 </thead>
                 <tbody id="cycleTableBody">
-                    <tr><td colspan="5" style="color:#999; font-style:italic;">Waiting for the first cycle to finish...</td></tr>
+                    <tr><td colspan="5" style="color:var(--muted); font-style:italic;">Waiting for the first cycle to finish...</td></tr>
                 </tbody>
                 <tfoot id="cycleTableFoot" style="display:none;">
                     <tr>
@@ -988,9 +871,9 @@
                 <div class="form-group"><label for="sampleName">Sample Name</label><input type="text" id="sampleName" placeholder="e.g. MOF-Batch-1" title="Shortcut: Ctrl+S focuses this field"></div></div></fieldset>
                 <fieldset class="setup-section"><legend>Experiment mode</legend>
                 <div class="mode-tabs" role="tablist" aria-label="Experiment mode">
-                  <button id="tabNormal" class="mode-tab active" type="button" role="tab" aria-selected="true" aria-controls="panelNormal" onclick="switchModeTab('NORMAL_CYCLIC')"><span class="mt-icon" aria-hidden="true">🔁</span><span class="mt-label">Normal<small>Cyclic</small></span><span class="mt-desc">Repeat heat/cool cycles for a fixed count.</span></button>
-                  <button id="tabFixed" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panelFixed" onclick="switchModeTab('FIXED_TEMPERATURE')"><span class="mt-icon" aria-hidden="true">🌡️</span><span class="mt-label">Fixed<small>Temperature</small></span><span class="mt-desc">Hold a set temperature within tolerance.</span></button>
-                  <button id="tabPlateau" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panelPlateau" onclick="switchModeTab('NATURAL_PLATEAU')"><span class="mt-icon" aria-hidden="true">📈</span><span class="mt-label">Plateau<small>Auto-detect</small></span><span class="mt-desc">Ramp until a natural thermal plateau is found.</span></button>
+                  <button id="tabNormal" class="mode-tab active" type="button" role="tab" aria-selected="true" aria-controls="panelNormal" onclick="switchModeTab('NORMAL_CYCLIC')"><span class="mt-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg></span><span class="mt-label">Normal<small>Cyclic</small></span><span class="mt-desc">Repeat heat/cool cycles for a fixed count.</span></button>
+                  <button id="tabFixed" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panelFixed" onclick="switchModeTab('FIXED_TEMPERATURE')"><span class="mt-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#temperature"></use></svg></span><span class="mt-label">Fixed<small>Temperature</small></span><span class="mt-desc">Hold a set temperature within tolerance.</span></button>
+                  <button id="tabPlateau" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panelPlateau" onclick="switchModeTab('NATURAL_PLATEAU')"><span class="mt-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#plateau"></use></svg></span><span class="mt-label">Plateau<small>Auto-detect</small></span><span class="mt-desc">Ramp until a natural thermal plateau is found.</span></button>
                 </div>
                 <div id="panelNormal" class="mode-tab-panel active" role="tabpanel" aria-labelledby="tabNormal">
                   <p class="mode-desc">Run the existing heat/cool cycles.</p>
@@ -1077,25 +960,25 @@
             </div>
 
             <div id="runOverview" class="run-overview" hidden><strong id="runOverviewTitle">Run overview — configuration locked</strong><div id="controlMetric" class="primary-metric">Control temperature: -- °C</div><div id="runSummary">Waiting for run details…</div></div>
-            <button id="stopBtn" class="btn-stop" onclick="openStopModal()">⛔ EMERGENCY STOP</button>
+            <button id="stopBtn" class="btn-stop" onclick="openStopModal()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#stop"></use></svg> EMERGENCY STOP</button>
             <button id="stickyStop" class="sticky-stop" type="button" hidden onclick="openStopModal()" aria-label="Stop experiment safely">Stop experiment safely</button>
 
             <div id="finishedPanel" style="display:none;">
-                <div style="text-align:center; margin-bottom:15px; color:#28a745; font-weight:bold;">✅ Experiment Complete!</div>
-                <a id="downloadLink" href="#" target="_blank" class="btn-download">📥 DOWNLOAD CSV DATA</a>
-                <button class="btn-reset" onclick="resetUI()">🔄 NEW EXPERIMENT</button>
+                <div style="text-align:center; margin-bottom:15px; color:var(--pt-ok-ink); font-weight:bold;">Experiment Complete!</div>
+                <a id="downloadLink" href="#" target="_blank" class="btn-download"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> DOWNLOAD CSV DATA</a>
+                <button class="btn-reset" onclick="resetUI()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> NEW EXPERIMENT</button>
             </div>
 
             <div class="control-timing control-timing-footer" style="margin-top:20px; text-align:center;">
                 <div id="modeProgress" aria-live="polite">Mode: Normal cyclic</div>
                 <div class="stat-label" id="timeLabel">Planned total</div>
-                <div class="stat-val" style="font-size:1.2rem; color:#666;" id="valTime">00:00</div>
+                <div class="stat-val" style="font-size:1.2rem; color:var(--ink);" id="valTime">00:00</div>
             </div>
         </div>
         <div id="mobileReviewBar" class="mobile-review-bar" aria-label="Experiment review action"><div class="mobile-review-summary"><strong id="mobileReviewReady" class="mobile-review-ready" aria-live="polite">Checking…</strong><strong id="mobileReviewTitle">Normal cyclic · 5 cycles</strong><span id="mobileReviewDetail">Target lux · 38,000 lx</span></div><button id="mobileReviewBtn" class="btn-start" type="button" onclick="openReviewModal()">Review experiment</button></div>
         <div id="systemLogCard" class="card system-log-card" data-collapsed="true">
-            <button id="systemLogToggle" class="system-log-toggle" type="button" aria-expanded="false" aria-controls="sysLog" onclick="toggleSystemLog()"><span>ℹ️ System Log</span><span id="systemLogStatus" class="mobile-advanced-summary">System ready</span></button>
-            <div id="sysLog" class="system-log-content" style="height:150px; overflow-y:auto; font-size:0.8rem; color:#555; font-family:monospace;"><div class="log-seed">System ready.</div></div>
+            <button id="systemLogToggle" class="system-log-toggle" type="button" aria-expanded="false" aria-controls="sysLog" onclick="toggleSystemLog()"><span>System Log</span><span id="systemLogStatus" class="mobile-advanced-summary">System ready</span></button>
+            <div id="sysLog" class="system-log-content" style="height:150px; overflow-y:auto; font-size:0.8rem; color:var(--muted); font-family:var(--pt-font-mono);"><div class="log-seed">System ready.</div></div>
         </div>
     </div>
 </div>
@@ -1172,7 +1055,7 @@ function valueOf(id) { return document.getElementById(id).value; }
 function numberOf(id) { return parseFloat(valueOf(id)); }
 function selectedIlluminationMode() { var radio=document.querySelector('input[name="illuminationMode"]:checked');return radio?radio.value:'TARGET_LUX'; }
 function isMobileSetup() { return window.matchMedia && window.matchMedia('(max-width:600px)').matches; }
-function setMobileAdvancedExpanded(fieldset,expanded,focusTarget) { if(!fieldset)return;var button=fieldset.querySelector('.mobile-advanced-toggle'),content=fieldset.querySelector('.mobile-advanced-content');if(!button||!content)return;fieldset.dataset=fieldset.dataset||{};fieldset.dataset.expanded=expanded?'true':'false';button.setAttribute('aria-expanded',String(expanded));content.hidden=!expanded;if(expanded&&focusTarget)setTimeout(function(){focusTarget.focus();},0); }
+function setMobileAdvancedExpanded(fieldset,expanded,focusTarget) { if(!fieldset)return;var button=fieldset.querySelector('.mobile-advanced-toggle'),content=fieldset.querySelector('.mobile-advanced-content');if(!button||!content)return;fieldset.dataset=fieldset.dataset||{};fieldset.dataset.expanded=expanded?'true':'false';button.setAttribute('aria-expanded',String(expanded));content.hidden=!!isMobileSetup()&&!expanded;if(expanded&&focusTarget)setTimeout(function(){focusTarget.focus();},0); }
 function toggleMobileAdvanced(id) { var fieldset=document.getElementById(id);if(!fieldset)return;var ds=fieldset.dataset||{};setMobileAdvancedExpanded(fieldset,ds.expanded!=='true'); }
 function syncMobileAdvancedVisibility() { ['illuminationFieldset','safetyFieldset'].forEach(function(id){var fieldset=document.getElementById(id);if(fieldset){var expanded=fieldset.dataset&&fieldset.dataset.expanded==='true';setMobileAdvancedExpanded(fieldset,expanded);}}); }
 function updateMobileSetupSummary() { var mode=valueOf('experimentMode'),illum=mode==='FIXED_TEMPERATURE'?'TEMPERATURE_CONTROLLED':selectedIlluminationMode(),lux=numberOf('targetLux'),interval=valueOf('interval'),max=valueOf('maxTemp'),modeLabel=mode==='NORMAL_CYCLIC'?'Normal cyclic · '+valueOf('cycles')+' cycles':mode==='FIXED_TEMPERATURE'?'Fixed temperature · '+valueOf('targetTemperature')+' °C':'Natural plateau · '+valueOf('plateauHoldMinutes')+' min hold',illumLabel=illum==='MAX_OUTPUT'?'Maximum output':illum==='TEMPERATURE_CONTROLLED'?'Temperature controlled':'Target lux · '+(Number.isFinite(lux)?lux.toLocaleString():'—')+'\u00A0lx';document.getElementById('illuminationMobileSummary').textContent=illumLabel+' · log '+interval+' s';document.getElementById('safetyMobileSummary').textContent='Maximum · '+max+' °C';document.getElementById('mobileReviewTitle').textContent=modeLabel;var luxVal=(Number.isFinite(lux)?lux.toLocaleString():'—')+'\u00A0lx',safetyVal='safety\u00A0'+max+'\u00A0°C';document.getElementById('mobileReviewDetail').innerHTML='<span style="white-space:nowrap">'+illumLabel+'</span><span style="white-space:nowrap">\u00A0·\u00A0'+safetyVal+'</span>';if(typeof renderReadyChip==='function'&&typeof getReadinessModel==='function'){renderReadyChip(getReadinessModel(lastEsp32State));} }
@@ -1223,10 +1106,7 @@ function toggleUtilitiesMenu(forceOpen) {
     var open=forceOpen===true||(forceOpen!==false&&menu.hidden);
     menu.hidden=!open;
     btn.setAttribute('aria-expanded',String(open));
-}
-function getArchiveBadgeModel(count) {
-    var n=Number(count);
-    return Number.isFinite(n)&&n>0?{visible:true,text:String(n)}:{visible:false,text:''};
+    if(!open && menu.contains && menu.contains(document.activeElement))btn.focus();
 }
 var MODE_HELP = {
     NORMAL_CYCLIC: 'Runs repeated heating/cooling cycles, each lasting the configured target duration. Best for photostability protocols that specify cyclic thermal stress.',
@@ -1235,44 +1115,6 @@ var MODE_HELP = {
 };
 function getModeHelpText(mode) {
     return MODE_HELP[mode] || MODE_HELP.NORMAL_CYCLIC;
-}
-var currentTheme=(typeof document!=='undefined'&&document.documentElement&&document.documentElement.getAttribute)?(document.documentElement.getAttribute('data-theme')||'light'):'light';
-function getStoredTheme() {
-    try{return localStorage.getItem('ptkit-theme');}catch(e){return null;}
-}
-function resolveInitialTheme() {
-    var t=getStoredTheme();
-    if(t==='dark'||t==='light')return t;
-    return (typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
-}
-function getChartThemeColors(theme) {
-    return theme==='dark'
-        ? {text:'#b8c6d4', grid:'rgba(255,255,255,.14)', lux:'#e0a63c', luxTarget:'#c9a227'}
-        : {text:'#52606d', grid:'rgba(0,0,0,.08)', lux:'#b77900', luxTarget:'#745b00'};
-}
-function applyChartTheme(theme) {
-    if(typeof Chart==='undefined'||!Chart.defaults)return;
-    var c=getChartThemeColors(theme);
-    Chart.defaults.color=c.text;
-    Chart.defaults.borderColor=c.grid;
-    if(typeof luxChart!=='undefined'&&luxChart&&luxChart.data){
-        luxChart.data.datasets[0].borderColor=c.lux;
-        luxChart.data.datasets[1].borderColor=c.luxTarget;
-        if(luxChart.update)luxChart.update('none');
-    }
-    if(typeof chart!=='undefined'&&chart&&chart.update)chart.update('none');
-}
-function applyTheme(theme,persist) {
-    var t=theme==='dark'?'dark':'light';
-    currentTheme=t;
-    if(typeof document!=='undefined'&&document.documentElement&&document.documentElement.setAttribute)document.documentElement.setAttribute('data-theme',t);
-    if(persist){try{localStorage.setItem('ptkit-theme',t);}catch(e){}}
-    var btn=document.getElementById('themeToggle');
-    if(btn){btn.textContent=t==='dark'?'☀️':'🌙';btn.setAttribute('aria-pressed',String(t==='dark'));btn.title=t==='dark'?'Switch to light theme':'Switch to dark theme';}
-    applyChartTheme(t);
-}
-function toggleTheme() {
-    applyTheme(currentTheme!=='dark'?'dark':'light',true);
 }
 function renderModeHelp() {
     var tip=document.getElementById('modeHelpTip');
@@ -1286,17 +1128,7 @@ function toggleModeHelp(forceOpen) {
     tip.hidden=!open;
     btn.setAttribute('aria-expanded',String(open));
 }
-function renderArchiveCount(count) {
-    var model=getArchiveBadgeModel(count);
-    ['archiveCount','archiveCountMenu'].forEach(function(id){
-        var b=document.getElementById(id);
-        if(!b)return;
-        b.hidden=!model.visible;
-        b.textContent=model.text;
-    });
-}
-/* Idle stage filler — recent runs, the single reader for both this list and the
-   archive badge. Only renders while the grid is IDLE; a run takes the stage back. */
+/* The recent list is independent of the authoritative archive count. */
 var idleRunsCache=null;
 function formatIdleRunTime(iso) {
     if(!iso)return '—';
@@ -1445,14 +1277,14 @@ function getHealthState(backendOnline, ageSeconds, valid) {
     return {state:'live',label:'Live'};
 }
 function getEsp32Indicator(backendOnline, ageSeconds) {
-    if(!backendOnline || ageSeconds===null || ageSeconds===undefined || ageSeconds>=10) return {state:'disconnected',label:'ESP32 disconnected',icon:'🔴'};
-    if(ageSeconds>=4) return {state:'stale',label:'ESP32 stale',icon:'🟠'};
-    return {state:'connected',label:'ESP32 connected',icon:'🟢'};
+    if(!backendOnline || ageSeconds===null || ageSeconds===undefined || ageSeconds>=10) return {state:'disconnected',label:'ESP32 disconnected'};
+    if(ageSeconds>=4) return {state:'stale',label:'ESP32 stale'};
+    return {state:'connected',label:'ESP32 connected'};
 }
 function renderEsp32Indicator(backendOnline, ageSeconds, deviceConnected) {
     var status=getEsp32Indicator(backendOnline&&deviceConnected!==false,ageSeconds), box=document.getElementById('connStatus');
-    box.textContent=status.icon+' '+status.label;
-    box.style.color=status.state==='connected'?'#137333':status.state==='stale'?'#9a6700':'#b42318';
+    box.textContent=status.label;
+    box.setAttribute('data-status', status.state);
     if(status.state==='connected'&&lastEsp32State==='disconnected')log('ESP32 connected');
     else if(status.state==='disconnected'&&lastEsp32State!=='disconnected')log('ESP32 disconnected — waiting for device');
     lastEsp32State=status.state;
@@ -1500,12 +1332,12 @@ function renderReadyChip(model){
     if(!chip)return;
     // ESP32 gate first, then config validity, else ready.
     var cls, txt;
-    if(!model.deviceReady){ cls='ready-blocked'; txt='⚠ ESP32 disconnected'; }
+    if(!model.deviceReady){ cls='ready-blocked'; txt='ESP32 disconnected'; }
     else {
         var err=null;
         try{ err=validateSetupValues(currentSetupValues()); }catch(e){ err=null; }
-        if(err){ cls='ready-warn'; txt='⚠ '+err; }
-        else { cls='ready-ok'; txt='✓ Ready to start'; }
+        if(err){ cls='ready-warn'; txt=err; }
+        else { cls='ready-ok'; txt='Ready to start'; }
     }
     chip.className='mobile-review-ready '+cls;
     chip.textContent=txt;
@@ -1634,7 +1466,9 @@ function renderHealth(backendOnline,latest,age,deviceConnected) {
     var channel=function(label,value){var h=getChannelHealth(telemetryOnline,latest?age:null,value);return [label,h.label+(latest?' • '+formatSensorValue(value,label==='Lux'?0:1,label==='Lux'?'lx':'°C'):'')];};
     var values=latest?[['Backend',backendOnline?'Online':'Disconnected'],['Telemetry',health.label],channel('IR',latest.ir_temp),channel('TC',latest.tc_temp),channel('Lux',latest.current_lux),['Last sample',formatAge(age)]]:[['Backend',backendOnline?'Online':'Disconnected'],['Telemetry','Waiting'],['Device','Waiting for first sample']];
     var box=document.getElementById('healthCluster');box.replaceChildren();values.forEach(function(x){var item=document.createElement('div'),label=document.createElement('span'),strong=document.createElement('strong');item.className='health-item';label.textContent=x[0];strong.textContent=x[1];item.append(label,strong);box.appendChild(item);});
-    document.getElementById('backendStatus').textContent=backendOnline?'Backend online':'Backend offline';
+    var backend=document.getElementById('backendStatus');
+    backend.textContent=backendOnline===null?'Backend unknown':backendOnline?'Backend online':'Backend offline';
+    backend.setAttribute('data-status', backendOnline===null?'unknown':backendOnline?'connected':'disconnected');
     document.getElementById('sampleFreshness').textContent=latest?'Sample: '+formatAge(age):'Sample: waiting';
 }
 function setPageModalIsolation(isolated) {
@@ -1657,29 +1491,44 @@ function updateModeProgress(exp, latest, stateLabel) {
 }
 
 function initChart() {
+    // The wheel plugin delays completion. Protect the domain before a poll or
+    // theme repaint can reset it, and ignore completions superseded by Reset.
+    function syncGesture(event) {
+        var plot = event && event.chart;
+        setChartZoomActive(!plot || !plot.isZoomedOrPanned || plot.isZoomedOrPanned());
+    }
     var ctx = document.getElementById('liveChart').getContext('2d');
     chart = new Chart(ctx, {
         type: 'line', 
         data: {
             labels: [],
             datasets: [
-                { label: 'IR Temp', borderColor: '#007bff', backgroundColor: 'rgba(0, 123, 255, 0.1)', borderWidth: 2, data: [], pointRadius: 0, tension: 0.3 },
-                { label: 'TC Temp', borderColor: '#dc3545', backgroundColor: 'transparent', borderWidth: 2, borderDash: [5, 5], data: [], pointRadius: 0, tension: 0.3 },
-                {label:'Tolerance lower',data:[],borderColor:'#7b61a8',pointRadius:0,borderWidth:1},
-                {label:'Tolerance upper',data:[],borderColor:'#7b61a8',backgroundColor:'rgba(123,97,168,.12)',fill:'-1',pointRadius:0,borderWidth:1},
-                {label:'Setpoint',data:[],borderColor:'#6542a6',borderDash:[7,4],pointRadius:0},
-                {label:'Safety cutoff',data:[],borderColor:'#b42318',borderDash:[3,3],pointRadius:0},
-                {label:'Detected plateau',data:[],borderColor:'#087f5b',borderWidth:2,pointRadius:3}
+                { label: 'IR Temp', ptChannel: 'ir', borderWidth: 2, data: [], pointRadius: 0, tension: 0.3 },
+                { label: 'TC Temp', ptChannel: 'tc', borderWidth: 2, borderDash: [5, 5], data: [], pointRadius: 0, tension: 0.3 },
+                {label:'Tolerance lower',data:[],ptChannel:'setpoint',pointRadius:0,borderWidth:1},
+                {label:'Tolerance upper',data:[],ptChannel:'setpoint',fill:'-1',pointRadius:0,borderWidth:1},
+                {label:'Setpoint',data:[],ptChannel:'setpoint',borderDash:[7,4],pointRadius:0},
+                {label:'Safety cutoff',data:[],ptChannel:'safety',borderDash:[3,3],pointRadius:0},
+                {label:'Detected plateau',data:[],ptChannel:'plateau',borderWidth:2,pointRadius:3}
             ]
         },
         options: {
             responsive: true, maintainAspectRatio: false, animation: false, 
             scales: { x: { type: 'linear', position: 'bottom', title: { display: true, text: 'Time (s)' } }, y: { title: { display: true, text: 'Temperature (°C)' } } },
-            plugins: { legend: { display: false }, zoom: { pan: { enabled: true, mode: 'x', onPanComplete:function(){setChartZoomActive(true);} }, zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'x', onZoomComplete:function(){setChartZoomActive(true);} } }, tooltip: { mode: 'index', intersect: false } }
+            plugins: {
+                legend: { display: false },
+                zoom: {
+                    pan: { enabled: true, mode: 'x', onPan: syncGesture, onPanComplete: syncGesture },
+                    zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true },
+                            mode: 'x', onZoom: syncGesture, onZoomComplete: syncGesture }
+                },
+                tooltip: { mode: 'index', intersect: false }
+            }
         }
     });
-    luxChart=new Chart(document.getElementById('luxChart').getContext('2d'),{type:'line',data:{datasets:[{label:'Lux',data:[],borderColor:'#b77900',pointRadius:0},{label:'Target lux',data:[],borderColor:'#745b00',borderDash:[6,4],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{type:'linear',title:{display:true,text:'Time (s)'}},y:{min:0,title:{display:true,text:'Illuminance (lx)'}}}}});
-    applyChartTheme(currentTheme);
+    luxChart=new Chart(document.getElementById('luxChart').getContext('2d'),{type:'line',data:{datasets:[{label:'Lux',data:[],ptChannel:'lux',pointRadius:0},{label:'Target lux',data:[],ptChannel:'setpoint',borderDash:[6,4],pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{type:'linear',title:{display:true,text:'Time (s)'}},y:{min:0,title:{display:true,text:'Illuminance (lx)'}}}}});
+    PTShell.paint(chart);
+    PTShell.paint(luxChart);
     applyChannelVisibility();
 }
 function pointData(view,key){return view.filter(function(p){return p[key]!==null&&p[key]!==undefined;}).map(function(p){return {x:p.x,y:p[key]};});}
@@ -1989,6 +1838,7 @@ function updateStatus() {
             var hasSamples=hasValidScientificSamples();
             renderMonitoringVisibility(hasSamples,terminalUiState||(isRunning?'RUNNING':'IDLE'),true);
             renderPhaseStepper(mode,stateCode,terminalUiState); renderPhaseVisibility(terminalUiState||(isRunning?'RUNNING':'IDLE')); renderHealth(true,latest,age,telemetry.deviceConnected); renderSensorCards(true,latest,age,telemetry.deviceConnected); renderEsp32Indicator(true,age,telemetry.deviceConnected);
+            renderCalWizardTelemetry(latest);
             renderTelemetryOverlay(!telemetry.deviceConnected||age>=10?'offline':age>=4?'stale':'live',age);
             var overlay=document.getElementById('chartOverlay');
             if(stateCode===15&&!terminalUiState){setUIState('ABORTED');showMonitoringNotice('Experiment aborted for safety. Lamp is off; recorded data is retained.','ABORTED');}
@@ -2071,7 +1921,11 @@ function updateStatus() {
                     }
                 });
             }
-        } else { renderHealth(true,null,null);renderSensorCards(true,null,null);renderEsp32Indicator(true,null);renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true);applyChartView(); }
+        } else {
+            renderHealth(true,null,null);renderSensorCards(true,null,null);renderEsp32Indicator(true,null);
+            renderCalWizardTelemetry(null);
+            renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true);applyChartView();
+        }
         renderHeatingRateCaptions(latest);
     }).catch(handleBackendFailure);
 }
@@ -2080,6 +1934,7 @@ function handleBackendFailure() {
     var age=lastTelemetryAt!==null?(Date.now()-lastTelemetryAt)/1000:null,hasSamples=hasValidScientificSamples();
     renderEsp32Indicator(false,age);renderHealth(false,lastTelemetrySample,age);renderSensorCards(false,lastTelemetrySample,age);
     renderHeatingRateCaptions(lastTelemetrySample);
+    renderCalWizardTelemetry(null);
     renderMonitoringVisibility(hasSamples,terminalUiState||(isRunning?'RUNNING':'IDLE'),false);
     renderTelemetryOverlay(hasSamples?(age!==null&&age>=10?'offline':'stale'):'none',age);
 }
@@ -2120,7 +1975,7 @@ function renderChecklist(items) {
         li.className=item.ok?'ok':'missing';
         var ck=document.createElement('span');
         ck.className='ck';
-        ck.textContent=item.ok?'✓':'⚠';
+        ck.textContent=item.ok?'OK':'Check';
         var text=document.createElement('span');
         text.textContent=item.label;
         if(item.detail){
@@ -2155,7 +2010,7 @@ function emptyCalWizardState() {
     return {step:'prepare', bareLux:null, tapedLux:null, factor:null, correctedMax:null, measuring:null, savedAt:null};
 }
 var calWizardState=emptyCalWizardState();
-var calWizardOpener=null, calWizardStatusTimer=null, calWizardLuxTimer=null;
+var calWizardOpener=null, calWizardStatusTimer=null;
 function calWizardViewState() {
     return {connected:lastEsp32State==='connected', bareLux:calWizardState.bareLux, correctedMax:calWizardState.correctedMax};
 }
@@ -2202,22 +2057,17 @@ function renderCalWizard() {
 }
 function openCalWizard() {
     if(lastEsp32State!=='connected'){log('Lux calibration locked — connect ESP32 first.');return;}
-    calWizardOpener=document.activeElement;
+    calWizardOpener=document.activeElement===document.getElementById('calUtilityMenuLink') ? document.getElementById('utilitiesMenuBtn') : document.activeElement;
     calWizardState=emptyCalWizardState();
     toggleUtilitiesMenu(false);
     document.getElementById('calWizardModal').hidden=false;
     setPageModalIsolation(true);
-    renderCalWizard();
+    renderCalWizardTelemetry(lastTelemetrySample);
     var next=document.getElementById('calWizNext');
     if(next&&typeof next.focus==='function')next.focus();
-    if(typeof setInterval==='function'){
-        calWizardLuxTimer=setInterval(pollCalWizardLux,1000);
-        pollCalWizardLux();
-    }
 }
 function closeCalWizard(restoreFocus) {
     if(calWizardStatusTimer){clearInterval(calWizardStatusTimer);calWizardStatusTimer=null;}
-    if(calWizardLuxTimer){clearInterval(calWizardLuxTimer);calWizardLuxTimer=null;}
     calWizardState.measuring=null;
     document.getElementById('calWizardModal').hidden=true;
     setPageModalIsolation(false);
@@ -2280,17 +2130,15 @@ function pollCalWizardStatus() {
         }
     }).catch(function(){});
 }
-function pollCalWizardLux() {
-    fetch('/api/current_status').then(function(r){return r.json();}).then(function(data){
-        var list=data.recent_data;
-        if(!list||!list.length)return;
-        var lux=list[list.length-1].current_lux;
-        ['calWizLux','calWizLuxRef'].forEach(function(id){
-            var el=document.getElementById(id);
-            if(el)el.innerHTML=formatCalLux(lux)+' <small>lx</small>';
-        });
-        renderCalWizard(); // keeps the prepare-step readiness live as device state changes
-    }).catch(function(){});
+// The dashboard owns /api/current_status. The wizard observes that same sample.
+function renderCalWizardTelemetry(sample) {
+    if(document.getElementById('calWizardModal').hidden!==false)return;
+    var lux=lastEsp32State==='connected' && sample ? sample.current_lux : null;
+    ['calWizLux','calWizLuxRef'].forEach(function(id){
+        var el=document.getElementById(id);
+        if(el)el.innerHTML=formatCalLux(lux)+' <small>lx</small>';
+    });
+    renderCalWizard();
 }
 function handleCalWizardKeydown(e) {
     if(document.getElementById('calWizardModal').hidden)return;
@@ -2404,7 +2252,7 @@ function resetChartData() {
     document.getElementById('rateIR').className = "stat-val c-idle";
     document.getElementById('rateTC').className = "stat-val c-idle";
     
-    document.getElementById('cycleTableBody').innerHTML = '<tr><td colspan="5" style="color:#999; font-style:italic;">Waiting for the first cycle to finish...</td></tr>';
+    document.getElementById('cycleTableBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted); font-style:italic;">Waiting for the first cycle to finish...</td></tr>';
     document.getElementById('cycleTableFoot').style.display = 'none';
     
     // Reset state indicator
@@ -2444,7 +2292,7 @@ function setUIState(state, clearTerminal) {
         terminalUiState=state;
         isRunning = false;
         form.style.display = 'none'; stop.style.display = 'none'; done.style.display = 'block';
-        done.querySelector('div').textContent=state==='ABORTED'?'⚠ Experiment aborted — data retained':'✅ Experiment Complete!';
+        done.querySelector('div').textContent=state==='ABORTED'?'Experiment aborted — data retained':'Experiment Complete!';
         renderStateBadge(state==='DONE'?"COMPLETED":"ABORTED",'bg-done');
     }
     if(state==='DONE'||state==='ABORTED') renderPhaseStepper(activeMode||valueOf('experimentMode'),state==='ABORTED'?15:5,state);
@@ -2457,7 +2305,7 @@ function setUIState(state, clearTerminal) {
 if(document.querySelectorAll){document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){setMonitoringView(b.dataset.view);});});document.querySelectorAll('[data-window]').forEach(function(b){b.addEventListener('click',function(){selectChartWindow(b.dataset.window);});});
 document.querySelectorAll('[data-channel]').forEach(function(b){b.addEventListener('click',function(){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));applyChannelVisibility();applyChartView();});});}
 document.getElementById('setupForm').addEventListener('input',function(){updateMobileSetupSummary();renderPlannedTotalTime();renderDerivedSummaries();});document.getElementById('setupForm').addEventListener('change',function(e){updateMobileSetupSummary(e);if(!(e.target&&e.target.name==='illuminationMode'))updateModeFields();renderPlannedTotalTime();renderDerivedSummaries();});if(window.matchMedia){var mobileSetupMedia=window.matchMedia('(max-width:600px)');if(mobileSetupMedia.addEventListener)mobileSetupMedia.addEventListener('change',syncMobileAdvancedVisibility);}
-updateModeFields(); initCustomSelects(); syncMobileAdvancedVisibility(); updateMobileSetupSummary(); renderDerivedSummaries(); if(document.body&&document.body.classList)document.body.classList.add('mobile-review-visible'); applyTheme(resolveInitialTheme(),false); initChart(); setMonitoringView('temperature'); renderPhaseStepper('NORMAL_CYCLIC',0); renderPhaseVisibility('IDLE'); renderHealth(true,null,null); renderMonitoringVisibility(false,'IDLE',true); renderReadinessGate(); renderPlannedTotalTime(); var controlCard=document.querySelector('.control-card');if(controlCard&&typeof controlCard.addEventListener==='function')controlCard.addEventListener('scroll',updateControlScrollHint);if(window&&typeof window.addEventListener==='function')window.addEventListener('resize',updateControlScrollHint);if(typeof setTimeout==='function')setTimeout(updateControlScrollHint,0); setInterval(updateStatus, 1000);
+updateModeFields(); initCustomSelects(); syncMobileAdvancedVisibility(); updateMobileSetupSummary(); renderDerivedSummaries(); if(document.body&&document.body.classList)document.body.classList.add('mobile-review-visible'); initChart(); setMonitoringView('temperature'); renderPhaseStepper('NORMAL_CYCLIC',0); renderPhaseVisibility('IDLE'); renderHealth(null,null,null); renderMonitoringVisibility(false,'IDLE',true); renderReadinessGate(); renderPlannedTotalTime(); var controlCard=document.querySelector('.control-card');if(controlCard&&typeof controlCard.addEventListener==='function')controlCard.addEventListener('scroll',updateControlScrollHint);if(window&&typeof window.addEventListener==='function')window.addEventListener('resize',updateControlScrollHint);if(typeof setTimeout==='function')setTimeout(updateControlScrollHint,0); setInterval(updateStatus, 1000);
 
 // Load calibrated max lux hint on page load
 fetch('/api/get_config').then(function(r) { return r.json(); }).then(function(conf) {
@@ -2468,7 +2316,7 @@ fetch('/api/get_config').then(function(r) { return r.json(); }).then(function(co
 }).catch(function() {});
 
 // Archive count badge + utilities overflow menu dismissal
-fetch('/api/archive/count').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d)renderArchiveCount(d.count);}).catch(function(){});
+fetch('/api/archive/count').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d)PTShell.archiveCount(d.count);}).catch(function(){});
 try{loadIdleRecentRuns();}catch(e){}
 (function(){
     var btn=document.getElementById('modeHelpBtn');

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const vm = require('node:vm');
 const html = fs.readFileSync(process.env.PTKIT_DASHBOARD_HTML || 'app/static/index.html', 'utf8');
-const inline = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)[1];
+const runDashboard = require('./dashboard_scripts');
 
 function harness(now = () => Date.now()) {
   class ClockDate extends Date { static now() { return now(); } }
@@ -31,7 +31,7 @@ function harness(now = () => Date.now()) {
     fetch: (...args)=>(args[0]==='/api/get_config'||args[0]==='/api/archive/count'||args[0]==='/api/experiments')?Promise.resolve({ok:true,status:200,json:async()=>args[0]==='/api/experiments'?[]:{}}):(assert.ok(fetchQueue.length,'unexpected fetch '+args[0]),Promise.resolve(fetchQueue.shift())),
     setInterval(){return 1},clearInterval(){},setTimeout(fn){fn();return 1},clearTimeout(){},alert(){}};
   context.window=context;
-  vm.createContext(context); vm.runInContext(inline,context,{filename:'index.inline.js'});
+  vm.createContext(context); runDashboard(html, context);
   return {context,elements,queue(response){fetchQueue.push(response)}, response(ok,status,body){return {ok,status,json:async()=>body}}};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -41,9 +41,9 @@ test('current_status HTTP 500 uses disconnected handling and preserves readings'
   c.document.getElementById('valIR').innerText='41.0 °C'; c.document.getElementById('valTC').innerText='40.0 °C';
   h.queue(h.response(false,500,{active_experiment:{status:'WAITING',id:9},recent_data:[{ir_temp:99,tc_temp:99,current_lux:9,total_time:9,state_code:2,cycle_num:1}]}));
   c.updateStatus(); await tick(); await tick();
-  assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected');
+  assert.equal(h.elements.get('connStatus').textContent,'ESP32 disconnected');
   assert.equal(h.elements.get('valIR').innerText,'41.0 °C'); assert.equal(h.elements.get('valTC').innerText,'40.0 °C');
-  assert.notEqual(h.elements.get('connStatus').textContent,'🟢 ESP32 connected');
+  assert.notEqual(h.elements.get('connStatus').textContent,'ESP32 connected');
 });
 
 test('real updateStatus completes an active run when the backend has already cleared active_experiment', async()=>{
@@ -64,6 +64,48 @@ test('real updateStatus completes an active run when the backend has already cle
   assert.match(h.elements.get('modeProgress').textContent,/Mode: FIXED TEMPERATURE.*Phase: DONE/,'terminal summary retains the completed run mode');
   assert.match(h.elements.get('phaseStepper').innerHTML,/Current: Complete/);
   assert.match(html,/id="finishedPanel"[^]*?id="downloadLink"[^]*?NEW EXPERIMENT/,'finished result exposes export and new-run actions');
+});
+
+test('DONE keeps the open calibration wizard in sync through disconnect, empty buffer and recovery', async () => {
+  const h = harness(), c = h.context;
+  const el = id => c.document.getElementById(id);
+  const sample = {ir_temp:42,tc_temp:41,current_lux:900,total_time:120,state_code:5,cycle_num:3};
+  const requests = [], fetch = c.fetch;
+  c.fetch = (...args) => { requests.push(args[0]); return fetch(...args); };
+  c.setInterval = () => assert.fail('the wizard must share the dashboard poll');
+  el('calWizardModal').hidden = true;
+  c.currentExpId = 91;
+  c.setUIState('RUNNING');
+  async function poll(age, connected, rows = [sample], ok = true) {
+    h.queue(h.response(ok, ok ? 200 : 503, {active_experiment:null,
+      device:{connected,age_seconds:age}, recent_data:rows}));
+    c.updateStatus(); await tick();
+    assert.equal(c.terminalUiState, 'DONE');
+    assert.equal(c.isWaitingReset, true);
+    assert.equal(el('downloadLink').href, '/api/export/91');
+    assert.deepEqual(requests.splice(0), ['/api/current_status']);
+  }
+  function check(state, lux = '--') {
+    const ready = state === 'connected';
+    assert.equal(el('connStatus').textContent, 'ESP32 ' + state);
+    assert.equal(el('calWizNext').disabled, !ready, 'Next must agree with the header: ' + state);
+    assert.match(el('calPrepStatus').textContent, ready ? /^Instrument connected/ : /^Waiting for ESP32/);
+    for (const id of ['calWizLux','calWizLuxRef']) assert.equal(el(id).innerHTML, lux + ' <small>lx</small>');
+    if (!ready) { c.calWizardNext(); assert.equal(c.calWizardState.step, 'prepare'); }
+  }
+  await poll(0, true);
+  c.openCalWizard();
+  assert.equal(el('calWizardModal').hidden, false);
+  check('connected', '900');
+  await poll(12, false); check('disconnected');
+  await poll(4, true); check('stale');
+  await poll(0, true, [{...sample,current_lux:0}]); check('connected', '0');
+  await poll(0, true, []); check('disconnected');
+  await poll(0, true, [sample], false); check('disconnected');
+  await poll(0, true); check('connected', '900');
+  c.calWizardNext();
+  assert.equal(c.calWizardState.step, 'zero');
+  assert.deepEqual(requests, []);
 });
 
 test('real updateStatus keeps abort cycle and mode summary authoritative over cached idle telemetry', async()=>{
@@ -133,7 +175,7 @@ test('cached telemetry is disconnected from the first poll on every page load', 
       recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]
     }));
     c.updateStatus(); await tick(); await tick();
-    assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected','old server telemetry must never become connected on reload');
+    assert.equal(h.elements.get('connStatus').textContent,'ESP32 disconnected','old server telemetry must never become connected on reload');
     assert.equal(h.elements.get('reviewStartBtn').disabled,true);
     assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
     assert.match(h.elements.get('healthIR').textContent,/Offline.*2160000s ago/);
@@ -150,7 +192,7 @@ test('server disconnect flag overrides a numerically fresh sample age', async()=
     recent_data:[{ir_temp:21.3,tc_temp:23.3,current_lux:6,total_time:0,state_code:0,cycle_num:0}]
   }));
   c.updateStatus(); await tick(); await tick();
-  assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected');
+  assert.equal(h.elements.get('connStatus').textContent,'ESP32 disconnected');
   assert.equal(h.elements.get('reviewStartBtn').disabled,true);
   assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
   assert.notEqual(h.elements.get('healthIR').textContent,'Live');
@@ -168,7 +210,7 @@ test('missing or malformed server age stays locked and never reads zero seconds 
     c.updateStatus(); await tick(); await tick();
     assert.equal(h.elements.get('reviewStartBtn').disabled,true);
     assert.equal(h.elements.get('mobileReviewBtn').disabled,true);
-    assert.equal(h.elements.get('connStatus').textContent,'🔴 ESP32 disconnected');
+    assert.equal(h.elements.get('connStatus').textContent,'ESP32 disconnected');
     assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: unknown','an unknown age is not a fresh sample');
     assert.notEqual(h.elements.get('healthIR').textContent,'Live');
   }
@@ -182,7 +224,7 @@ test('identical values stay live when the server continues receiving fresh packe
     now=2000000+elapsed;
     h.queue(h.response(true,200,{active_experiment:null,device:{connected:true,last_seen_at:1,age_seconds:0.25},recent_data:[sample]}));
     c.updateStatus(); await tick(); await tick();
-    assert.equal(h.elements.get('connStatus').textContent,'🟢 ESP32 connected');
+    assert.equal(h.elements.get('connStatus').textContent,'ESP32 connected');
     assert.equal(h.elements.get('healthIR').textContent,'Live');
     assert.equal(h.elements.get('sampleFreshness').textContent,'Sample: 0s ago');
     assert.equal(h.elements.get('reviewStartBtn').disabled,false);

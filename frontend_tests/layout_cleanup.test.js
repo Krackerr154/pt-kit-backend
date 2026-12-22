@@ -46,8 +46,8 @@ test('compact instrument header carries primary run, device, and freshness statu
   assert.match(html, /id="backendStatus"[^>]*aria-live="polite"/);
   assert.match(html, /id="sampleFreshness"[^>]*aria-live="polite"/);
   assert.match(html, /id="healthCluster"[^>]*class="health-cluster"/);
-  assert.match(html, /\.header-brand\s*>\s*\.health-cluster\s*\{\s*display:none/);
-  assert.match(html, /Utilities ▾/);
+  assert.match(html, /id="healthCluster"[^>]*hidden/);
+  assert.match(html, /id="utilitiesMenuBtn"[^>]*aria-label="Instrument utilities and guided calibration"/);
 });
 
 test('monitoring starts as one purposeful empty state and hides all scientific chrome', () => {
@@ -131,7 +131,8 @@ test('control panel uses paired fields, a sticky action, and progressive mode co
     assert.match(html, new RegExp(`id="${id}"[^>]*data-expanded="false"`));
     assert.match(html, new RegExp(`id="${id}"[^]*?aria-controls="[^"]+"`));
   }
-  assert.match(html, /content\.hidden=!expanded/);
+  assert.match(html, /content\.hidden=!!isMobileSetup\(\)&&!expanded/);
+  assert.match(html, /mobileSetupMedia\.addEventListener\('change',syncMobileAdvancedVisibility\)/);
   assert.match(html, /var expanded=fieldset\.dataset&&fieldset\.dataset\.expanded==='true'/);
 });
 
@@ -213,7 +214,7 @@ test('chart zoom callbacks are nested where chartjs-plugin-zoom executes them', 
   };
   const context = { Chart, document, chartZoomActive: false };
   vm.createContext(context);
-  vm.runInContext('var chart, luxChart; var currentTheme="light"; function applyChartTheme(){}', context);
+  vm.runInContext('var chart, luxChart; var PTShell={paint(){}}', context);
   vm.runInContext(extractFunction('setZoomResetAvailable'), context);
   vm.runInContext(extractFunction('setChartZoomActive'), context);
   vm.runInContext(extractFunction('applyChannelVisibility'), context);
@@ -232,6 +233,19 @@ test('chart zoom callbacks are nested where chartjs-plugin-zoom executes them', 
   zoomPlugin.zoom.onZoomComplete();
   assert.equal(context.chartZoomActive, true);
   assert.equal(reset.disabled, false);
+
+  // A status poll can land before the wheel plugin's debounced completion.
+  for (const callback of [zoomPlugin.zoom.onZoom, zoomPlugin.pan.onPan]) {
+    context.setChartZoomActive(false);
+    assert.equal(typeof callback, 'function');
+    callback({chart: {isZoomedOrPanned: () => true}});
+    assert.equal(context.chartZoomActive, true, 'preserve the domain on the first gesture frame');
+    assert.equal(reset.disabled, false);
+  }
+  context.setChartZoomActive(false);
+  zoomPlugin.zoom.onZoomComplete({chart: {isZoomedOrPanned: () => false}});
+  assert.equal(context.chartZoomActive, false, 'a late completion must not undo Reset or range selection');
+  assert.equal(reset.disabled, true);
 });
 
 function chartViewHarness() {

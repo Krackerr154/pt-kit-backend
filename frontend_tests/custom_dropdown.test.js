@@ -4,7 +4,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const html = fs.readFileSync('app/static/index.html', 'utf8');
-const inline = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)[1];
+const runDashboard = require('./dashboard_scripts');
 
 async function startDashboard(context) {
   const responses = new Map([
@@ -19,7 +19,7 @@ async function startDashboard(context) {
   };
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(inline, context, { filename: 'index.inline.js' });
+  runDashboard(html, context);
   // All responses are immediate promises; let their chained renderers run before
   // a test replaces getElementById. Do not suppress node:test rejection reporting.
   await new Promise(resolve => setImmediate(resolve));

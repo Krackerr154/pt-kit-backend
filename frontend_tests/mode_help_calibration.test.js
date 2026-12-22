@@ -18,7 +18,7 @@ assert(/id="modeHelpTip"[^>]*role="tooltip"|mode-tab/.test(html),'tooltip or mod
 assert(/modeHelpBtn|switchModeTab/.test(html),'help button or tab handler beside the mode selector');
 const umf=extractFrom(html,'updateModeFields');
 assert(umf.includes('renderModeHelp()'),'mode changes refresh the tooltip text');
-assert(/\.mode-summary \{ background:#eaf2fb;/.test(html),'mode summary has a tinted background');
+assert(/\.mode-summary \{ background:var\(--pt-accent-soft\);/.test(html),'mode summary has a tinted background');
 assert(/addEventListener\('mouseenter'/.test(html)||/switchModeTab/.test(html),'hover opens tooltip or tabs handle mode selection');
 
 // 4.2 last calibration date on the calibration page
