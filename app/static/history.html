@@ -1,485 +1,2100 @@
 <!DOCTYPE HTML>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/static/pt-shell.js"></script>
+  <link rel="stylesheet" href="/static/pt-tokens.css">
   <title>Data Archive - PT Kit</title>
-  
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jstat@1.9.6/dist/jstat.min.js"></script>
   <script src="/static/pt-stats.js"></script>
-  
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
   <style>
-    :root { --ink:#17212b; --muted:#52606d; --line:#d9e0e7; --surface:#fff; --surface-soft:#f4f7f9; --navy:#173f67; --navy-hover:#0f3151; --green:#287d3c; }
     * { box-sizing:border-box; }
     html, body { max-width:100%; overflow-x:hidden; }
-    body { font-family:'Roboto',sans-serif; background:#eef2f5; margin:0; padding:16px; color:var(--ink); font-size:16px; line-height:1.45; }
+    body { font-family:var(--pt-font-ui); background:var(--pt-canvas); margin:0; padding:16px; color:var(--ink); font-size:16px; line-height:1.45; }
     button, input, select { font:inherit; min-height:44px; }
-    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid #1d70b8; outline-offset:2px; }
-    button:disabled { cursor:not-allowed; opacity:.48; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid var(--pt-accent); outline-offset:2px; }
+    button:disabled { cursor:not-allowed; opacity:1; }
     [hidden] { display:none !important; }
     .page-shell { width:100%; max-width:none; margin:0; }
-    .instrument-header { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:16px; }
-    .instrument-mainline { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
-    .instrument-title { display:flex; align-items:baseline; gap:10px; margin-right:auto; }
-    .instrument-title h1 { margin:0; font-size:1.35rem; letter-spacing:-.01em; }
-    .instrument-title span { color:var(--muted); font-size:.85rem; }
-    .instrument-utilities { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-    .instrument-utility-link, .instrument-current { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); color:#29465f; text-decoration:none; font-size:.82rem; font-weight:600; white-space:nowrap; }
-    .instrument-utility-link:hover { background:#e8eef3; border-color:#aeb8c2; }
-    .instrument-current { background:#173f67; border-color:#173f67; color:#fff; }
-    .page-heading { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 20px; margin:0 0 16px; }
-    .page-heading h2 { margin:0; color:#20364b; font-size:1.35rem; }
-    .page-heading p { margin:3px 0 0; color:var(--muted); font-size:.9rem; }
     .archive-layout { display:grid; grid-template-columns:clamp(260px,24vw,320px) minmax(0,1fr); gap:16px; align-items:start; }
     .archive-sidebar { position:sticky; top:16px; display:grid; gap:16px; }
     .card { background:var(--surface); padding:16px; border:1px solid var(--line); border-radius:8px; box-shadow:none; min-width:0; }
-    .panel-title { display:block; font-weight:700; color:var(--navy); margin:0 0 12px; }
-    .field-label { display:block; margin:0 0 5px; color:var(--ink); font-weight:500; font-size:.9rem; }
-    select, input[type="text"] { width:100%; padding:10px 12px; margin:0 0 12px; border:1px solid #aeb8c2; border-radius:6px; background:#fff; color:var(--ink); }
-    .filter-note { margin:0; color:var(--muted); font-size:.8rem; }
-    .selection-card { min-height:470px; display:flex; flex-direction:column; }
-    .selection-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; margin-bottom:12px; }
-    .selection-heading .panel-title { margin:0; }
-    #selectionSummary { color:var(--muted); font-size:.82rem; }
-    .scroll-list { flex:1; min-height:330px; max-height:52vh; overflow-y:auto; border:1px solid var(--line); border-radius:7px; background:var(--surface-soft); padding:6px; scrollbar-gutter:stable; }
-    .exp-table { width:100%; border-collapse:collapse; table-layout:auto; font-size:.85rem; }
-    .exp-table th, .exp-table td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
-    .exp-table th { background:var(--surface-soft); color:var(--muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; position:sticky; top:0; z-index:2; cursor:pointer; user-select:none; border-bottom:2px solid #aeb8c2; }
-    .exp-table th:hover { color:var(--navy); }
-    .exp-table th.sorted::after { content:' ▾'; }
-    .exp-table th.sorted-asc::after { content:' ▴'; }
-    .exp-table tbody tr { cursor:pointer; transition:background .12s; }
-    .exp-table tbody tr:hover { background:#e8eef3; }
-    .exp-table tbody tr.selected { background:#eef5fb; }
-    .exp-table tbody tr.selected td { border-bottom-color:#b6cbe0; }
-    .exp-table td input[type="checkbox"] { width:16px; height:16px; min-height:16px; margin:0; accent-color:var(--navy); vertical-align:middle; }
-    .exp-table td.metric { text-align:right; font-weight:600; }
-    .exp-table td.mode-badge { text-align:center; }
-    .exp-table .badge-mode { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.7rem; font-weight:700; background:#e8eef3; color:#29465f; white-space:nowrap; }
-    .list-item { display:grid; grid-template-columns:22px minmax(0,1fr); align-items:start; gap:0 8px; padding:10px; border:1px solid transparent; border-radius:6px; cursor:pointer; font-size:.9rem; }
-    .list-item + .list-item { margin-top:4px; }
-    .list-item:hover { background:#e8eef3; border-color:#cbd6df; }
-    .list-item:has(input:checked) { background:#eef5fb; border-color:#89a8c4; }
-    .list-item input { grid-row:1 / span 2; width:18px; height:18px; min-height:18px; margin:2px 0 0; accent-color:var(--navy); }
-    .list-item br { display:none; }
-    .list-item small { grid-column:2; display:block; margin-top:3px; color:var(--muted); line-height:1.35; overflow-wrap:anywhere; }
-    .quick-metrics { display:flex; flex-wrap:wrap; gap:6px 16px; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:8px; margin-bottom:14px; }
-    .quick-metric { font-size:.82rem; }
-    .quick-metric .qm-label { color:var(--muted); font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; }
-    .quick-metric .qm-value { font-weight:700; color:var(--navy); font-size:1.1rem; }
-    .analysis-empty { min-height:430px; display:grid; place-content:center; text-align:center; padding:32px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
-    .btn-group { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
-    .btn { min-width:0; min-height:44px; padding:9px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:.86rem; }
-    .btn-compare { background:var(--navy); border:1px solid var(--navy); color:white; }
-    .btn-compare:hover { background:var(--navy-hover); }
-    .btn-exp { background:#fff; border:1px solid #8090a0; color:var(--ink); }
-    .btn-exp:hover { background:var(--surface-soft); }
-    .btn-dl { grid-column:1 / -1; background:#f1f7f3; border:1px solid #76a584; color:#205e31; }
-    .btn-dl:hover { background:#e6f1e9; }
-    .analysis-card { min-height:470px; }
-    .analysis-empty { min-height:430px; display:grid; place-content:center; text-align:center; padding:32px; border:1px dashed #aeb8c2; border-radius:8px; background:var(--surface-soft); }
-    .analysis-empty-icon { font-size:2rem; line-height:1; }
-    .analysis-empty h3 { margin:12px 0 4px; font-size:1.15rem; color:#20364b; }
-    .analysis-empty p { max-width:440px; margin:0; color:var(--muted); }
-    .analysis-tools { display:none; margin-bottom:15px; border-bottom:1px solid var(--line); padding-bottom:12px; }
-    .tool-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 16px; }
-    .tool-label { color:var(--muted); margin-right:6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
-    .toggle-btn { min-height:40px; background:white; border:1px solid #8090a0; color:var(--ink); padding:6px 12px; cursor:pointer; border-radius:6px; margin:2px 4px 2px 0; font-size:.84rem; font-weight:500; }
-    .toggle-btn:hover { background:var(--surface-soft); } .toggle-btn.active { background:var(--navy); border-color:var(--navy); color:white; }
-    .zoom-hint { font-size:.8rem; color:var(--muted); background:var(--surface-soft); padding:6px 10px; border-radius:6px; border:1px solid var(--line); }
-    #statsBox { display:none; background:#fff8e1; color:#5f4700; border-left:4px solid #9a6700; padding:10px 12px; margin-bottom:10px; font-size:.9rem; line-height:1.6; }
-    #compareStatsBox { display:none; background:#eef5fb; color:#173f67; border:1px solid #b6cbe0; padding:10px 12px; border-radius:7px; margin-bottom:10px; font-size:.9rem; }
-    #modeSummary { color:var(--muted); border-left:4px solid #5f7d97; }
-    .badge-sig { background:var(--green); color:white; padding:3px 8px; border-radius:999px; font-weight:700; }
-    .badge-insig { background:#5a6570; color:white; padding:3px 8px; border-radius:999px; font-weight:700; }
-    #loading { display:none; text-align:center; color:var(--muted); margin:16px; }
-    .chart-container { position:relative; height:450px; width:100%; min-width:0; }
-    .debug-action { text-align:right; }
-    .debug-action button { min-height:36px; background:none; border:none; color:var(--muted); font-size:.75rem; cursor:pointer; }
-    #debugBox { margin-top:12px; padding:10px; background:#1e2933; color:#b8e0c2; font-family:monospace; font-size:11px; border-radius:6px; display:none; height:150px; overflow-y:auto; border:1px solid #53606c; }
-    @media (min-width:1440px) { body { padding:16px 24px; } .archive-layout { grid-template-columns:clamp(280px,20vw,340px) minmax(0,1fr); gap:20px; } }
-    @media (max-width:900px) { body { padding:12px; } .archive-layout { grid-template-columns:1fr; } .archive-sidebar { position:static; grid-template-columns:1fr 1.4fr; } .selection-card { min-height:420px; } .scroll-list { max-height:360px; } }
-    @media (max-width:600px) { body { padding:8px; } .card,.instrument-header { padding:12px; } .instrument-title { width:100%; } .instrument-title span { display:none; } .archive-sidebar { grid-template-columns:1fr; } .btn-group { grid-template-columns:1fr; } .btn-dl { grid-column:auto; } .tool-row { align-items:flex-start; } .chart-container { height:340px; } }
+    @media (max-width:900px) { body { padding:12px; } .archive-layout { grid-template-columns:1fr; } .archive-sidebar { position:static; } }
   </style>
+  <link rel="stylesheet" href="/static/pt-shell.css">
+  <link rel="stylesheet" href="/static/pt-archive.css">
 </head>
-<body>
+<body class="pt-archive">
 <div class="page-shell">
-    <header class="instrument-header" aria-label="PT-Kit data archive">
-        <div class="instrument-mainline">
-            <div class="instrument-title"><h1>PT-Kit</h1><span>Thermal photostability instrument</span></div>
-            <nav class="instrument-utilities" aria-label="Instrument utilities">
-                <a class="instrument-utility-link" href="/">← Dashboard</a>
-                <span class="instrument-current" aria-current="page">📁 Data archive</span>
-                <a class="instrument-utility-link" href="/static/calibration.html">🔧 Lux calibration</a>
-            </nav>
+<header class="instrument-header" aria-label="PT-Kit instrument">
+    <div class="header-grid">
+        <div class="header-brand">
+            <h1 class="instrument-title"><svg class="pt-icon pt-mark" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg>PT-Kit</h1>
         </div>
-    </header>
-    <div class="page-heading"><div><h2>Data archive</h2><p>Filter, compare, analyze, and export recorded experiments.</p></div></div>
-    <div class="archive-layout">
+        <nav class="instrument-utilities" aria-label="Instrument utilities">
+            <a href="/"><span><span class="pt-long">Live </span>Monitor</span></a>
+            <a href="/history" aria-current="page"><span><span class="pt-long">Data </span>Archive</span><span id="archiveCount" class="pt-count" hidden></span></a>
+            <a href="/static/calibration.html"><span><span class="pt-long">Lux </span>Calibration</span></a>
+        </nav>
+        <div class="instrument-status">
+            <span id="archiveStatus" class="pt-pill" aria-live="polite">Loading archive</span>
+        </div>
+        <div class="header-utilities">
+            <button id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><svg class="pt-icon pt-moon" aria-hidden="true"><use href="/static/pt-icons.svg#moon"></use></svg><svg class="pt-icon pt-sun" aria-hidden="true"><use href="/static/pt-icons.svg#sun"></use></svg></button>
+        </div>
+    </div>
+</header>
+    <div class="page-heading"><div><h2>Data archive</h2><p>Filter, inspect, compare, analyze, and export recorded photothermal experiments.</p></div></div>
+    <div id="archiveLayout" class="archive-layout" data-mobile-view="list">
       <aside class="archive-sidebar" aria-label="Archive selection controls">
         <section class="card filter-card">
-            <span class="panel-title">Filter experiments</span>
-            <label class="field-label" for="operatorSelect">Operator</label>
-            <select id="operatorSelect" onchange="filterSamples()"><option value="all">All operators</option></select>
+            <span class="panel-title">Filter &amp; sort</span>
+            <div class="filter-row-pair">
+                <div class="filter-field">
+                    <label class="field-label" for="operatorSelect">Operator</label>
+                    <select id="operatorSelect" onchange="filterSamples()"><option value="all">All operators</option></select>
+                </div>
+                <div class="filter-field">
+                    <label class="field-label" for="sortSelect">Sort</label>
+                    <select id="sortSelect" onchange="applySortSelect()">
+                        <option value="default">Newest (default)</option>
+                        <option value="started_desc">Date newest</option>
+                        <option value="started_asc">Date oldest</option>
+                        <option value="sample_asc">Sample A–Z</option>
+                        <option value="sample_desc">Sample Z–A</option>
+                        <option value="mode_asc">Mode</option>
+                        <option value="operator_asc">Operator</option>
+                        <option value="id_desc">ID high–low</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-row-pair">
+                <div class="filter-field">
+                    <label class="field-label" for="modeFilterSelect">Mode</label>
+                    <select id="modeFilterSelect" onchange="filterSamples()">
+                        <option value="all">All modes</option>
+                        <option value="NORMAL_CYCLIC">Cyclic</option>
+                        <option value="FIXED_TEMPERATURE">Fixed temp</option>
+                        <option value="NATURAL_PLATEAU">Plateau</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label class="field-label" for="statusFilterSelect">Status</label>
+                    <select id="statusFilterSelect" onchange="filterSamples()">
+                        <option value="all">All statuses</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="ABORTED">Aborted / Stopped</option>
+                    </select>
+                </div>
+            </div>
             <label class="field-label" for="searchBox">Sample</label>
             <input type="text" id="searchBox" placeholder="Search samples…" oninput="filterSamples()">
-            <p class="filter-note">Filters update the experiment list immediately.</p>
+            <p class="filter-note">Click a run to inspect immediately; use checkboxes for multi-run compare or CSV export.</p>
         </section>
         <section class="card selection-card">
-            <div class="selection-heading"><span class="panel-title">Select experiments</span><span id="selectionSummary" aria-live="polite">0 selected</span></div>
-            <div id="sampleList" class="scroll-list"><div class="list-empty">Loading experiments…</div></div>
+            <div class="selection-heading">
+                <span class="panel-title">Select experiments</span>
+                <div class="selection-heading-actions">
+                    <span id="selectionSummary" aria-live="polite">0 selected</span>
+                    <button id="clearSelectionBtn" type="button" class="btn-clear-sel" onclick="clearSelection()" hidden>Clear</button>
+                </div>
+            </div>
+            <div id="sampleList" class="scroll-list"><div id="archiveLoadingState" class="list-empty archive-state archive-state-loading">Loading experiments…</div></div>
             <div class="btn-group" aria-label="Archive actions">
-                <button id="compareBtn" class="btn btn-compare" onclick="loadCompare()" disabled>Compare</button>
-                <button id="analysisBtn" class="btn btn-exp" onclick="loadExpAnalysis()" disabled>Experiment analysis</button>
-                <button id="csvBtn" class="btn btn-dl" onclick="downloadSelected()" disabled>Download selected CSV</button>
+                <button id="compareBtn" type="button" class="btn btn-compare" onclick="loadCompare()" disabled>Compare</button>
+                <button id="analysisBtn" type="button" class="btn btn-exp" onclick="loadExpAnalysis()" disabled>Experiment analysis</button>
+                <button id="csvBtn" type="button" class="btn btn-dl" onclick="downloadSelected()" disabled><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> Download raw CSV</button>
             </div>
         </section>
       </aside>
       <main class="card analysis-card">
+        <div id="mobileDetailBar" class="mobile-detail-bar">
+            <button id="mobileBackBtn" type="button" class="btn btn-exp mobile-back-btn" onclick="setMobileArchiveView('list')">← Back</button>
+            <span id="mobileDetailTitle" class="mobile-detail-title"></span>
+            <div class="mobile-nav-pair">
+                <button id="mobilePrevBtn" type="button" class="btn btn-exp mobile-step-btn" aria-label="Previous experiment" onclick="stepInspectRun(-1)" disabled>←</button>
+                <button id="mobileNextBtn" type="button" class="btn btn-exp mobile-step-btn" aria-label="Next experiment" onclick="stepInspectRun(1)" disabled>→</button>
+            </div>
+        </div>
         <div id="analysisEmpty" class="analysis-empty">
-            <div class="analysis-empty-icon" aria-hidden="true">⌁</div>
+            <div class="analysis-empty-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg></div>
             <h3>Select an experiment to begin</h3>
-            <p>Choose one experiment for detailed analysis, or select multiple experiments to compare their temperature profiles.</p>
+            <p>Click any experiment row for instant single-run analysis, use checkboxes to compare multiple runs with Welch heating-rate statistics, or download raw server CSVs.</p>
         </div>
         <div id="analysisWorkspace" hidden>
+          <div id="inspectorHeaderBar" class="inspector-header-bar" style="display:none">
+            <div class="inspector-title-group">
+              <h3 id="inspectorTitle" class="inspector-title"></h3>
+              <div id="runMetaStrip" class="run-meta-strip"></div>
+            </div>
+            <div class="inspector-nav-actions">
+              <div class="nav-step-group" role="group" aria-label="Browse archived experiments">
+                <button id="prevRunBtn" type="button" class="toggle-btn nav-step-btn" onclick="stepInspectRun(-1)" title="Previous run (ArrowUp)" disabled>← Prev</button>
+                <button id="nextRunBtn" type="button" class="toggle-btn nav-step-btn" onclick="stepInspectRun(1)" title="Next run (ArrowDown)" disabled>Next →</button>
+              </div>
+            </div>
+          </div>
+          <div id="quickMetricsPanel" class="quick-metrics" style="display:none"></div>
           <div id="loading" role="status" aria-live="polite">Processing experiment data…</div>
           <div class="analysis-tools" id="analysisTools">
             <div class="tool-row">
-                <div>
+                <div class="view-btn-bar">
                     <span class="tool-label">View</span>
-                    <button class="toggle-btn active" id="btnExpanded" onclick="switchView('expanded')">Expanded</button>
-                    <button class="toggle-btn" id="btnOverlay" onclick="switchView('overlay')">Overlay</button>
-                    <button class="toggle-btn" id="btnAdvanced" onclick="switchView('advanced')">Advanced regression</button>
+                    <button type="button" class="toggle-btn active" id="btnExpanded" aria-pressed="true" onclick="switchView('expanded')">Expanded</button>
+                    <button type="button" class="toggle-btn" id="btnOverlay" aria-pressed="false" onclick="switchView('overlay')">Overlay</button>
+                    <button type="button" class="toggle-btn" id="btnAdvanced" aria-pressed="false" onclick="switchView('advanced')">Advanced regression</button>
                 </div>
-                <div><span class="zoom-hint">Ctrl + scroll to zoom · drag to pan · double-click to reset</span></div>
+                <div class="chart-mode-bar">
+                    <div class="seg-pair" role="group" aria-label="Temperature scale">
+                        <button type="button" class="toggle-btn active" id="tempModeAbsBtn" aria-pressed="true" onclick="setTempDisplayMode('abs')">°C</button>
+                        <button type="button" class="toggle-btn" id="tempModeDeltaBtn" aria-pressed="false" onclick="setTempDisplayMode('delta')">ΔT</button>
+                    </div>
+                    <button type="button" class="toggle-btn active" id="phaseBandsBtn" aria-pressed="true" onclick="togglePhaseBands()">Phases</button>
+                    <button type="button" class="toggle-btn" id="resetZoomBtn" onclick="resetZoom()">Reset zoom</button>
+                </div>
             </div>
-            <div id="statsBox">Calculating statistics…</div>
+            <div id="statsBox"></div>
           </div>
-          <div id="compareStatsBox">Calculating comparison statistics…</div>
-          <div id="modeSummary" style="display:none;background:#f8f9fa;padding:10px 15px;border-radius:6px;margin-bottom:10px"></div>
+          <div id="compareToolbar" class="compare-toolbar" style="display:none">
+            <div class="compare-toolbar-group">
+                <span class="tool-label">Channel</span>
+                <button type="button" class="toggle-btn active" id="cmpChIr" aria-pressed="true" onclick="setCompareChannel('ir')">IR</button>
+                <button type="button" class="toggle-btn" id="cmpChTc" aria-pressed="false" onclick="setCompareChannel('tc')">TC</button>
+                <button type="button" class="toggle-btn" id="cmpChLux" aria-pressed="false" onclick="setCompareChannel('lux')">Lux</button>
+            </div>
+            <div class="compare-toolbar-group">
+                <span class="tool-label">Scale</span>
+                <button type="button" class="toggle-btn active" id="cmpTempAbs" aria-pressed="true" onclick="setTempDisplayMode('abs')">°C</button>
+                <button type="button" class="toggle-btn" id="cmpTempDelta" aria-pressed="false" onclick="setTempDisplayMode('delta')">ΔT</button>
+                <button type="button" class="toggle-btn" id="cmpResetZoomBtn" onclick="resetZoom()">Reset zoom</button>
+            </div>
+          </div>
+          <div id="compareStatsBox"></div>
+          <div id="modeSummary" class="mode-summary-banner" style="display:none"></div>
           <div class="chart-container"><canvas id="analysisChart" ondblclick="resetZoom()"></canvas></div>
-          <div class="debug-action"><button onclick="toggleDebug()">Show debug log</button></div>
+          <div id="chartActionBar" class="chart-action-bar">
+            <div class="chart-action-left">
+                <span class="zoom-hint">Ctrl + scroll to zoom · drag to pan · double-click to reset</span>
+                <div class="mobile-quick-controls">
+                    <button type="button" class="toggle-btn active" id="mobTempAbsBtn" aria-pressed="true" onclick="setTempDisplayMode('abs')">°C</button>
+                    <button type="button" class="toggle-btn" id="mobTempDeltaBtn" aria-pressed="false" onclick="setTempDisplayMode('delta')">ΔT</button>
+                    <button type="button" class="toggle-btn" id="mobResetZoomBtn" onclick="resetZoom()">Reset zoom</button>
+                </div>
+            </div>
+            <div class="chart-action-right">
+                <button id="exportPngBtn" type="button" class="btn-export-summary" onclick="exportChartPng()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> Save PNG</button>
+                <button id="copyStatsBtn" type="button" class="btn-export-summary" onclick="copyStatsToClipboard()">Copy stats</button>
+            </div>
+          </div>
+          <div id="cycleBreakdownPanel" class="cycle-breakdown-panel" style="display:none"></div>
+          <div class="debug-action"><button type="button" onclick="toggleDebug()">Show debug log</button></div>
           <div id="debugBox">System Ready...</div>
-          <div id="noticeBar" role="alert" aria-live="assertive" hidden style="margin-top:10px;padding:10px 14px;border-radius:6px;background:#fff4e5;color:#8a5a00;border:1px solid #f0c36d;font-size:.9rem;"></div>
+          <div id="noticeBar" role="alert" aria-live="assertive" hidden class="notice-bar"></div>
         </div>
       </main>
     </div>
 </div>
 <script>
-var allExperiments = []; var chartInstance = null; var currentData = null; var currentExpName = '';
-var lastAdvancedSummary = null; var lastCompareSummary = null;
-const COLORS = ['#007bff', '#dc3545', '#28a745', '#fd7e14', '#6610f2', '#17a2b8', '#e83e8c'];
-function log(msg) { var out = document.getElementById('debugBox'); var t = new Date().toLocaleTimeString(); out.innerHTML += `<div>[${t}] ${msg}</div>`; out.scrollTop = out.scrollHeight; }
-function toggleDebug() { var x = document.getElementById('debugBox'); x.style.display = x.style.display==='none'?'block':'none'; }
+var allExperiments = [];
+var filteredExperiments = [];
+var selectedIds = new Set();
+var experimentTraceCache = new Map();
+var chartInstance = null;
+var currentData = null;
+var currentExpId = null;
+var currentExpName = '';
+var currentViewMode = 'expanded';
+var tempDisplayMode = 'abs';
+var compareChannel = 'ir';
+var showPhaseBands = true;
+var excludedCycles = new Set();
+var lastAdvancedSummary = null;
+var lastCompareSummary = null;
+var lastCompareRawRuns = [];
+var archiveLoadState = 'loading';
+var experimentsFetchSeq = 0;
+var detailFetchSeq = 0;
+var analysisFetchSeq = 0;
+var savedListScrollTop = 0;
+var savedPageScrollY = 0;
+var currentSort = { key: null, dir: 'desc' };
+
+function log(msg) {
+    var out = document.getElementById('debugBox');
+    if (!out) return;
+    var row = document.createElement('div');
+    row.textContent = '[' + new Date().toLocaleTimeString() + '] ' + String(msg);
+    out.appendChild(row);
+    out.scrollTop = out.scrollHeight;
+}
+function toggleDebug() {
+    var x = document.getElementById('debugBox');
+    if (!x) return;
+    x.style.display = x.style.display === 'block' ? 'none' : 'block';
+}
 function notify(msg) {
     var n = document.getElementById('noticeBar');
-    if (!n) { try { log('⚠ ' + msg); } catch (e) {} return; }
-    n.textContent = msg; n.hidden = false;
-    clearTimeout(n._t); n._t = setTimeout(function () { n.hidden = true; }, 6000);
+    if (!n) { try { log('Warning: ' + msg); } catch (e) {} return; }
+    n.textContent = String(msg);
+    n.hidden = false;
+    clearTimeout(n._t);
+    n._t = setTimeout(function () { n.hidden = true; }, 6000);
 }
-fetch('/api/experiments').then(r => { if(!r.ok) throw new Error('Archive request failed ('+r.status+')'); return r.json(); }).then(d => { allExperiments = d; populateOperators(); renderList(d); }).catch(e => { var list=document.getElementById('sampleList');list.innerHTML='<div class="list-empty">Archive data could not be loaded. Return to the dashboard and check backend status.</div>';log("❌ ERROR Fetch: " + e); });
-function populateOperators() { var ops = [...new Set(allExperiments.map(e => e.operator_name || "Unknown"))]; var s = document.getElementById('operatorSelect'); ops.forEach(op => { var o = document.createElement('option'); o.value=op; o.innerText=op; s.appendChild(o); }); }
-function filterSamples() { var op = document.getElementById('operatorSelect').value; var k = document.getElementById('searchBox').value.toLowerCase(); var r = allExperiments.filter(e => (op === 'all' || e.operator_name === op) && String(e.sample_name||'').toLowerCase().includes(k)); renderList(r); }
-function illuminationArchiveLabel(e) { var mode=e.illumination_mode||(e.mode==='FIXED_TEMPERATURE'?'TEMPERATURE_CONTROLLED':'TARGET_LUX');return mode==='MAX_OUTPUT'?'MAX OUTPUT (100% PWM)':mode==='TEMPERATURE_CONTROLLED'?'TEMPERATURE CONTROLLED':'TARGET '+(e.target_lux===null||e.target_lux===undefined?'—':e.target_lux)+' lx'; }
-function modeBadgeLabel(e) { var m=(e.mode||e.experiment_mode||'NORMAL_CYCLIC').replace(/_/g,' '); if(m==='NORMAL CYCLIC')return 'Cyclic';if(m==='FIXED TEMPERATURE')return 'Fixed';if(m==='NATURAL PLATEAU')return 'Plateau';return m; }
-var currentSort={key:null,dir:'desc'};
-function sortExperiments(key) {
-    if(currentSort.key===key){currentSort.dir=currentSort.dir==='desc'?'asc':'desc';}
-    else {currentSort.key=key;currentSort.dir='desc';}
-    var sorted=[].concat(allExperiments).sort(function(a,b){
-        var av=a[key]||'',bv=b[key]||'';
-        if(key==='started_at'){av=new Date(av||0).getTime();bv=new Date(bv||0).getTime();}
-        else if(typeof av==='string'){av=av.toLowerCase();bv=bv.toLowerCase();}
-        if(av<bv)return currentSort.dir==='asc'?-1:1;
-        if(av>bv)return currentSort.dir==='asc'?1:-1;
+function createIconSvg(symbolId) {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'pt-icon');
+    svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS(svgNS, 'use');
+    use.setAttribute('href', '/static/pt-icons.svg#' + symbolId);
+    svg.appendChild(use);
+    return svg;
+}
+function formatFinite(val, digits) {
+    return (typeof val === 'number' && Number.isFinite(val)) ? val.toFixed(digits) : 'n/a';
+}
+function csvNumeric(val) {
+    return (typeof val === 'number' && Number.isFinite(val)) ? String(val) : '';
+}
+function formatArchiveDate(startedAt) {
+    if (!startedAt) return '—';
+    var dt = new Date(startedAt);
+    if (Number.isNaN(dt.getTime())) return String(startedAt).slice(0, 10);
+    var y = dt.getUTCFullYear();
+    var m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    var day = String(dt.getUTCDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+function readToken(name) {
+    try {
+        if (typeof getComputedStyle === 'function' && document.documentElement) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+    } catch (e) {}
+    return '';
+}
+
+function setMobileArchiveView(view) {
+    var layout = document.getElementById('archiveLayout');
+    if (!layout) return;
+    var listEl = document.getElementById('sampleList');
+    var prev = layout.getAttribute('data-mobile-view') || 'list';
+    if (view === 'detail') {
+        if (prev !== 'detail') {
+            savedListScrollTop = listEl ? listEl.scrollTop : 0;
+            savedPageScrollY = window.scrollY || window.pageYOffset || 0;
+        }
+        layout.setAttribute('data-mobile-view', 'detail');
+        if (window.innerWidth < 800 && typeof window.scrollTo === 'function') {
+            window.scrollTo(0, 0);
+        }
+    } else {
+        layout.setAttribute('data-mobile-view', 'list');
+        var restore = function () {
+            if (listEl) listEl.scrollTop = savedListScrollTop;
+            if (window.innerWidth < 800 && typeof window.scrollTo === 'function') {
+                window.scrollTo(0, savedPageScrollY);
+            }
+        };
+        restore();
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+    }
+}
+
+function renderListLoadingState() {
+    var d = document.getElementById('sampleList');
+    if (!d) return;
+    d.textContent = '';
+    var box = document.createElement('div');
+    box.id = 'archiveLoadingState';
+    box.className = 'list-empty archive-state archive-state-loading';
+    box.textContent = 'Loading experiments…';
+    d.appendChild(box);
+}
+
+function renderListErrorState() {
+    var d = document.getElementById('sampleList');
+    if (!d) return;
+    d.textContent = '';
+    var box = document.createElement('div');
+    box.id = 'archiveErrorState';
+    box.className = 'list-empty archive-state archive-state-error';
+    var title = document.createElement('p');
+    title.className = 'archive-state-title';
+    title.textContent = 'Archive data could not be loaded.';
+    var detail = document.createElement('p');
+    detail.className = 'archive-state-detail';
+    detail.textContent = 'Check backend status and retry loading the archive.';
+    var retryBtn = document.createElement('button');
+    retryBtn.id = 'retryArchiveBtn';
+    retryBtn.type = 'button';
+    retryBtn.className = 'btn btn-exp btn-inline';
+    retryBtn.textContent = 'Retry loading archive';
+    retryBtn.addEventListener('click', loadExperiments);
+    box.appendChild(title);
+    box.appendChild(detail);
+    box.appendChild(retryBtn);
+    d.appendChild(box);
+}
+
+function loadExperiments() {
+    var seq = ++experimentsFetchSeq;
+    archiveLoadState = 'loading';
+    renderListLoadingState();
+    PTShell.status('archiveStatus', 'Loading archive', 'unknown');
+    updateSelectionActions();
+    return fetch('/api/experiments').then(function (r) {
+        if (!r.ok) throw new Error('Archive request failed (' + r.status + ')');
+        return r.json();
+    }).then(function (d) {
+        if (seq !== experimentsFetchSeq) return;
+        if (!Array.isArray(d)) throw new Error('Invalid archive response');
+        archiveLoadState = 'loaded';
+        allExperiments = d;
+        var validIds = new Set(d.map(function (e) { return String(e.id); }));
+        selectedIds.forEach(function (id) { if (!validIds.has(id)) selectedIds.delete(id); });
+        populateOperators();
+        filterSamples();
+        PTShell.archiveCount(d.length);
+        PTShell.status('archiveStatus', d.length ? 'Archive loaded' : 'Archive empty', 'connected');
+    }).catch(function (e) {
+        if (seq !== experimentsFetchSeq) return;
+        archiveLoadState = 'error';
+        allExperiments = [];
+        filteredExperiments = [];
+        selectedIds.clear();
+        PTShell.archiveCount(null);
+        PTShell.status('archiveStatus', 'Archive unavailable', 'disconnected');
+        renderListErrorState();
+        hideQuickMetrics();
+        updateSelectionActions();
+        log('ERROR Fetch: ' + e);
+    });
+}
+
+function populateOperators() {
+    var s = document.getElementById('operatorSelect');
+    if (!s) return;
+    var prev = s.value || 'all';
+    s.textContent = '';
+    var allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = 'All operators';
+    s.appendChild(allOpt);
+    var seen = new Set();
+    var ops = [];
+    allExperiments.forEach(function (e) {
+        var op = e.operator_name || 'Unknown';
+        if (!seen.has(op)) { seen.add(op); ops.push(op); }
+    });
+    ops.sort(function (a, b) { return a.localeCompare(b); });
+    ops.forEach(function (op) {
+        var o = document.createElement('option');
+        o.value = op;
+        o.textContent = op;
+        s.appendChild(o);
+    });
+    s.value = (prev === 'all' || seen.has(prev)) ? prev : 'all';
+}
+
+function applySort(list) {
+    if (!currentSort.key) return list.slice();
+    var key = currentSort.key;
+    var dir = currentSort.dir === 'asc' ? 1 : -1;
+    return list.slice().sort(function (a, b) {
+        var av = a[key], bv = b[key];
+        if (key === 'started_at') {
+            av = new Date(av || 0).getTime();
+            bv = new Date(bv || 0).getTime();
+        } else if (key === 'id') {
+            av = Number(av || 0);
+            bv = Number(bv || 0);
+        } else {
+            av = String(av || '').toLowerCase();
+            bv = String(bv || '').toLowerCase();
+        }
+        if (av < bv) return -1 * dir;
+        if (av > bv) return 1 * dir;
         return 0;
     });
-    renderList(sorted);
 }
-function renderList(l) {
-    var d=document.getElementById('sampleList');d.textContent='';
-    if(l.length===0){
-        var empty=document.createElement('div');empty.className='list-empty';empty.textContent='No experiments match the current filters.';d.appendChild(empty);updateSelectionActions();return;
-    }
-    var table=document.createElement('table');table.className='exp-table';
-    var thead=document.createElement('thead');
-    var cols=[{key:'id',label:'#'},{key:'sample_name',label:'Sample'},{key:'started_at',label:'Date'},{key:'mode',label:'Mode'},{key:'operator_name',label:'Operator'}];
-    var tr=document.createElement('tr');
-    cols.forEach(function(c){
-        var th=document.createElement('th');
-        th.textContent=c.label;
-        if(currentSort.key===c.key)th.className=currentSort.dir==='asc'?'sorted-asc':'sorted';
-        th.addEventListener('click',function(){sortExperiments(c.key);});
-        tr.appendChild(th);
+
+function filterSamples() {
+    if (archiveLoadState !== 'loaded') return;
+    var opEl = document.getElementById('operatorSelect');
+    var modeEl = document.getElementById('modeFilterSelect');
+    var statusEl = document.getElementById('statusFilterSelect');
+    var searchEl = document.getElementById('searchBox');
+    var op = opEl ? opEl.value : 'all';
+    var modeFilter = modeEl ? modeEl.value : 'all';
+    var statusFilter = statusEl ? statusEl.value : 'all';
+    var k = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    var r = allExperiments.filter(function (e) {
+        var opName = e.operator_name || 'Unknown';
+        var opMatch = (op === 'all' || opName === op);
+        var rawMode = String(e.mode || e.experiment_mode || 'NORMAL_CYCLIC').toUpperCase();
+        var modeMatch = (modeFilter === 'all' || rawMode === modeFilter);
+        var rawStatus = String(e.status || 'COMPLETED').toUpperCase();
+        var statusMatch = true;
+        if (statusFilter === 'COMPLETED') statusMatch = (rawStatus === 'COMPLETED');
+        else if (statusFilter === 'ABORTED') statusMatch = (rawStatus === 'ABORTED' || rawStatus === 'STOPPED');
+        var sampleMatch = String(e.sample_name || '').toLowerCase().includes(k) ||
+            opName.toLowerCase().includes(k) ||
+            String(e.id || '').includes(k);
+        return opMatch && modeMatch && statusMatch && sampleMatch;
     });
-    thead.appendChild(tr);table.appendChild(thead);
-    var tbody=document.createElement('tbody');
-    l.forEach(function(e){
-        var row=document.createElement('tr');
-        var chk=document.createElement('input');chk.type='checkbox';chk.className='chk';chk.value=e.id;chk.dataset.name=e.sample_name||'';chk.setAttribute('aria-label','Select '+(e.sample_name||'unnamed'));
-        chk.addEventListener('change',updateSelectionActions);
-        chk.addEventListener('click',function(ev){ev.stopPropagation();});
-        var tdChk=document.createElement('td');tdChk.appendChild(chk);row.appendChild(tdChk);
-        var tdName=document.createElement('td');tdName.textContent=e.sample_name||'Unnamed';tdName.style.fontWeight='600';tdName.style.color='var(--navy)';row.appendChild(tdName);
-        var tdDate=document.createElement('td');tdDate.textContent=new Date(e.started_at).toLocaleDateString();tdDate.style.color='var(--muted)';tdDate.style.fontSize='.82rem';row.appendChild(tdDate);
-        var tdMode=document.createElement('td');tdMode.className='mode-badge';var badge=document.createElement('span');badge.className='badge-mode';badge.textContent=modeBadgeLabel(e);tdMode.appendChild(badge);row.appendChild(tdMode);
-        var tdOp=document.createElement('td');tdOp.textContent=e.operator_name||'Anon';tdOp.style.color='var(--muted)';tdOp.style.fontSize='.82rem';row.appendChild(tdOp);
-        row.addEventListener('click',function(ev){if(ev.target.tagName!=='INPUT'){chk.checked=!chk.checked;chk.dispatchEvent(new Event('change'));}});
-        if(chk.checked)row.classList.add('selected');
-        tbody.appendChild(row);
+    filteredExperiments = applySort(r);
+    renderList(filteredExperiments);
+    updatePrevNextButtons();
+}
+
+function clearFilters() {
+    var opEl = document.getElementById('operatorSelect');
+    var modeEl = document.getElementById('modeFilterSelect');
+    var statusEl = document.getElementById('statusFilterSelect');
+    var searchEl = document.getElementById('searchBox');
+    if (opEl) opEl.value = 'all';
+    if (modeEl) modeEl.value = 'all';
+    if (statusEl) statusEl.value = 'all';
+    if (searchEl) searchEl.value = '';
+    filterSamples();
+}
+
+function clearSelection() {
+    selectedIds.clear();
+    var chks = document.querySelectorAll('.chk');
+    chks.forEach(function (chk) {
+        chk.checked = false;
+        if (chk.closest) {
+            var tr = chk.closest('tr');
+            if (tr) tr.classList.remove('selected');
+        }
     });
-    table.appendChild(tbody);d.appendChild(table);
     updateSelectionActions();
 }
-function updateSelectionActions(){
-    var chks=document.querySelectorAll('.chk:checked'),n=chks.length;
-    document.getElementById('selectionSummary').textContent=n+' selected';
-    document.getElementById('compareBtn').disabled=n<1;document.getElementById('analysisBtn').disabled=n!==1;document.getElementById('csvBtn').disabled=n<1;
-    if(n===1){var eid=chks[0].value;loadExpQuickMetrics(eid);}else{hideQuickMetrics();}
+
+function applySortSelect() {
+    var sel = document.getElementById('sortSelect');
+    var v = sel ? sel.value : 'default';
+    var map = {
+        default: { key: null, dir: 'desc' },
+        started_desc: { key: 'started_at', dir: 'desc' },
+        started_asc: { key: 'started_at', dir: 'asc' },
+        sample_asc: { key: 'sample_name', dir: 'asc' },
+        sample_desc: { key: 'sample_name', dir: 'desc' },
+        mode_asc: { key: 'mode', dir: 'asc' },
+        operator_asc: { key: 'operator_name', dir: 'asc' },
+        id_desc: { key: 'id', dir: 'desc' }
+    };
+    currentSort = map[v] || { key: null, dir: 'desc' };
+    filterSamples();
 }
-function hideQuickMetrics(){var q=document.getElementById('quickMetricsPanel');if(q)q.style.display='none';}
-function loadExpQuickMetrics(expId){
-    fetch('/api/experiment/'+expId).then(r=>r.json()).then(d=>{
-        var rows=Array.isArray(d)?d:(d.data||d.readings||[]);
-        if(!rows||!rows.length){hideQuickMetrics();return;}
-        var kIR=getColumnName(rows[0],['ir_temp','IR_Temp','ir']),kTC=getColumnName(rows[0],['tc_temp','TC_Temp','tc']);
-        var kCyc=getColumnName(rows[0],['cycle_num','Cycle','cycle']),kTime=getColumnName(rows[0],['total_time','TotalTime','time']);
-        var kState=getColumnName(rows[0],['state_label','State','state']);
-        var maxT=0,minT=Infinity,maxLux=0,totalRuntime=rows[rows.length-1][kTime]-rows[0][kTime];
-        var cycles=new Set();
-        rows.forEach(function(r){
-            var ir=parseFloat(r[kIR]),tc=parseFloat(r[kTC]),lux=parseFloat(r.current_lux||r.lux||0);
-            if(Number.isFinite(ir)){if(ir>maxT)maxT=ir;if(ir<minT)minT=ir;}
-            if(Number.isFinite(tc)){if(tc>maxT)maxT=tc;if(tc<minT)minT=tc;}
-            if(Number.isFinite(lux)&&lux>maxLux)maxLux=lux;
-            var c=parseInt(r[kCyc]);if(Number.isFinite(c)&&c>=0)cycles.add(c);
-        });
-        var runtimeS=Math.round(totalRuntime),runtimeMins=Math.floor(runtimeS/60),runtimeSecs=runtimeS%60;
-        var runtimeStr=runtimeMins+'m '+runtimeSecs+'s';
-        var panel=document.getElementById('quickMetricsPanel');
-        if(!panel){
-            panel=document.createElement('div');panel.id='quickMetricsPanel';panel.className='quick-metrics';
-            var ws=document.getElementById('analysisWorkspace');
-            if(ws)ws.insertBefore(panel,ws.firstChild);
+
+function sortExperiments(key) {
+    if (currentSort.key === key) {
+        currentSort.dir = currentSort.dir === 'desc' ? 'asc' : 'desc';
+    } else {
+        currentSort.key = key;
+        currentSort.dir = (key === 'sample_name' || key === 'operator_name' || key === 'mode') ? 'asc' : 'desc';
+    }
+    var sel = document.getElementById('sortSelect');
+    if (sel) {
+        var reverseKey = key === 'started_at' ? ('started_' + currentSort.dir)
+            : key === 'sample_name' ? ('sample_' + currentSort.dir)
+            : key === 'mode' ? 'mode_asc'
+            : key === 'operator_name' ? 'operator_asc'
+            : key === 'id' ? 'id_desc' : 'default';
+        if ([].some.call(sel.options, function (o) { return o.value === reverseKey; })) {
+            sel.value = reverseKey;
         }
-        panel.style.display='flex';
-        panel.innerHTML='<div class="quick-metric"><div class="qm-label">Max Temp</div><div class="qm-value">'+(Number.isFinite(maxT)?maxT.toFixed(1)+' °C':'—')+'</div></div>'+
-            '<div class="quick-metric"><div class="qm-label">Min Temp</div><div class="qm-value">'+(Number.isFinite(minT)&&minT<Infinity?minT.toFixed(1)+' °C':'—')+'</div></div>'+
-            '<div class="quick-metric"><div class="qm-label">Cycles</div><div class="qm-value">'+cycles.size+'</div></div>'+
-            '<div class="quick-metric"><div class="qm-label">Runtime</div><div class="qm-value">'+runtimeStr+'</div></div>'+
-            '<div class="quick-metric"><div class="qm-label">Max Lux</div><div class="qm-value">'+(Number.isFinite(maxLux)&&maxLux>0?Math.round(maxLux).toLocaleString()+' lx':'—')+'</div></div>';
-    }).catch(function(){hideQuickMetrics();});
+    }
+    filterSamples();
 }
-function showAnalysisWorkspace(){document.getElementById('analysisEmpty').hidden=true;document.getElementById('analysisWorkspace').hidden=false;}
-function holdOnlyData(data) { return data.filter(function(r){ var s=String(r.state_label||r.state||'').toUpperCase(); return s.includes('HOLD') || s.includes('PLATEAU_HOLD'); }); }
-function showModeSummary(meta, rows) { /* FIXED_TEMPERATURE / NATURAL_PLATEAU */ var mode=(meta&& (meta.mode||meta.experiment_mode)) || (rows[0]&&(rows[0].mode||rows[0].experiment_mode)) || 'NORMAL_CYCLIC'; var box=document.getElementById('modeSummary'); if(mode==='NORMAL_CYCLIC'){box.style.display='none';return;} var hold=holdOnlyData(rows); var temps=hold.map(r=>parseFloat(r.control_temp)).filter(Number.isFinite); var details=[]; if(temps.length) details.push('Hold mean: '+(temps.reduce((a,b)=>a+b,0)/temps.length).toFixed(2)+' °C (hold-only, n='+temps.length+')'); var plateau=meta&&meta.detected_plateau_temperature; if(plateau!==undefined) details.push('Detected plateau: '+plateau+' °C'); box.textContent='Mode: '+mode.replaceAll('_',' ')+' — '+(mode==='FIXED_TEMPERATURE'?'qualified isothermal hold':'sample-specific plateau detection')+(details.length?' • '+details.join(' • '):''); box.style.display='block'; }
-function getSelected() { var c = document.querySelectorAll('.chk:checked'); var r = []; c.forEach(i => r.push({id: i.value, name: i.getAttribute('data-name')})); return r; }
-function getColumnName(r, p) { for (var i = 0; i < p.length; i++) { if (r[p[i]] !== undefined) return p[i]; } return null; }
+
+function illuminationArchiveLabel(e) {
+    var mode = e.illumination_mode || (e.mode === 'FIXED_TEMPERATURE' ? 'TEMPERATURE_CONTROLLED' : 'TARGET_LUX');
+    return mode === 'MAX_OUTPUT' ? 'MAX OUTPUT (100% PWM)'
+        : mode === 'TEMPERATURE_CONTROLLED' ? 'TEMPERATURE CONTROLLED'
+        : 'TARGET ' + (e.target_lux === null || e.target_lux === undefined ? '—' : e.target_lux) + ' lx';
+}
+
+function modeBadgeLabel(e) {
+    var raw = String(e.mode || e.experiment_mode || 'NORMAL_CYCLIC').toUpperCase();
+    if (raw === 'NORMAL_CYCLIC') return 'Cyclic';
+    if (raw === 'FIXED_TEMPERATURE') return 'Fixed';
+    if (raw === 'NATURAL_PLATEAU') return 'Plateau';
+    return raw.replace(/_/g, ' ');
+}
+
+function renderList(l) {
+    var d = document.getElementById('sampleList');
+    if (!d) return;
+    d.textContent = '';
+    if (allExperiments.length === 0) {
+        var emptyAll = document.createElement('div');
+        emptyAll.id = 'archiveEmptyState';
+        emptyAll.className = 'list-empty archive-state archive-state-empty';
+        var title = document.createElement('p');
+        title.className = 'archive-state-title';
+        title.textContent = 'No archived experiments yet.';
+        var detail = document.createElement('p');
+        detail.className = 'archive-state-detail';
+        detail.textContent = 'Completed and aborted runs will appear here once recorded.';
+        emptyAll.appendChild(title);
+        emptyAll.appendChild(detail);
+        d.appendChild(emptyAll);
+        updateSelectionActions();
+        return;
+    }
+    if (l.length === 0) {
+        var emptyFiltered = document.createElement('div');
+        emptyFiltered.id = 'archiveFilteredEmpty';
+        emptyFiltered.className = 'list-empty archive-state archive-state-filtered';
+        var fTitle = document.createElement('p');
+        fTitle.className = 'archive-state-title';
+        fTitle.textContent = 'No experiments match the current filters.';
+        var fDetail = document.createElement('p');
+        fDetail.className = 'archive-state-detail';
+        fDetail.textContent = 'Adjust operator, mode, status, or sample search criteria to see archived runs.';
+        var clearBtn = document.createElement('button');
+        clearBtn.id = 'clearFiltersBtn';
+        clearBtn.type = 'button';
+        clearBtn.className = 'btn btn-exp btn-inline';
+        clearBtn.textContent = 'Clear filters';
+        clearBtn.addEventListener('click', clearFilters);
+        emptyFiltered.appendChild(fTitle);
+        emptyFiltered.appendChild(fDetail);
+        emptyFiltered.appendChild(clearBtn);
+        d.appendChild(emptyFiltered);
+        updateSelectionActions();
+        return;
+    }
+    var table = document.createElement('table');
+    table.className = 'exp-table';
+    var colgroup = document.createElement('colgroup');
+    ['col-chk', 'col-sample', 'col-date', 'col-mode'].forEach(function (cls) {
+        var col = document.createElement('col');
+        col.className = cls;
+        colgroup.appendChild(col);
+    });
+    table.appendChild(colgroup);
+
+    var thead = document.createElement('thead');
+    var cols = [
+        { key: 'id', label: '#' },
+        { key: 'sample_name', label: 'Sample' },
+        { key: 'started_at', label: 'Date' },
+        { key: 'mode', label: 'Mode' }
+    ];
+    var tr = document.createElement('tr');
+    cols.forEach(function (c) {
+        var th = document.createElement('th');
+        th.textContent = c.label;
+        if (currentSort.key === c.key) {
+            th.className = currentSort.dir === 'asc' ? 'sorted-asc' : 'sorted';
+            th.setAttribute('aria-sort', currentSort.dir === 'asc' ? 'ascending' : 'descending');
+        }
+        th.addEventListener('click', function () { sortExperiments(c.key); });
+        tr.appendChild(th);
+    });
+    thead.appendChild(tr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    l.forEach(function (e) {
+        var idStr = String(e.id);
+        var sampleText = e.sample_name || 'Unnamed';
+        var opText = e.operator_name || 'Unknown';
+        var rawMode = String(e.mode || e.experiment_mode || 'NORMAL_CYCLIC').toUpperCase();
+        var rawStatus = String(e.status || '').toUpperCase();
+        var row = document.createElement('tr');
+        row.dataset.expId = idStr;
+
+        var chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'chk';
+        chk.value = idStr;
+        chk.dataset.name = e.sample_name || '';
+        chk.setAttribute('aria-label', 'Select ' + (e.sample_name || 'unnamed'));
+        chk.checked = selectedIds.has(idStr);
+        chk.addEventListener('change', function () {
+            if (chk.checked) selectedIds.add(idStr);
+            else selectedIds.delete(idStr);
+            row.classList.toggle('selected', chk.checked);
+            updateSelectionActions();
+        });
+        chk.addEventListener('click', function (ev) { ev.stopPropagation(); });
+
+        var tdChk = document.createElement('td');
+        tdChk.appendChild(chk);
+        row.appendChild(tdChk);
+
+        var tdName = document.createElement('td');
+        tdName.className = 'exp-sample-cell';
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'exp-sample-name';
+        nameSpan.textContent = sampleText;
+        nameSpan.title = sampleText;
+        var subRow = document.createElement('span');
+        subRow.className = 'exp-sample-sub';
+        var metaSpan = document.createElement('span');
+        metaSpan.className = 'exp-sample-meta';
+        metaSpan.textContent = '#' + idStr + ' · ' + opText;
+        metaSpan.title = opText;
+        subRow.appendChild(metaSpan);
+        if (rawStatus === 'ABORTED' || rawStatus === 'STOPPED') {
+            var stTag = document.createElement('span');
+            stTag.className = 'exp-status-tag';
+            stTag.textContent = rawStatus === 'STOPPED' ? 'Stopped' : 'Aborted';
+            subRow.appendChild(stTag);
+        }
+        tdName.appendChild(nameSpan);
+        tdName.appendChild(subRow);
+        row.appendChild(tdName);
+
+        var tdDate = document.createElement('td');
+        tdDate.className = 'exp-date-cell';
+        tdDate.textContent = formatArchiveDate(e.started_at);
+        row.appendChild(tdDate);
+
+        var tdMode = document.createElement('td');
+        tdMode.className = 'mode-badge';
+        var badge = document.createElement('span');
+        badge.className = 'badge-mode';
+        badge.dataset.mode = rawMode;
+        badge.textContent = modeBadgeLabel(e);
+        tdMode.appendChild(badge);
+        row.appendChild(tdMode);
+
+        row.addEventListener('click', function (ev) {
+            if (ev.target && ev.target.tagName === 'INPUT') return;
+            inspectExperiment(idStr);
+        });
+        if (chk.checked) row.classList.add('selected');
+        if (currentExpId !== null && String(currentExpId) === idStr) row.classList.add('inspecting');
+        tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    d.appendChild(table);
+    updateSelectionActions();
+}
+
+function syncRowInspectHighlight() {
+    var rows = document.querySelectorAll('#sampleList tbody tr');
+    rows.forEach(function (tr) {
+        var active = currentExpId !== null && tr.dataset.expId === String(currentExpId);
+        tr.classList.toggle('inspecting', active);
+    });
+}
+
+function updateSelectionActions() {
+    var skipQuickFetch = Boolean(arguments[0]);
+    var chks = document.querySelectorAll('.chk:checked'), n = chks.length;
+    var summaryEl = document.getElementById('selectionSummary');
+    if (summaryEl) summaryEl.textContent = n + ' selected';
+    var clearBtn = document.getElementById('clearSelectionBtn');
+    if (clearBtn) clearBtn.hidden = n < 1;
+    document.getElementById('compareBtn').disabled = n < 1;
+    document.getElementById('analysisBtn').disabled=n!==1;
+    document.getElementById('csvBtn').disabled = n < 1;
+    if (skipQuickFetch) return;
+    if (n === 1) {
+        var eid = chks[0].value;
+        loadExpQuickMetrics(eid);
+    } else {
+        hideQuickMetrics();
+    }
+}
+
+function hideQuickMetrics() {
+    detailFetchSeq++;
+    var q = document.getElementById('quickMetricsPanel');
+    if (q) {
+        q.style.display = 'none';
+        delete q.dataset.expId;
+    }
+}
+
+function computeBaselineTemp(rows, kTemp, kState) {
+    if (!rows || !rows.length || !kTemp) return NaN;
+    var preVals = [];
+    if (kState) {
+        rows.forEach(function (r) {
+            var s = String(r[kState] || '').toUpperCase();
+            if (s.includes('PRE')) {
+                var v = parseFloat(r[kTemp]);
+                if (Number.isFinite(v)) preVals.push(v);
+            }
+        });
+    }
+    if (preVals.length) {
+        return preVals.reduce(function (a, b) { return a + b; }, 0) / preVals.length;
+    }
+    for (var i = 0; i < rows.length; i++) {
+        var first = parseFloat(rows[i][kTemp]);
+        if (Number.isFinite(first)) return first;
+    }
+    return NaN;
+}
+
+function computeQuickMetricsList(rows) {
+    var kIR = getColumnName(rows[0], ['ir_temp', 'IR_Temp', 'ir']);
+    var kTC = getColumnName(rows[0], ['tc_temp', 'TC_Temp', 'tc']);
+    var kCyc = getColumnName(rows[0], ['cycle_num', 'Cycle', 'cycle']);
+    var kTime = getColumnName(rows[0], ['total_time', 'TotalTime', 'time']);
+    var kState = getColumnName(rows[0], ['state_label', 'State', 'state']);
+    var maxT = -Infinity, minT = Infinity, maxIr = -Infinity, maxLux = -Infinity;
+    var tFirst = kTime ? parseFloat(rows[0][kTime]) : NaN;
+    var tLast = kTime ? parseFloat(rows[rows.length - 1][kTime]) : NaN;
+    var totalRuntime = (Number.isFinite(tFirst) && Number.isFinite(tLast)) ? Math.max(0, tLast - tFirst) : NaN;
+    var cycles = new Set();
+    rows.forEach(function (r) {
+        var ir = kIR ? parseFloat(r[kIR]) : NaN;
+        var tc = kTC ? parseFloat(r[kTC]) : NaN;
+        var rawLux = (r.current_lux !== undefined && r.current_lux !== null) ? r.current_lux : r.lux;
+        var lux = (rawLux !== undefined && rawLux !== null && rawLux !== '') ? parseFloat(rawLux) : NaN;
+        if (Number.isFinite(ir)) {
+            if (ir > maxT) maxT = ir;
+            if (ir < minT) minT = ir;
+            if (ir > maxIr) maxIr = ir;
+        }
+        if (Number.isFinite(tc)) {
+            if (tc > maxT) maxT = tc;
+            if (tc < minT) minT = tc;
+        }
+        if (Number.isFinite(lux) && lux > maxLux) maxLux = lux;
+        var c = kCyc ? parseInt(r[kCyc], 10) : NaN;
+        if (Number.isFinite(c) && c >= 0) cycles.add(c);
+    });
+    var baseIr = computeBaselineTemp(rows, kIR, kState);
+    var deltaIr = (Number.isFinite(maxIr) && Number.isFinite(baseIr)) ? (maxIr - baseIr) : NaN;
+    var runtimeStr = '—';
+    if (Number.isFinite(totalRuntime)) {
+        var runtimeS = Math.round(totalRuntime);
+        runtimeStr = Math.floor(runtimeS / 60) + 'm ' + (runtimeS % 60) + 's';
+    }
+    return [
+        { label: 'Max Temp', value: Number.isFinite(maxT) ? maxT.toFixed(1) + ' °C' : '—' },
+        { label: 'ΔT (IR)', value: Number.isFinite(deltaIr) ? '+' + deltaIr.toFixed(1) + ' °C' : '—' },
+        { label: 'Min Temp', value: Number.isFinite(minT) ? minT.toFixed(1) + ' °C' : '—' },
+        { label: 'Cycles', value: String(cycles.size) },
+        { label: 'Runtime', value: runtimeStr },
+        { label: 'Max Lux', value: Number.isFinite(maxLux) ? Math.round(maxLux).toLocaleString() + ' lx' : '—' }
+    ];
+}
+
+function renderQuickMetrics(panel, expId, metrics) {
+    panel.textContent = '';
+    panel.dataset.expId = String(expId);
+    metrics.forEach(function (m) {
+        var card = document.createElement('div');
+        card.className = 'quick-metric';
+        var lbl = document.createElement('div');
+        lbl.className = 'qm-label';
+        lbl.textContent = m.label;
+        var val = document.createElement('div');
+        val.className = 'qm-value';
+        val.textContent = m.value;
+        card.appendChild(lbl);
+        card.appendChild(val);
+        panel.appendChild(card);
+    });
+    panel.style.display = 'grid';
+}
+
+function populateQuickMetricsFromRows(expId, rows) {
+    var panel = document.getElementById('quickMetricsPanel');
+    if (!rows || !rows.length) {
+        if (panel) { panel.style.display = 'none'; delete panel.dataset.expId; }
+        return;
+    }
+    if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'quickMetricsPanel';
+        panel.className = 'quick-metrics';
+        var ws = document.getElementById('analysisWorkspace');
+        if (ws) ws.insertBefore(panel, ws.firstChild);
+    }
+    renderQuickMetrics(panel, expId, computeQuickMetricsList(rows));
+}
+
+function loadExpQuickMetrics(expId) {
+    var seq = ++detailFetchSeq;
+    var targetId = String(expId);
+    return fetch('/api/experiment/' + targetId).then(function (r) {
+        if (!r.ok) throw new Error('Detail request failed (' + r.status + ')');
+        return r.json();
+    }).then(function (d) {
+        if (seq !== detailFetchSeq) return;
+        var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
+        if (rows && rows.length) experimentTraceCache.set(targetId, rows);
+        var chks = document.querySelectorAll('.chk:checked');
+        if (chks.length !== 1 || String(chks[0].value) !== targetId) return;
+        populateQuickMetricsFromRows(targetId, rows);
+    }).catch(function () {
+        if (seq !== detailFetchSeq) return;
+        var q = document.getElementById('quickMetricsPanel');
+        if (q) { q.style.display = 'none'; delete q.dataset.expId; }
+    });
+}
+
+function showAnalysisWorkspace() {
+    document.getElementById('analysisEmpty').hidden = true;
+    document.getElementById('analysisWorkspace').hidden = false;
+}
+
+function renderInspectorHeader(meta, titleText, isCompare) {
+    var bar = document.getElementById('inspectorHeaderBar');
+    var titleEl = document.getElementById('inspectorTitle');
+    var strip = document.getElementById('runMetaStrip');
+    if (!bar || !titleEl || !strip) return;
+    titleEl.textContent = titleText || '';
+    strip.textContent = '';
+    if (!isCompare && meta) {
+        var pills = [
+            '#' + meta.id,
+            meta.operator_name || 'Unknown',
+            formatArchiveDate(meta.started_at),
+            modeBadgeLabel(meta),
+            illuminationArchiveLabel(meta)
+        ];
+        if (meta.target_temperature !== undefined && meta.target_temperature !== null) {
+            pills.push('Setpoint ' + meta.target_temperature + ' °C');
+        }
+        if (meta.hold_duration_s !== undefined && meta.hold_duration_s !== null) {
+            pills.push('Hold ' + meta.hold_duration_s + ' s');
+        }
+        if (meta.status) {
+            pills.push(String(meta.status).toUpperCase());
+        }
+        pills.forEach(function (txt) {
+            var span = document.createElement('span');
+            span.className = 'run-meta-pill';
+            span.textContent = txt;
+            strip.appendChild(span);
+        });
+    } else if (isCompare) {
+        var countSpan = document.createElement('span');
+        countSpan.className = 'run-meta-pill';
+        countSpan.textContent = 'Elapsed-time overlay · IR / TC / Lux';
+        strip.appendChild(countSpan);
+    }
+    bar.style.display = 'flex';
+    var navGroup = bar.querySelector ? bar.querySelector('.nav-step-group') : null;
+    if (navGroup) navGroup.style.display = isCompare ? 'none' : 'inline-flex';
+    updatePrevNextButtons();
+}
+
+function updatePrevNextButtons() {
+    var idx = -1;
+    if (currentExpId !== null) {
+        for (var i = 0; i < filteredExperiments.length; i++) {
+            if (String(filteredExperiments[i].id) === String(currentExpId)) { idx = i; break; }
+        }
+    }
+    var hasPrev = idx > 0;
+    var hasNext = idx >= 0 && idx < filteredExperiments.length - 1;
+    ['prevRunBtn', 'mobilePrevBtn'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.disabled = !hasPrev;
+    });
+    ['nextRunBtn', 'mobileNextBtn'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.disabled = !hasNext;
+    });
+}
+
+function stepInspectRun(delta) {
+    if (!filteredExperiments.length) return;
+    var idx = -1;
+    if (currentExpId !== null) {
+        for (var i = 0; i < filteredExperiments.length; i++) {
+            if (String(filteredExperiments[i].id) === String(currentExpId)) { idx = i; break; }
+        }
+    }
+    var nextIdx = idx === -1 ? 0 : idx + delta;
+    if (nextIdx < 0 || nextIdx >= filteredExperiments.length) return;
+    inspectExperiment(String(filteredExperiments[nextIdx].id));
+}
+
+function holdOnlyData(data) {
+    return data.filter(function (r) {
+        var s = String(r.state_label || r.state || '').toUpperCase();
+        return s.includes('HOLD') || s.includes('PLATEAU_HOLD');
+    });
+}
+function showModeSummary(meta, rows) {
+    /* FIXED_TEMPERATURE / NATURAL_PLATEAU */
+    var mode = (meta && (meta.mode || meta.experiment_mode)) || (rows[0] && (rows[0].mode || rows[0].experiment_mode)) || 'NORMAL_CYCLIC';
+    var box = document.getElementById('modeSummary');
+    if (!box) return;
+    if (mode === 'NORMAL_CYCLIC') { box.style.display = 'none'; return; }
+    var hold = holdOnlyData(rows);
+    var temps = hold.map(function (r) { return parseFloat(r.control_temp); }).filter(Number.isFinite);
+    var details = [];
+    if (temps.length) {
+        details.push('Hold mean: ' + (temps.reduce(function (a, b) { return a + b; }, 0) / temps.length).toFixed(2) + ' °C (hold-only, n=' + temps.length + ')');
+    }
+    var plateau = meta && meta.detected_plateau_temperature;
+    if (plateau !== undefined && plateau !== null) details.push('Detected plateau: ' + plateau + ' °C');
+    box.textContent = 'Mode: ' + String(mode).replaceAll('_', ' ') + ' — ' +
+        (mode === 'FIXED_TEMPERATURE' ? 'qualified isothermal hold' : 'sample-specific plateau detection') +
+        (details.length ? ' • ' + details.join(' • ') : '');
+    box.style.display = 'block';
+}
+function getSelected() {
+    var c = document.querySelectorAll('.chk:checked');
+    var r = [];
+    c.forEach(function (i) { r.push({ id: i.value, name: i.getAttribute('data-name') || '' }); });
+    return r;
+}
+function getColumnName(r, p) {
+    if (!r || typeof r !== 'object') return null;
+    for (var i = 0; i < p.length; i++) {
+        if (r[p[i]] !== undefined) return p[i];
+    }
+    return null;
+}
 
 // NOTE: state-filtering, regression, slope-stats, time-grid interpolation, CI, and the Welch
 // t-test all live in /static/pt-stats.js (window.PTStats) — single source of truth, unit
 // tested in tests/js/pt-stats.test.js. Do not re-add copies of that logic here.
 
-function loadExpAnalysis() {
-    var sel = getSelected(); if(sel.length !== 1) return notify("Please select exactly 1 sample for analysis.");
-    showAnalysisWorkspace();
-    document.getElementById('loading').style.display = 'block'; document.getElementById('analysisTools').style.display = 'block'; document.getElementById('compareStatsBox').style.display = 'none';
-    currentExpName = sel[0].name;
-    fetch(`/api/experiment/${sel[0].id}`).then(r => r.json()).then(d => {
-        document.getElementById('loading').style.display = 'none'; var rows=Array.isArray(d)?d:(d.data||d.readings||[]); if (!rows.length) return notify("No data in this experiment."); currentData = rows; showModeSummary(Array.isArray(d)?allExperiments.find(e=>String(e.id)===String(sel[0].id)):d, rows); switchView('expanded');
-    }).catch(e => { document.getElementById('loading').style.display = 'none'; log(`❌ Error: ${e}`); });
-}
-
-function switchView(mode) {
-    try {
-        ['btnExpanded', 'btnOverlay', 'btnAdvanced'].forEach(id => { document.getElementById(id).className = 'toggle-btn'; });
-        var btnMap = {'expanded': 'btnExpanded', 'overlay': 'btnOverlay', 'advanced': 'btnAdvanced'};
-        document.getElementById(btnMap[mode]).className = 'toggle-btn active';
-        document.getElementById('statsBox').style.display = (mode === 'advanced') ? 'block' : 'none';
-        
-        var kIR = getColumnName(currentData[0], ['ir_temp', 'IR_Temp', 'ir']);
-        var kTC = getColumnName(currentData[0], ['tc_temp', 'TC_Temp', 'tc']);
-        var kCyc = getColumnName(currentData[0], ['cycle_num', 'Cycle', 'cycle']);
-        var kTime = getColumnName(currentData[0], ['total_time', 'TotalTime', 'time']);
-        var kState = getColumnName(currentData[0], ['state_label', 'State', 'state']);
-
-        var ds = []; var xLabel = 'Waktu Total (s)'; var title = '';
-
-        if (mode === 'expanded') {
-            var irData = currentData.map(d => ({x: d[kTime], y: parseFloat(d[kIR])}));
-            var tcData = currentData.map(d => ({x: d[kTime], y: parseFloat(d[kTC])}));
-            ds.push({ label: 'IR Temp', data: irData, borderColor: '#007bff', backgroundColor: '#007bff', pointRadius: 0, tension: 0.3 });
-            ds.push({ label: 'TC Temp', data: tcData, borderColor: '#dc3545', backgroundColor: '#dc3545', borderDash: [5,5], pointRadius: 0, tension: 0.3 });
-            title = `Expanded: ${currentExpName}`;
-        } else if (mode === 'overlay') {
-            var cycles = PTStats.groupDataByCycle(currentData, kCyc); xLabel = 'Relative Time (s)'; title = `Overlay: ${Object.keys(cycles).length} Cycles`;
-            Object.keys(cycles).forEach(cNum => {
-                var cData = cycles[cNum];
-
-                // EXCLUDE PRE_HEAT: Only stack HEATING, COOLING, STABILIZING (see PTStats.isPlottableRow)
-                var filteredData = PTStats.filterPlottable(cData, kState);
-
-                if (filteredData.length === 0) return; // Skip if no data after filtering
-
-                var startT = filteredData[0][kTime]; // Use filtered data start time
-                ds.push({ label: `C${cNum} IR`, data: filteredData.map(d => ({x: d[kTime]-startT, y: parseFloat(d[kIR])})), borderColor: 'rgba(0,123,255,0.4)', borderWidth: 1.5, pointRadius: 0, tension: 0.3 });
-                ds.push({ label: `C${cNum} TC`, data: filteredData.map(d => ({x: d[kTime]-startT, y: parseFloat(d[kTC])})), borderColor: 'rgba(220,53,69,0.4)', borderWidth: 1.5, borderDash:[2,2], pointRadius: 0, tension: 0.3 });
-            });
-        } else if (mode === 'advanced') {
-            xLabel = 'Relative Time (s)'; title = `Statistics & Regression Model (Heating Phase)`;
-            var stats = PTStats.calculateStatistics(currentData, kCyc, kTime, kIR, kTC, kState);
-
-            // --- IR DATA ---
-            ds.push({ label: 'IR Low', data: stats.ir.lower, borderColor: 'transparent', pointRadius: 0, fill: false });
-            ds.push({ label: 'IR High', data: stats.ir.upper, borderColor: 'transparent', backgroundColor: 'rgba(0,123,255,0.2)', pointRadius: 0, fill: '-1' });
-            ds.push({ label: 'IR Mean', data: stats.ir.mean, borderColor: '#007bff', borderWidth: 2.5, pointRadius:0, tension: 0.3 });
-
-            // --- TC DATA (DITAMBAHKAN LAGI) ---
-            ds.push({ label: 'TC Low', data: stats.tc.lower, borderColor: 'transparent', pointRadius: 0, fill: false });
-            ds.push({ label: 'TC High', data: stats.tc.upper, borderColor: 'transparent', backgroundColor: 'rgba(220,53,69,0.2)', pointRadius: 0, fill: '-1' });
-            ds.push({ label: 'TC Mean', data: stats.tc.mean, borderColor: '#dc3545', borderWidth: 2.5, borderDash: [5,5], pointRadius:0, tension: 0.3 });
-
-            // CALCULATE REGRESSION & STATS FOR BOTH
-            var statsIR = PTStats.calculateSlopeStats(currentData, kCyc, kState, kTime, kIR);
-            var statsTC = PTStats.calculateSlopeStats(currentData, kCyc, kState, kTime, kTC);
-            var regIR = PTStats.calculateLinearRegression(currentData, kCyc, kState, kTime, kIR);
-            var regTC = PTStats.calculateLinearRegression(currentData, kCyc, kState, kTime, kTC);
-
-            if (regIR.points.length > 0) ds.push({ label: `Reg IR`, data: regIR.points, borderColor: '#28a745', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
-            if (regTC.points.length > 0) ds.push({ label: `Reg TC`, data: regTC.points, borderColor: '#fd7e14', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
-
-            var tInv = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.inv) ? jStat.studentt.inv : undefined;
-            var ciIR = PTStats.slopeCI95(statsIR, tInv); var ciTC = PTStats.slopeCI95(statsTC, tInv);
-            lastAdvancedSummary = { statsIR, statsTC, regIR, regTC, ciIR, ciTC, expName: currentExpName };
-            document.getElementById('statsBox').innerHTML = `
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; text-align:center;">
-                    <div style="border-right:1px solid #ddd;">
-                        <b style="color:#007bff">IR SENSOR — CYCLE SLOPE STATS (n=${statsIR.n} cycles):</b><br>
-                        Cycle slope mean: <b>${statsIR.mean.toFixed(4)} °C/s</b><br>
-                        Cycle slope SD: <b>± ${statsIR.sd.toFixed(4)}</b><br>
-                        95% CI of mean: <b>${ciIR ? '± ' + ciIR.toFixed(4) : 'n/a (need n≥2)'}</b><br>
-                        <span style="color:#777; font-size:.85em;">Pooled heating R² (visual guide only): ${regIR.r2.toFixed(4)}</span>
-                    </div>
-                    <div>
-                        <b style="color:#dc3545">TC SENSOR — CYCLE SLOPE STATS (n=${statsTC.n} cycles):</b><br>
-                        Cycle slope mean: <b>${statsTC.mean.toFixed(4)} °C/s</b><br>
-                        Cycle slope SD: <b>± ${statsTC.sd.toFixed(4)}</b><br>
-                        95% CI of mean: <b>${ciTC ? '± ' + ciTC.toFixed(4) : 'n/a (need n≥2)'}</b><br>
-                        <span style="color:#777; font-size:.85em;">Pooled heating R² (visual guide only): ${regTC.r2.toFixed(4)}</span>
-                    </div>
-                </div>
-                <div style="margin-top:10px; text-align:right;"><button onclick="exportAnalysisSummary()" style="min-height:32px; padding:4px 10px; border-radius:6px; border:1px solid #8090a0; background:#fff; cursor:pointer; font-size:.8rem;">⬇ Export analysis summary (CSV)</button></div>
-            `;
-        }
-        drawChart(ds, title, xLabel);
-    } catch (err) { log(`❌ Error: ${err.message}`); }
-}
-
-function loadCompare() {
-    var sel = getSelected(); if(sel.length < 1) return notify("Select at least 1 sample to compare.");
-    showAnalysisWorkspace();
-    document.getElementById('analysisTools').style.display = 'none'; document.getElementById('loading').style.display = 'block'; document.getElementById('compareStatsBox').style.display = 'none';
-    Promise.all(sel.map(s => fetch(`/api/experiment/${s.id}`).then(r => r.json()))).then(results => {
-        document.getElementById('loading').style.display = 'none';
-        var ds = []; var compareData = [];
-        results.forEach((data, idx) => {
-            if(!data || data.length===0) return;
-            var kIR = getColumnName(data[0], ['ir_temp', 'IR_Temp', 'ir']);
-            var kTC = getColumnName(data[0], ['tc_temp', 'TC_Temp', 'tc']);
-            var kCyc = getColumnName(data[0], ['cycle_num', 'Cycle', 'cycle']);
-            var kState = getColumnName(data[0], ['state_label', 'State', 'state']);
-            var kTime = getColumnName(data[0], ['total_time', 'TotalTime', 'time']);
-            var col = COLORS[idx % COLORS.length];
-            // Use elapsed time (relative to this experiment's own start) rather than row index,
-            // so experiments with different sampling intervals aren't distorted on the x-axis.
-            var t0 = data.length ? data[0][kTime] : 0;
-            ds.push({ label: sel[idx].name + ' (IR)', borderColor: col, backgroundColor: col, data: data.map(d => ({x: d[kTime]-t0, y: parseFloat(d[kIR])})), pointRadius: 0, tension: 0.3 });
-            var stats = PTStats.calculateSlopeStats(data, kCyc, kState, kTime, kIR);
-            compareData.push({ name: sel[idx].name, stats: stats });
-        });
-        lastCompareSummary = null;
-        if (compareData.length === 2) {
-            var sA = compareData[0].stats, sB = compareData[1].stats;
-            var A = sA.slopes, B = sB.slopes;
-            var minN = Math.min(sA.n, sB.n);
-            var tCdf = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.cdf) ? jStat.studentt.cdf : undefined;
-            if (minN < 3) {
-                var box = document.getElementById('compareStatsBox'); box.style.display = 'block';
-                box.innerHTML = `<b>⚖️ Statistical Significance Test:</b><br>Insufficient cycles for a reliable test (Sample A n=${sA.n}, Sample B n=${sB.n}; need n≥3 each). Slope means shown for reference only:<br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b> (SD ± ${sA.sd.toFixed(4)}, n=${sA.n})<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b> (SD ± ${sB.sd.toFixed(4)}, n=${sB.n})`;
-                lastCompareSummary = { compareData, result: null, insufficientN: true };
-            } else {
-                var result = PTStats.welchTTest(A, B, tCdf);
-                var box = document.getElementById('compareStatsBox'); box.style.display = 'block';
-                lastCompareSummary = { compareData, result, insufficientN: false };
-                if (!result || result.p === null) {
-                    box.innerHTML = `<b>⚖️ Welch's Two-Sample T-Test:</b><br>Could not compute (degenerate variance or missing t-distribution CDF).<br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b>, SD ± ${sA.sd.toFixed(4)}, n=${sA.n} cycles<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b>, SD ± ${sB.sd.toFixed(4)}, n=${sB.n} cycles`;
-                } else {
-                    var pVal = result.p;
-                    var sig = pVal < 0.05 ? '<span class="badge-sig">SIGNIFICANT</span>' : '<span class="badge-insig">NOT SIGNIFICANT</span>';
-                    box.innerHTML = `<b>⚖️ Welch's Two-Sample T-Test (cycle slopes, unequal variances assumed):</b><br>Sample A (${compareData[0].name}): Mean Slope = <b>${sA.mean.toFixed(4)}</b>, SD ± ${sA.sd.toFixed(4)}, n=${sA.n} cycles<br>Sample B (${compareData[1].name}): Mean Slope = <b>${sB.mean.toFixed(4)}</b>, SD ± ${sB.sd.toFixed(4)}, n=${sB.n} cycles<br>t = ${result.t.toFixed(4)}, df = ${result.df.toFixed(2)}<br>P-Value = <b>${pVal.toFixed(4)}</b> (${sig})<br><span style="font-size:.85em; color:#555;">Note: with small n, treat p-value as indicative rather than conclusive.</span>`;
-                }
-            }
-        }
-        drawChart(ds, "Compare Samples", "Relative Time (s)");
-        var expBtnHost = document.getElementById('compareStatsBox');
-        if (expBtnHost.style.display === 'block') {
-            var expBtn = document.createElement('div');
-            expBtn.style.marginTop = '10px'; expBtn.style.textAlign = 'right';
-            expBtn.innerHTML = '<button onclick="exportCompareSummary()" style="min-height:32px; padding:4px 10px; border-radius:6px; border:1px solid #8090a0; background:#fff; cursor:pointer; font-size:.8rem;">⬇ Export comparison summary (CSV)</button>';
-            expBtnHost.appendChild(expBtn);
-        }
+function setViewButtonStates(activeId) {
+    ['btnExpanded', 'btnOverlay', 'btnAdvanced'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (!b) return;
+        var active = (id === activeId);
+        b.className = active ? 'toggle-btn active' : 'toggle-btn';
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 }
 
-// --- Phase 4: export analysis/comparison summaries as CSV for thesis-facing use ---
-function csvEscape(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function syncModeControlButtons() {
+    var isDelta = tempDisplayMode === 'delta';
+    [
+        ['tempModeAbsBtn', !isDelta],
+        ['tempModeDeltaBtn', isDelta],
+        ['cmpTempAbs', !isDelta],
+        ['cmpTempDelta', isDelta],
+        ['mobTempAbsBtn', !isDelta],
+        ['mobTempDeltaBtn', isDelta]
+    ].forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (!el) return;
+        el.className = pair[1] ? 'toggle-btn active' : 'toggle-btn';
+        el.setAttribute('aria-pressed', pair[1] ? 'true' : 'false');
+    });
+    var pb = document.getElementById('phaseBandsBtn');
+    if (pb) {
+        pb.className = showPhaseBands ? 'toggle-btn active' : 'toggle-btn';
+        pb.setAttribute('aria-pressed', showPhaseBands ? 'true' : 'false');
+    }
+    [
+        ['cmpChIr', compareChannel === 'ir'],
+        ['cmpChTc', compareChannel === 'tc'],
+        ['cmpChLux', compareChannel === 'lux']
+    ].forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (!el) return;
+        el.className = pair[1] ? 'toggle-btn active' : 'toggle-btn';
+        el.setAttribute('aria-pressed', pair[1] ? 'true' : 'false');
+    });
+}
+
+function setTempDisplayMode(mode) {
+    tempDisplayMode = (mode === 'delta') ? 'delta' : 'abs';
+    syncModeControlButtons();
+    var ws = document.getElementById('analysisWorkspace');
+    if (!ws || ws.hidden) return;
+    if (ws.dataset.analysisMode === 'compare') {
+        renderCompareChartFromCache();
+    } else if (currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function togglePhaseBands() {
+    showPhaseBands = !showPhaseBands;
+    syncModeControlButtons();
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws && !ws.hidden && ws.dataset.analysisMode === 'single' && currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function setCompareChannel(ch) {
+    compareChannel = (ch === 'tc' || ch === 'lux') ? ch : 'ir';
+    syncModeControlButtons();
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws && !ws.hidden && ws.dataset.analysisMode === 'compare') {
+        renderCompareChartFromCache();
+    }
+}
+
+function getActiveCycleRows(rows) {
+    var src = rows || currentData || [];
+    if (!src.length || excludedCycles.size === 0) return src;
+    var kCyc = getColumnName(src[0], ['cycle_num', 'Cycle', 'cycle']);
+    if (!kCyc) return src;
+    return src.filter(function (r) { return !excludedCycles.has(String(r[kCyc])); });
+}
+
+function computeCycleMetrics(rows) {
+    if (!rows || !rows.length) return [];
+    var kIR = getColumnName(rows[0], ['ir_temp', 'IR_Temp', 'ir']);
+    var kTC = getColumnName(rows[0], ['tc_temp', 'TC_Temp', 'tc']);
+    var kCyc = getColumnName(rows[0], ['cycle_num', 'Cycle', 'cycle']);
+    var kTime = getColumnName(rows[0], ['total_time', 'TotalTime', 'time']);
+    var kState = getColumnName(rows[0], ['state_label', 'State', 'state']);
+    if (!kCyc) return [];
+    var cycles = PTStats.groupDataByCycle(rows, kCyc);
+    var keys = Object.keys(cycles).sort(function (a, b) { return Number(a) - Number(b); });
+    return keys.map(function (cKey) {
+        var cRows = cycles[cKey];
+        var plottable = PTStats.filterPlottable(cRows, kState);
+        var baseIr = computeBaselineTemp(cRows, kIR, kState);
+        var baseTc = computeBaselineTemp(cRows, kTC, kState);
+        var peakIr = -Infinity, peakTc = -Infinity;
+        var luxVals = [];
+        (plottable.length ? plottable : cRows).forEach(function (r) {
+            var ir = kIR ? parseFloat(r[kIR]) : NaN;
+            var tc = kTC ? parseFloat(r[kTC]) : NaN;
+            if (Number.isFinite(ir) && ir > peakIr) peakIr = ir;
+            if (Number.isFinite(tc) && tc > peakTc) peakTc = tc;
+            var rawL = (r.current_lux !== undefined && r.current_lux !== null) ? r.current_lux : r.lux;
+            var lx = (rawL !== undefined && rawL !== null && rawL !== '') ? parseFloat(rawL) : NaN;
+            if (Number.isFinite(lx) && lx > 0) luxVals.push(lx);
+        });
+        var sIR = PTStats.calculateSlopeStats(cRows, kCyc, kState, kTime, kIR);
+        var sTC = PTStats.calculateSlopeStats(cRows, kCyc, kState, kTime, kTC);
+        var regIR = PTStats.calculateLinearRegression(cRows, kCyc, kState, kTime, kIR);
+        return {
+            cycle: cKey,
+            tStartIr: baseIr,
+            tPeakIr: Number.isFinite(peakIr) ? peakIr : NaN,
+            deltaIr: (Number.isFinite(peakIr) && Number.isFinite(baseIr)) ? (peakIr - baseIr) : NaN,
+            deltaTc: (Number.isFinite(peakTc) && Number.isFinite(baseTc)) ? (peakTc - baseTc) : NaN,
+            irSlope: sIR.n > 0 ? sIR.mean : NaN,
+            irR2: sIR.n > 0 ? regIR.r2 : NaN,
+            tcSlope: sTC.n > 0 ? sTC.mean : NaN,
+            meanLux: luxVals.length ? (luxVals.reduce(function (a, b) { return a + b; }, 0) / luxVals.length) : NaN
+        };
+    });
+}
+
+function toggleCycleExclusion(cycleKey) {
+    var key = String(cycleKey);
+    if (excludedCycles.has(key)) excludedCycles.delete(key);
+    else excludedCycles.add(key);
+    renderCycleBreakdown(currentData);
+    if (currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function resetExcludedCycles() {
+    if (excludedCycles.size === 0) return;
+    excludedCycles.clear();
+    renderCycleBreakdown(currentData);
+    if (currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function renderCycleBreakdown(rows) {
+    var panel = document.getElementById('cycleBreakdownPanel');
+    if (!panel) return;
+    var metrics = computeCycleMetrics(rows);
+    if (!metrics.length) {
+        panel.style.display = 'none';
+        panel.textContent = '';
+        return;
+    }
+    panel.textContent = '';
+
+    var head = document.createElement('div');
+    head.className = 'cycle-panel-header';
+    var title = document.createElement('span');
+    title.className = 'panel-title';
+    title.textContent = 'Per-cycle breakdown (' + (metrics.length - excludedCycles.size) + ' of ' + metrics.length + ' active)';
+    head.appendChild(title);
+
+    if (excludedCycles.size > 0) {
+        var right = document.createElement('div');
+        right.className = 'cycle-filter-badge-wrap';
+        var note = document.createElement('span');
+        note.className = 'cycle-excluded-note';
+        note.textContent = excludedCycles.size + ' excluded (local view only)';
+        var resetBtn = document.createElement('button');
+        resetBtn.id = 'resetCyclesBtn';
+        resetBtn.type = 'button';
+        resetBtn.className = 'btn-clear-sel';
+        resetBtn.textContent = 'Reset cycles';
+        resetBtn.addEventListener('click', resetExcludedCycles);
+        right.appendChild(note);
+        right.appendChild(resetBtn);
+        head.appendChild(right);
+    }
+    panel.appendChild(head);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cycle-table-wrap';
+    var table = document.createElement('table');
+    table.className = 'cycle-table';
+
+    var thead = document.createElement('thead');
+    var htr = document.createElement('tr');
+    ['Use', 'Cycle', 'T0 IR (°C)', 'Peak IR (°C)', 'ΔT IR (°C)', 'ΔT TC (°C)', 'IR Slope (°C/s)', 'IR R²', 'Mean Lux'].forEach(function (lbl) {
+        var th = document.createElement('th');
+        th.textContent = lbl;
+        htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    metrics.forEach(function (m) {
+        var isExcluded = excludedCycles.has(String(m.cycle));
+        var tr = document.createElement('tr');
+        tr.dataset.cycle = String(m.cycle);
+        if (isExcluded) tr.className = 'cycle-excluded';
+
+        var tdUse = document.createElement('td');
+        var chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'cycle-chk';
+        chk.checked = !isExcluded;
+        chk.setAttribute('aria-label', 'Include cycle ' + m.cycle);
+        chk.addEventListener('change', function () { toggleCycleExclusion(m.cycle); });
+        tdUse.appendChild(chk);
+        tr.appendChild(tdUse);
+
+        var vals = [
+            'C' + m.cycle,
+            formatFinite(m.tStartIr, 1),
+            formatFinite(m.tPeakIr, 1),
+            Number.isFinite(m.deltaIr) ? '+' + m.deltaIr.toFixed(1) : 'n/a',
+            Number.isFinite(m.deltaTc) ? '+' + m.deltaTc.toFixed(1) : 'n/a',
+            formatFinite(m.irSlope, 4),
+            formatFinite(m.irR2, 4),
+            Number.isFinite(m.meanLux) ? Math.round(m.meanLux).toLocaleString() + ' lx' : '—'
+        ];
+        vals.forEach(function (v) {
+            var td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    panel.appendChild(wrap);
+    panel.style.display = 'block';
+}
+
+function finalizeSingleRunView(targetId, targetName, meta, rows) {
+    var ws = document.getElementById('analysisWorkspace');
+    document.getElementById('loading').style.display = 'none';
+    if (!rows.length) {
+        currentExpId = targetId;
+        currentExpName = targetName;
+        currentData = [];
+        excludedCycles.clear();
+        if (ws) ws.dataset.activeExpIds = targetId;
+        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        document.getElementById('statsBox').style.display = 'none';
+        var cp = document.getElementById('cycleBreakdownPanel');
+        if (cp) cp.style.display = 'none';
+        renderInspectorHeader(meta, targetName || ('Run #' + targetId), false);
+        syncRowInspectHighlight();
+        return notify('No data in this experiment.');
+    }
+    if (String(currentExpId) !== String(targetId)) {
+        excludedCycles.clear();
+    }
+    currentExpId = targetId;
+    currentExpName = targetName;
+    currentData = rows;
+    if (ws) ws.dataset.activeExpIds = targetId;
+    populateQuickMetricsFromRows(targetId, rows);
+    renderInspectorHeader(meta, targetName || ('Run #' + targetId), false);
+    showModeSummary(meta, rows);
+    renderCycleBreakdown(rows);
+    syncRowInspectHighlight();
+    var ev = document.getElementById('extraViews');
+    if (ev) ev.style.display = 'flex';
+    switchView('expanded');
+}
+
+function prepareSingleRunWorkspace(targetId, targetName) {
+    showAnalysisWorkspace();
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws) ws.dataset.analysisMode = 'single';
+    var titleEl = document.getElementById('mobileDetailTitle');
+    if (titleEl) titleEl.textContent = targetName || ('Run #' + targetId);
+    setMobileArchiveView('detail');
+    document.getElementById('analysisTools').style.display = 'block';
+    var cmpBar = document.getElementById('compareToolbar');
+    if (cmpBar) cmpBar.style.display = 'none';
+    document.getElementById('compareStatsBox').style.display = 'none';
+    document.getElementById('modeSummary').style.display = 'none';
+    var batchBox = document.getElementById('batchStatsBox');
+    if (batchBox) batchBox.style.display = 'none';
+    var dqBox = document.getElementById('dataQualityBox');
+    if (dqBox) dqBox.style.display = 'none';
+    syncModeControlButtons();
+}
+
+function inspectExperiment(expId) {
+    var targetId = String(expId);
+    var meta = allExperiments.find(function (e) { return String(e.id) === targetId; }) || null;
+    var targetName = meta ? (meta.sample_name || '') : '';
+
+    // Select only this row cleanly without firing a redundant quick-metrics fetch
+    selectedIds.clear();
+    selectedIds.add(targetId);
+    var chks = document.querySelectorAll('.chk');
+    chks.forEach(function (chk) {
+        var match = String(chk.value) === targetId;
+        chk.checked = match;
+        if (chk.closest) {
+            var tr = chk.closest('tr');
+            if (tr) tr.classList.toggle('selected', match);
+        }
+    });
+    updateSelectionActions(true);
+    detailFetchSeq++;
+    var seq = ++analysisFetchSeq;
+    if (typeof window.batchFetchSeq === 'number') window.batchFetchSeq++;
+    prepareSingleRunWorkspace(targetId, targetName);
+
+    if (experimentTraceCache.has(targetId)) {
+        var cached = experimentTraceCache.get(targetId);
+        finalizeSingleRunView(targetId, targetName, meta, cached);
+        return Promise.resolve(cached);
+    }
+
+    document.getElementById('loading').style.display = 'block';
+    return fetch('/api/experiment/' + targetId).then(function (r) {
+        if (!r.ok) throw new Error('Experiment request failed (' + r.status + ')');
+        return r.json();
+    }).then(function (d) {
+        if (seq !== analysisFetchSeq) return;
+        var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
+        if (rows.length) experimentTraceCache.set(targetId, rows);
+        var resolvedMeta = Array.isArray(d) ? meta : d;
+        finalizeSingleRunView(targetId, targetName, resolvedMeta, rows);
+    }).catch(function (e) {
+        if (seq !== analysisFetchSeq) return;
+        document.getElementById('loading').style.display = 'none';
+        notify('Could not load experiment #' + targetId + '.');
+        log('Error: ' + e);
+    });
+}
+
+function loadExpAnalysis() {
+    var sel = getSelected();
+    if (sel.length !== 1) return notify('Please select exactly 1 sample for analysis.');
+    var seq = ++analysisFetchSeq;
+    var targetId = String(sel[0].id);
+    var targetName = sel[0].name || '';
+    prepareSingleRunWorkspace(targetId, targetName);
+    document.getElementById('loading').style.display = 'block';
+
+    return fetch('/api/experiment/' + targetId).then(function (r) {
+        if (!r.ok) throw new Error('Experiment request failed (' + r.status + ')');
+        return r.json();
+    }).then(function (d) {
+        if (seq !== analysisFetchSeq) return;
+        var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
+        if (rows.length) experimentTraceCache.set(targetId, rows);
+        var meta = Array.isArray(d)
+            ? allExperiments.find(function (e) { return String(e.id) === targetId; })
+            : d;
+        finalizeSingleRunView(targetId, targetName, meta, rows);
+    }).catch(function (e) {
+        if (seq !== analysisFetchSeq) return;
+        document.getElementById('loading').style.display = 'none';
+        notify('Could not load experiment #' + targetId + '.');
+        log('Error: ' + e);
+    });
+}
+
+function buildSensorStatCard(channelKey, headingText, stats, ci, reg) {
+    var card = document.createElement('div');
+    card.className = 'stats-sensor-card';
+    var heading = document.createElement('span');
+    heading.className = 'stats-sensor-heading';
+    heading.dataset.ch = channelKey;
+    heading.textContent = headingText + ' (n = ' + stats.n + ' cycles)';
+    card.appendChild(heading);
+
+    var lines = [
+        { k: 'Cycle slope mean', v: stats.n > 0 && Number.isFinite(stats.mean) ? stats.mean.toFixed(4) + ' °C/s' : 'n/a' },
+        { k: 'Cycle slope SD (sample)', v: stats.n >= 2 && Number.isFinite(stats.sd) ? '± ' + stats.sd.toFixed(4) + ' °C/s' : 'n/a (need n>=2)' },
+        { k: '95% CI of mean', v: (ci !== null && Number.isFinite(ci)) ? '± ' + ci.toFixed(4) + ' °C/s' : 'n/a (need n>=2)' }
+    ];
+    lines.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'stats-kv-line';
+        var label = document.createElement('span');
+        label.textContent = item.k;
+        var val = document.createElement('strong');
+        val.textContent = item.v;
+        row.appendChild(label);
+        row.appendChild(val);
+        card.appendChild(row);
+    });
+
+    var note = document.createElement('p');
+    note.className = 'stats-sub-note';
+    note.textContent = 'Pooled heating R² (visual guide only): ' + formatFinite(reg.r2, 4);
+    card.appendChild(note);
+    return card;
+}
+
+function renderAdvancedStatsBox(summary) {
+    var box = document.getElementById('statsBox');
+    if (!box) return;
+    box.textContent = '';
+    var grid = document.createElement('div');
+    grid.className = 'stats-sensor-grid';
+    grid.appendChild(buildSensorStatCard('ir', 'IR Sensor — Cycle Slope Stats', summary.statsIR, summary.ciIR, summary.regIR));
+    grid.appendChild(buildSensorStatCard('tc', 'TC Sensor — Cycle Slope Stats', summary.statsTC, summary.ciTC, summary.regTC));
+    box.appendChild(grid);
+
+    var footerNote = document.createElement('p');
+    footerNote.className = 'stats-sub-note';
+    footerNote.textContent = 'Overlay bands use common-time interpolation without extrapolation (mean ± population SD). Per-cycle heating fits require at least 3 heating points per cycle.';
+    box.appendChild(footerNote);
+
+    var actions = document.createElement('div');
+    actions.id = 'statsBoxActions';
+    actions.className = 'stats-actions-row';
+    var exportBtn = document.createElement('button');
+    exportBtn.id = 'exportAnalysisCsvBtn';
+    exportBtn.type = 'button';
+    exportBtn.className = 'btn-export-summary';
+    exportBtn.appendChild(createIconSvg('download'));
+    exportBtn.appendChild(document.createTextNode('Export analysis summary (CSV)'));
+    exportBtn.addEventListener('click', exportAnalysisSummary);
+    actions.appendChild(exportBtn);
+    box.appendChild(actions);
+}
+
+function computePhaseRegions(rows, kTime, kState) {
+    if (!rows || !rows.length || !kTime || !kState) return [];
+    var regions = [];
+    var cur = null;
+    function kindOf(raw) {
+        var s = String(raw || '').toUpperCase();
+        if (s.includes('HOLD')) return 'hold';
+        if (s === 'HEATING' || (s.includes('HEAT') && !s.includes('PRE'))) return 'heat';
+        if (s.includes('COOL')) return 'cool';
+        return null;
+    }
+    for (var i = 0; i < rows.length; i++) {
+        var x = parseFloat(rows[i][kTime]);
+        if (!Number.isFinite(x)) continue;
+        var kind = kindOf(rows[i][kState]);
+        if (!kind) {
+            cur = null;
+            continue;
+        }
+        if (cur && cur.kind === kind) {
+            cur.x1 = x;
+        } else {
+            cur = { kind: kind, x0: x, x1: x };
+            regions.push(cur);
+        }
+    }
+    return regions.filter(function (rg) { return rg.x1 > rg.x0; });
+}
+
+var archivePhaseBandPlugin = {
+    id: 'archivePhaseBands',
+    beforeDatasetsDraw: function (chart) {
+        var opts = chart && chart.options && chart.options.plugins && chart.options.plugins.archivePhaseBands;
+        if (!opts || !opts.enabled || !Array.isArray(opts.regions) || !opts.regions.length) return;
+        var area = chart.chartArea;
+        var xScale = chart.scales && chart.scales.x;
+        if (!area || !xScale) return;
+        var cHeat = readToken('--pt-ch-ir') || readToken('--pt-accent');
+        var cCool = readToken('--pt-ch-tc');
+        var cHold = readToken('--pt-ch-plateau');
+        var ctx = chart.ctx;
+        if (!ctx || typeof ctx.save !== 'function') return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+        ctx.clip();
+        ctx.globalAlpha = 0.08;
+        opts.regions.forEach(function (rg) {
+            var color = rg.kind === 'heat' ? cHeat : rg.kind === 'hold' ? cHold : cCool;
+            if (!color) return;
+            var left = xScale.getPixelForValue(rg.x0);
+            var right = xScale.getPixelForValue(rg.x1);
+            if (!Number.isFinite(left) || !Number.isFinite(right) || right <= left) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(left, area.top, right - left, area.bottom - area.top);
+        });
+        ctx.restore();
+    }
+};
+
+function switchView(mode) {
+    try {
+        currentViewMode = mode;
+        var btnMap = { expanded: 'btnExpanded', overlay: 'btnOverlay', advanced: 'btnAdvanced' };
+        setViewButtonStates(btnMap[mode] || null);
+        document.getElementById('statsBox').style.display = (mode === 'advanced') ? 'block' : 'none';
+        if (!currentData || !currentData.length) return;
+
+        var activeRows = getActiveCycleRows(currentData);
+        if (!activeRows.length) {
+            notify('All cycles are currently excluded. Re-enable at least one cycle.');
+            return;
+        }
+
+        var kIR = getColumnName(activeRows[0], ['ir_temp', 'IR_Temp', 'ir']);
+        var kTC = getColumnName(activeRows[0], ['tc_temp', 'TC_Temp', 'tc']);
+        var kCyc = getColumnName(activeRows[0], ['cycle_num', 'Cycle', 'cycle']);
+        var kTime = getColumnName(activeRows[0], ['total_time', 'TotalTime', 'time']);
+        var kState = getColumnName(activeRows[0], ['state_label', 'State', 'state']);
+
+        var isDelta = (tempDisplayMode === 'delta');
+        var yLabel = isDelta ? 'ΔTemperature (°C)' : 'Temperature (°C)';
+        var ds = [];
+        var xLabel = 'Elapsed Time (s)';
+        var title = '';
+        var extraOpts = {};
+
+        if (mode === 'expanded') {
+            var irBase = isDelta ? computeBaselineTemp(activeRows, kIR, kState) : 0;
+            var tcBase = isDelta ? computeBaselineTemp(activeRows, kTC, kState) : 0;
+            if (!Number.isFinite(irBase)) irBase = 0;
+            if (!Number.isFinite(tcBase)) tcBase = 0;
+            var irData = activeRows.map(function (d) { return { x: d[kTime], y: parseFloat(d[kIR]) - irBase }; });
+            var tcData = activeRows.map(function (d) { return { x: d[kTime], y: parseFloat(d[kTC]) - tcBase }; });
+            var irDs = { label: 'IR Temp', data: irData, ptChannel: 'ir', pointRadius: 0, tension: 0.3 };
+            var tcDs = { label: 'TC Temp', data: tcData, ptChannel: 'tc', borderDash: [5, 5], pointRadius: 0, tension: 0.3 };
+            if (isDelta) { irDs.label = 'IR ΔTemp'; tcDs.label = 'TC ΔTemp'; }
+            ds.push(irDs);
+            ds.push(tcDs);
+            title = (isDelta ? 'Expanded (ΔT): ' : 'Expanded: ') + currentExpName;
+            extraOpts.phaseRegions = showPhaseBands ? computePhaseRegions(activeRows, kTime, kState) : [];
+        } else if (mode === 'overlay') {
+            var cycles = PTStats.groupDataByCycle(activeRows, kCyc);
+            xLabel = 'Relative Time (s)';
+            title = (isDelta ? 'Overlay (ΔT): ' : 'Overlay: ') + Object.keys(cycles).length + ' Cycles';
+            Object.keys(cycles).forEach(function (cNum) {
+                var cData = cycles[cNum];
+                // EXCLUDE PRE_HEAT: Only stack HEATING, COOLING, STABILIZING (see PTStats.isPlottableRow)
+                var filteredData = PTStats.filterPlottable(cData, kState);
+                if (filteredData.length === 0) return;
+                var startT = filteredData[0][kTime];
+                var cBaseIr = isDelta ? computeBaselineTemp(cData, kIR, kState) : 0;
+                var cBaseTc = isDelta ? computeBaselineTemp(cData, kTC, kState) : 0;
+                if (!Number.isFinite(cBaseIr)) cBaseIr = 0;
+                if (!Number.isFinite(cBaseTc)) cBaseTc = 0;
+                ds.push({ label: 'C' + cNum + ' IR', data: filteredData.map(function (d) { return { x: d[kTime] - startT, y: parseFloat(d[kIR]) - cBaseIr }; }), ptChannel: 'ir', ptCycle: true, borderWidth: 1.5, pointRadius: 0, tension: 0.3 });
+                ds.push({ label: 'C' + cNum + ' TC', data: filteredData.map(function (d) { return { x: d[kTime] - startT, y: parseFloat(d[kTC]) - cBaseTc }; }), ptChannel: 'tc', ptCycle: true, borderWidth: 1.5, borderDash: [2, 2], pointRadius: 0, tension: 0.3 });
+            });
+        } else if (mode === 'advanced') {
+            xLabel = 'Relative Time (s)';
+            title = isDelta ? 'Statistics & Regression Model (ΔT, Heating Phase)' : 'Statistics & Regression Model (Heating Phase)';
+            var stats = PTStats.calculateStatistics(activeRows, kCyc, kTime, kIR, kTC, kState);
+            var irShift = (isDelta && stats.ir.mean.length) ? stats.ir.mean[0].y : 0;
+            var tcShift = (isDelta && stats.tc.mean.length) ? stats.tc.mean[0].y : 0;
+            var shiftPts = function (pts, off) { return off ? pts.map(function (p) { return { x: p.x, y: p.y - off }; }) : pts; };
+
+            ds.push({ label: 'IR Low', data: shiftPts(stats.ir.lower, irShift), borderColor: 'transparent', pointRadius: 0, fill: false });
+            ds.push({ label: 'IR High', data: shiftPts(stats.ir.upper, irShift), ptChannel: 'ir', ptBand: true, pointRadius: 0, fill: '-1' });
+            ds.push({ label: 'IR Mean', data: shiftPts(stats.ir.mean, irShift), ptChannel: 'ir', borderWidth: 2.5, pointRadius: 0, tension: 0.3 });
+
+            ds.push({ label: 'TC Low', data: shiftPts(stats.tc.lower, tcShift), borderColor: 'transparent', pointRadius: 0, fill: false });
+            ds.push({ label: 'TC High', data: shiftPts(stats.tc.upper, tcShift), ptChannel: 'tc', ptBand: true, pointRadius: 0, fill: '-1' });
+            ds.push({ label: 'TC Mean', data: shiftPts(stats.tc.mean, tcShift), ptChannel: 'tc', borderWidth: 2.5, borderDash: [5, 5], pointRadius: 0, tension: 0.3 });
+
+            var statsIR = PTStats.calculateSlopeStats(activeRows, kCyc, kState, kTime, kIR);
+            var statsTC = PTStats.calculateSlopeStats(activeRows, kCyc, kState, kTime, kTC);
+            var regIR = PTStats.calculateLinearRegression(activeRows, kCyc, kState, kTime, kIR);
+            var regTC = PTStats.calculateLinearRegression(activeRows, kCyc, kState, kTime, kTC);
+
+            if (regIR.points.length > 0 && regIR.points.every(function (p) { return Number.isFinite(p.x) && Number.isFinite(p.y); })) {
+                ds.push({ label: 'Reg IR', data: shiftPts(regIR.points, irShift), ptChannel: 'ir', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
+            }
+            if (regTC.points.length > 0 && regTC.points.every(function (p) { return Number.isFinite(p.x) && Number.isFinite(p.y); })) {
+                ds.push({ label: 'Reg TC', data: shiftPts(regTC.points, tcShift), ptChannel: 'tc', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
+            }
+
+            var tInv = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.inv) ? jStat.studentt.inv : undefined;
+            var ciIR = PTStats.slopeCI95(statsIR, tInv);
+            var ciTC = PTStats.slopeCI95(statsTC, tInv);
+            lastAdvancedSummary = {
+                expId: currentExpId,
+                expName: currentExpName,
+                statsIR: statsIR,
+                statsTC: statsTC,
+                regIR: regIR,
+                regTC: regTC,
+                ciIR: ciIR,
+                ciTC: ciTC
+            };
+            renderAdvancedStatsBox(lastAdvancedSummary);
+        }
+        drawChart(ds, title, xLabel, yLabel, extraOpts);
+    } catch (err) {
+        log('Error: ' + err.message);
+    }
+}
+
+function appendCompareLine(parent, parts) {
+    var p = document.createElement('p');
+    p.className = 'compare-line';
+    parts.forEach(function (part) {
+        if (typeof part === 'string') {
+            p.appendChild(document.createTextNode(part));
+        } else if (part.strong) {
+            var b = document.createElement('strong');
+            b.textContent = part.strong;
+            p.appendChild(b);
+        } else if (part.badge) {
+            var span = document.createElement('span');
+            span.className = part.badgeClass;
+            span.textContent = part.badge;
+            p.appendChild(span);
+        }
+    });
+    parent.appendChild(p);
+}
+
+function renderCompareStatsBox(summary) {
+    var box = document.getElementById('compareStatsBox');
+    if (!box) return;
+    box.textContent = '';
+    var cd = summary.compareData;
+    var title = document.createElement('h4');
+    title.className = 'compare-title';
+
+    if (cd.length !== 2) {
+        title.textContent = cd.length === 1
+            ? 'Single-Run Elapsed-Time Overlay'
+            : 'Multi-Run Comparison (' + cd.length + ' experiments)';
+        box.appendChild(title);
+        var info = document.createElement('p');
+        info.className = 'compare-line';
+        info.textContent = 'Inferential Welch two-sided t-test applies only when exactly 2 eligible experiments are selected (minimum 3 usable heating cycles per group).';
+        box.appendChild(info);
+        cd.forEach(function (item) {
+            appendCompareLine(box, [
+                '#' + item.id + ' ', item.name, ': Mean IR slope = ',
+                { strong: item.stats.n > 0 && Number.isFinite(item.stats.mean) ? item.stats.mean.toFixed(4) + ' °C/s' : 'n/a' },
+                ', Sample SD = ± ',
+                { strong: item.stats.n >= 2 && Number.isFinite(item.stats.sd) ? item.stats.sd.toFixed(4) + ' °C/s' : 'n/a' },
+                ', n = ', { strong: String(item.stats.n) }, ' cycles'
+            ]);
+        });
+    } else {
+        var cA = cd[0], cB = cd[1];
+        var sA = cA.stats, sB = cB.stats;
+        var res = summary.result;
+
+        if (summary.insufficientN) {
+            title.textContent = "Welch's Two-Sided T-Test — Not Computed";
+            box.appendChild(title);
+            appendCompareLine(box, [
+                'Requires at least 3 usable heating cycles per group (>= 3 heating points per cycle). Found n1 = ',
+                { strong: String(sA.n) }, ', n2 = ', { strong: String(sB.n) },
+                '. Cycle slope summaries shown for reference only.'
+            ]);
+        } else if (!res || res.p === null || !Number.isFinite(res.t) || !Number.isFinite(res.df) || !Number.isFinite(res.p)) {
+            title.textContent = "Welch's Two-Sided T-Test — Not Computed";
+            box.appendChild(title);
+            appendCompareLine(box, [
+                'Could not compute two-sided Welch t-test (degenerate zero variance or unavailable Student-t CDF). n1 = ',
+                { strong: String(sA.n) }, ', n2 = ', { strong: String(sB.n) }, '.'
+            ]);
+        } else {
+            title.textContent = "Welch's Two-Sided Two-Sample T-Test (per-cycle IR heating slopes, unequal variances)";
+            box.appendChild(title);
+        }
+
+        appendCompareLine(box, [
+            'Sample A (#', String(cA.id), ' ', cA.name, '): Mean slope = ',
+            { strong: sA.n > 0 && Number.isFinite(sA.mean) ? sA.mean.toFixed(4) + ' °C/s' : 'n/a' },
+            ', Sample SD = ± ',
+            { strong: sA.n >= 2 && Number.isFinite(sA.sd) ? sA.sd.toFixed(4) + ' °C/s' : 'n/a' },
+            ', n1 = ', { strong: String(sA.n) }, ' cycles'
+        ]);
+        appendCompareLine(box, [
+            'Sample B (#', String(cB.id), ' ', cB.name, '): Mean slope = ',
+            { strong: sB.n > 0 && Number.isFinite(sB.mean) ? sB.mean.toFixed(4) + ' °C/s' : 'n/a' },
+            ', Sample SD = ± ',
+            { strong: sB.n >= 2 && Number.isFinite(sB.sd) ? sB.sd.toFixed(4) + ' °C/s' : 'n/a' },
+            ', n2 = ', { strong: String(sB.n) }, ' cycles'
+        ]);
+
+        if (!summary.insufficientN && res && res.p !== null && Number.isFinite(res.t) && Number.isFinite(res.df) && Number.isFinite(res.p)) {
+            appendCompareLine(box, [
+                'Two-sided Welch t = ', { strong: res.t.toFixed(4) },
+                ', df = ', { strong: res.df.toFixed(2) },
+                ', n1 = ', { strong: String(sA.n) },
+                ', n2 = ', { strong: String(sB.n) }
+            ]);
+            appendCompareLine(box, [
+                'Two-sided p-value = ', { strong: res.p.toFixed(4) },
+                {
+                    badge: res.p < 0.05 ? 'SIGNIFICANT (p < 0.05)' : 'NOT SIGNIFICANT (p >= 0.05)',
+                    badgeClass: res.p < 0.05 ? 'badge-sig' : 'badge-insig'
+                }
+            ]);
+            var note = document.createElement('p');
+            note.className = 'compare-note';
+            note.textContent = 'Two-sided test at alpha = 0.05; with small cycle counts (n1, n2), treat p-value as indicative rather than conclusive.';
+            box.appendChild(note);
+        }
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'stats-actions-row';
+    var btn = document.createElement('button');
+    btn.id = 'exportCompareCsvBtn';
+    btn.type = 'button';
+    btn.className = 'btn-export-summary';
+    btn.appendChild(createIconSvg('download'));
+    btn.appendChild(document.createTextNode('Export comparison summary (CSV)'));
+    btn.addEventListener('click', exportCompareSummary);
+    actions.appendChild(btn);
+    box.appendChild(actions);
+    box.style.display = 'block';
+}
+
+function renderCompareChartFromCache() {
+    var ds = [];
+    var isDelta = (tempDisplayMode === 'delta') && (compareChannel !== 'lux');
+    var chTag = compareChannel === 'tc' ? 'TC' : compareChannel === 'lux' ? 'Lux' : 'IR';
+    var yLabel = compareChannel === 'lux'
+        ? 'Illuminance (lx)'
+        : (isDelta ? 'ΔTemperature (°C)' : 'Temperature (°C)');
+    var title = 'Compare Samples' + (compareChannel !== 'ir' ? ' (' + chTag + ')' : '') + (isDelta ? ' — ΔT' : '');
+
+    lastCompareRawRuns.forEach(function (entry, idx) {
+        var data = entry.rows;
+        if (!data || !data.length) return;
+        var kTime = getColumnName(data[0], ['total_time', 'TotalTime', 'time']);
+        var kState = getColumnName(data[0], ['state_label', 'State', 'state']);
+        var kVal = compareChannel === 'tc'
+            ? getColumnName(data[0], ['tc_temp', 'TC_Temp', 'tc'])
+            : compareChannel === 'lux'
+                ? getColumnName(data[0], ['current_lux', 'lux', 'Lux'])
+                : getColumnName(data[0], ['ir_temp', 'IR_Temp', 'ir']);
+        var t0 = data.length ? data[0][kTime] : 0;
+        var baseVal = (isDelta && kVal) ? computeBaselineTemp(data, kVal, kState) : 0;
+        if (!Number.isFinite(baseVal)) baseVal = 0;
+        var pts = [];
+        data.forEach(function (d) {
+            var raw = kVal ? d[kVal] : null;
+            if (raw === undefined || raw === null || raw === '') return;
+            var y = parseFloat(raw) - baseVal;
+            var x = d[kTime] - t0;
+            if (Number.isFinite(x) && Number.isFinite(y)) pts.push({ x: x, y: y });
+        });
+        ds.push({
+            label: entry.name + ' (' + chTag + (isDelta ? ' ΔT' : '') + ')',
+            ptSample: idx,
+            data: pts,
+            pointRadius: 0,
+            tension: 0.3
+        });
+    });
+    drawChart(ds, title, 'Relative Time (s)', yLabel);
+}
+
+function loadCompare() {
+    var sel = getSelected();
+    if (sel.length < 1) return notify('Select at least 1 sample to compare.');
+    var seq = ++analysisFetchSeq;
+    showAnalysisWorkspace();
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws) ws.dataset.analysisMode = 'compare';
+    var cmpTitle = sel.length === 1
+        ? (sel[0].name || ('Run #' + sel[0].id))
+        : ('Comparing ' + sel.length + ' experiments');
+    var titleEl = document.getElementById('mobileDetailTitle');
+    if (titleEl) titleEl.textContent = cmpTitle;
+    renderInspectorHeader(null, cmpTitle, true);
+    setMobileArchiveView('detail');
+    document.getElementById('analysisTools').style.display = 'none';
+    var cmpBar = document.getElementById('compareToolbar');
+    if (cmpBar) cmpBar.style.display = 'flex';
+    syncModeControlButtons();
+    document.getElementById('statsBox').style.display = 'none';
+    document.getElementById('modeSummary').style.display = 'none';
+    document.getElementById('compareStatsBox').style.display = 'none';
+    var cp = document.getElementById('cycleBreakdownPanel');
+    if (cp) cp.style.display = 'none';
+    ['extraViews', 'dataQualityBox', 'batchStatsBox'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+    document.getElementById('loading').style.display = 'block';
+
+    return Promise.all(sel.map(function (s) {
+        return fetch('/api/experiment/' + s.id).then(function (r) {
+            if (!r.ok) throw new Error('Experiment #' + s.id + ' request failed (' + r.status + ')');
+            return r.json();
+        });
+    })).then(function (results) {
+        if (seq !== analysisFetchSeq) return;
+        document.getElementById('loading').style.display = 'none';
+        var compareData = [];
+        lastCompareRawRuns = [];
+        results.forEach(function (raw, idx) {
+            var data = Array.isArray(raw) ? raw : (raw && (raw.data || raw.readings)) || [];
+            if (!data.length) return;
+            experimentTraceCache.set(String(sel[idx].id), data);
+            var kIR = getColumnName(data[0], ['ir_temp', 'IR_Temp', 'ir']);
+            var kCyc = getColumnName(data[0], ['cycle_num', 'Cycle', 'cycle']);
+            var kState = getColumnName(data[0], ['state_label', 'State', 'state']);
+            var kTime = getColumnName(data[0], ['total_time', 'TotalTime', 'time']);
+            var runName = sel[idx].name || ('Run #' + sel[idx].id);
+            lastCompareRawRuns.push({ id: sel[idx].id, name: runName, rows: data });
+            var stats = PTStats.calculateSlopeStats(data, kCyc, kState, kTime, kIR);
+            compareData.push({ id: sel[idx].id, name: runName, stats: stats });
+        });
+        if (ws) ws.dataset.activeExpIds = sel.map(function (s) { return String(s.id); }).join(',');
+
+        var summary = { compareData: compareData, result: null, insufficientN: false, degenerate: false };
+        if (compareData.length === 2) {
+            var sA = compareData[0].stats, sB = compareData[1].stats;
+            var usableA = sA.slopes.filter(Number.isFinite);
+            var usableB = sB.slopes.filter(Number.isFinite);
+            var minN = Math.min(usableA.length, usableB.length);
+            var tCdf = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.cdf) ? jStat.studentt.cdf : undefined;
+            if (minN < 3) {
+                summary.insufficientN = true;
+            } else {
+                var result = PTStats.welchTTest(usableA, usableB, tCdf);
+                summary.result = result;
+                if (!result || result.p === null || !Number.isFinite(result.t) || !Number.isFinite(result.df) || !Number.isFinite(result.p)) {
+                    summary.degenerate = true;
+                }
+            }
+        }
+        lastCompareSummary = summary;
+        if (compareData.length > 0) {
+            renderCompareStatsBox(summary);
+        } else {
+            notify('Selected experiments contain no plottable rows.');
+        }
+        renderCompareChartFromCache();
+    }).catch(function (e) {
+        if (seq !== analysisFetchSeq) return;
+        document.getElementById('loading').style.display = 'none';
+        notify('Could not load comparison data.');
+        log('Error: ' + e);
+    });
+}
+
+// --- Client-generated analysis & comparison CSV summaries (strict RFC-4180 quoting) ---
+function csvEscape(v) {
+    if (v === null || v === undefined) return '';
+    var s = String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
 function downloadTextFile(filename, text) {
     var blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
-    var a = document.createElement('a'); a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+function buildAnalysisSummaryCsv(s) {
+    var rows = [
+        ['experiment_id', 'sample_name', 'sensor', 'n_cycles', 'cycle_slope_mean_C_per_s', 'cycle_slope_sd_C_per_s', 'ci95_halfwidth_C_per_s', 'pooled_heating_r2_visual_only'],
+        [s.expId !== undefined && s.expId !== null ? String(s.expId) : '', s.expName || '', 'IR', s.statsIR.n, csvNumeric(s.statsIR.mean), csvNumeric(s.statsIR.sd), csvNumeric(s.ciIR), csvNumeric(s.regIR.r2)],
+        [s.expId !== undefined && s.expId !== null ? String(s.expId) : '', s.expName || '', 'TC', s.statsTC.n, csvNumeric(s.statsTC.mean), csvNumeric(s.statsTC.sd), csvNumeric(s.ciTC), csvNumeric(s.regTC.r2)]
+    ];
+    return rows.map(function (r) { return r.map(csvEscape).join(','); }).join('\n');
 }
 function exportAnalysisSummary() {
     if (!lastAdvancedSummary) return notify('No analysis summary available yet — open the Advanced view first.');
     var s = lastAdvancedSummary;
-    var rows = [
-        ['experiment', 'sensor', 'n_cycles', 'cycle_slope_mean_C_per_s', 'cycle_slope_sd', 'ci95_halfwidth', 'pooled_heating_r2'],
-        [s.expName, 'IR', s.statsIR.n, s.statsIR.mean, s.statsIR.sd, s.ciIR !== null ? s.ciIR : '', s.regIR.r2],
-        [s.expName, 'TC', s.statsTC.n, s.statsTC.mean, s.statsTC.sd, s.ciTC !== null ? s.ciTC : '', s.regTC.r2],
-    ];
-    var csv = rows.map(r => r.map(csvEscape).join(',')).join('\n');
-    downloadTextFile(`pt-kit_analysis_${(s.expName || 'experiment').replace(/[^a-z0-9_-]+/gi, '_')}.csv`, csv);
+    var csv = buildAnalysisSummaryCsv(s);
+    downloadTextFile('pt-kit_analysis_' + (s.expName || 'experiment').replace(/[^a-z0-9_-]+/gi, '_') + '.csv', csv);
 }
-function exportCompareSummary() {
-    if (!lastCompareSummary) return notify('No comparison summary available yet — run Compare on 2 samples first.');
-    var cd = lastCompareSummary.compareData, result = lastCompareSummary.result;
-    var rows = [['sample', 'n_cycles', 'ir_slope_mean_C_per_s', 'ir_slope_sd', 'welch_t', 'welch_df', 'p_value', 'significant_at_0.05']];
-    cd.forEach((c, idx) => {
+function buildCompareSummaryCsv(summary) {
+    var cd = summary.compareData || [];
+    var result = summary.result || null;
+    var testType = 'overlay_only';
+    var note = 'Select exactly 2 runs for two-sided Welch t-test';
+    if (cd.length === 2) {
+        if (summary.insufficientN) {
+            testType = 'welch_declined_min_3_cycles';
+            note = 'Requires at least 3 usable heating cycles per group; slope means shown for reference only';
+        } else if (!result || result.p === null || !Number.isFinite(result.t) || !Number.isFinite(result.df) || !Number.isFinite(result.p)) {
+            testType = 'welch_not_computable';
+            note = 'Degenerate variance or unavailable Student-t CDF';
+        } else {
+            testType = 'welch_two_sided';
+            note = 'Two-sided Welch t-test on per-cycle IR heating slopes (alpha=0.05)';
+        }
+    }
+    var rows = [
+        ['experiment_id', 'sample_name', 'n_cycles', 'ir_slope_mean_C_per_s', 'ir_slope_sd_C_per_s', 'test_type', 'welch_t', 'welch_df', 'p_value_two_sided', 'significant_at_0.05', 'note']
+    ];
+    cd.forEach(function (c, idx) {
+        var hasValidTest = (idx === 0 && testType === 'welch_two_sided' && result && result.p !== null);
         rows.push([
-            c.name, c.stats.n, c.stats.mean, c.stats.sd,
-            (idx === 0 && result) ? result.t : '',
-            (idx === 0 && result) ? result.df : '',
-            (idx === 0 && result && result.p !== null) ? result.p : '',
-            (idx === 0 && result && result.p !== null) ? (result.p < 0.05 ? 'yes' : 'no') : '',
+            c.id !== undefined && c.id !== null ? String(c.id) : '',
+            c.name || '',
+            c.stats.n,
+            csvNumeric(c.stats.mean),
+            csvNumeric(c.stats.sd),
+            idx === 0 ? testType : '',
+            hasValidTest ? csvNumeric(result.t) : '',
+            hasValidTest ? csvNumeric(result.df) : '',
+            hasValidTest ? csvNumeric(result.p) : '',
+            hasValidTest ? (result.p < 0.05 ? 'yes' : 'no') : '',
+            idx === 0 ? note : ''
         ]);
     });
-    if (lastCompareSummary.insufficientN) rows.push(['note', 'insufficient cycles (n<3) for a reliable Welch t-test; means shown for reference only']);
-    var csv = rows.map(r => r.map(csvEscape).join(',')).join('\n');
+    return rows.map(function (r) { return r.map(csvEscape).join(','); }).join('\n');
+}
+function exportCompareSummary() {
+    if (!lastCompareSummary || !lastCompareSummary.compareData || !lastCompareSummary.compareData.length) {
+        return notify('No comparison summary available yet — run Compare first.');
+    }
+    var csv = buildCompareSummaryCsv(lastCompareSummary);
     downloadTextFile('pt-kit_comparison_summary.csv', csv);
 }
 
-function drawChart(ds, t, xl) {
-    var ctx = document.getElementById('analysisChart').getContext('2d');
-    if(chartInstance) chartInstance.destroy();
-    chartInstance = new Chart(ctx, { type: 'line', data: { datasets: ds }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { type: 'linear', position: 'bottom', title: {display:true, text:xl} }, y: { title: {display:true, text:'Temperature (°C)'} } }, plugins: { title: { display: true, text: t, font: {size:16} }, zoom: { pan: { enabled: true, mode: 'xy' }, zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'xy' } }, legend: { labels: { filter: function(i) { return !i.text.includes('Low') && !i.text.includes('High'); } } } } } });
+// --- High-res PNG export & one-click clipboard stats summary ---
+function exportChartPng() {
+    var srcCanvas = document.getElementById('analysisChart');
+    if (!srcCanvas || !chartInstance) return notify('Open a chart first to save PNG.');
+    try {
+        var scale = 2;
+        var w = srcCanvas.width || 900;
+        var h = srcCanvas.height || 420;
+        var outCanvas = document.createElement('canvas');
+        outCanvas.width = w * scale;
+        outCanvas.height = h * scale;
+        var ctx = outCanvas.getContext('2d');
+        var bg = readToken('--pt-surface') || readToken('--pt-canvas');
+        if (bg) {
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+        }
+        ctx.drawImage(srcCanvas, 0, 0, outCanvas.width, outCanvas.height);
+        var url = outCanvas.toDataURL('image/png');
+        var ws = document.getElementById('analysisWorkspace');
+        var isCmp = ws && ws.dataset.analysisMode === 'compare';
+        var slug = isCmp
+            ? ('compare_' + compareChannel)
+            : ((currentExpName || 'experiment').replace(/[^a-z0-9_-]+/gi, '_') + '_' + (currentViewMode || 'expanded'));
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'pt-kit_chart_' + slug + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        notify('Saved high-resolution chart PNG.');
+    } catch (e) {
+        notify('Could not export chart PNG.');
+        log('PNG export error: ' + e);
+    }
 }
-function resetZoom() { if(chartInstance) chartInstance.resetZoom(); }
-function downloadSelected() { var s = getSelected(); if(s.length===0) return notify("Select at least 1 sample to download."); s.forEach(i => window.open(`/api/export/${i.id}`)); }
+
+function buildCopyStatsText() {
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws && ws.dataset.analysisMode === 'compare' && lastCompareSummary && lastCompareSummary.compareData) {
+        var lines = ['Experiment\tSample\tn_cycles\tIR Slope Mean (°C/s)\tIR Slope SD (°C/s)'];
+        lastCompareSummary.compareData.forEach(function (c) {
+            lines.push(['#' + c.id, c.name, c.stats.n, formatFinite(c.stats.mean, 4), formatFinite(c.stats.sd, 4)].join('\t'));
+        });
+        if (lastCompareSummary.result && lastCompareSummary.result.p !== null) {
+            lines.push('Two-sided Welch t=' + lastCompareSummary.result.t.toFixed(4) + '\tdf=' + lastCompareSummary.result.df.toFixed(2) + '\tp=' + lastCompareSummary.result.p.toFixed(4));
+        }
+        return lines.join('\n');
+    }
+    if (!currentData || !currentData.length) return '';
+    var activeRows = getActiveCycleRows(currentData);
+    var kms = computeQuickMetricsList(activeRows);
+    var header = ['PT-Kit Archive Summary — #' + currentExpId + ' ' + currentExpName];
+    header.push(kms.map(function (m) { return m.label + ': ' + m.value; }).join(' | '));
+    var cm = computeCycleMetrics(activeRows);
+    if (cm.length) {
+        header.push('');
+        header.push('Cycle\tT0_IR_C\tPeak_IR_C\tDeltaT_IR_C\tIR_Slope_C_per_s\tIR_R2\tMean_Lux');
+        cm.forEach(function (m) {
+            header.push(['C' + m.cycle, formatFinite(m.tStartIr, 1), formatFinite(m.tPeakIr, 1), formatFinite(m.deltaIr, 1), formatFinite(m.irSlope, 4), formatFinite(m.irR2, 4), Number.isFinite(m.meanLux) ? Math.round(m.meanLux) : ''].join('\t'));
+        });
+    }
+    return header.join('\n');
+}
+
+function copyStatsToClipboard() {
+    var text = buildCopyStatsText();
+    if (!text) return notify('Open an experiment or comparison first.');
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(text).then(function () {
+            notify('Stats summary copied to clipboard.');
+        }).catch(function () {
+            notify('Clipboard access unavailable — use CSV export instead.');
+        });
+    }
+    notify('Stats summary ready (clipboard API unavailable in this browser).');
+    return text;
+}
+
+function syncChartPointColors(chart) {
+    if (!chart || !chart.data || !Array.isArray(chart.data.datasets)) return;
+    var hasPoints = false;
+    chart.data.datasets.forEach(function (ds, idx) {
+        if ((ds.showLine === false || (typeof ds.pointRadius === 'number' && ds.pointRadius > 0)) && ds.borderColor && ds.borderColor !== 'transparent') {
+            hasPoints = true;
+            ds.backgroundColor = ds.borderColor;
+            ds.pointBackgroundColor = ds.borderColor;
+            ds.pointBorderColor = ds.borderColor;
+            var meta = typeof chart.getDatasetMeta === 'function' ? chart.getDatasetMeta(idx) : null;
+            if (meta) {
+                if (meta.controller) {
+                    meta.controller._sharedOptions = undefined;
+                    meta.controller._cachedDataOpts = {};
+                }
+                if (Array.isArray(meta.data)) {
+                    meta.data.forEach(function (pt) {
+                        if (pt && pt.options) {
+                            if (Object.isFrozen(pt.options)) {
+                                pt.options = Object.assign({}, pt.options, {
+                                    backgroundColor: ds.borderColor,
+                                    borderColor: ds.borderColor
+                                });
+                            } else {
+                                pt.options.backgroundColor = ds.borderColor;
+                                pt.options.borderColor = ds.borderColor;
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    });
+    if (hasPoints) {
+        if (typeof chart.update === 'function') chart.update();
+        if (typeof chart.render === 'function') chart.render();
+    }
+}
+
+function drawChart(ds, t, xl, yl, extraOpts) {
+    if (yl === undefined) yl = 'Temperature (°C)';
+    var ctx = document.getElementById('analysisChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    var xScale = { type: 'linear', position: 'bottom', title: { display: true, text: xl } };
+    if (extraOpts && typeof extraOpts.xTickFormatter === 'function') {
+        xScale.ticks = { callback: extraOpts.xTickFormatter };
+    }
+    var phaseRegions = (extraOpts && Array.isArray(extraOpts.phaseRegions)) ? extraOpts.phaseRegions : [];
+    var chartPlugins = phaseRegions.length ? [archivePhaseBandPlugin] : [];
+    var cfg = {
+        type: 'line',
+        data: { datasets: ds },
+        plugins: chartPlugins,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            scales: {
+                x: xScale,
+                y: { title: { display: true, text: yl } }
+            },
+            plugins: {
+                colors: false,
+                archivePhaseBands: { enabled: phaseRegions.length > 0, regions: phaseRegions },
+                title: { display: true, text: t, font: { size: 15 } },
+                zoom: {
+                    pan: { enabled: true, mode: 'xy' },
+                    zoom: { wheel: { enabled: true, modifierKey: 'ctrl' }, pinch: { enabled: true }, mode: 'xy' }
+                },
+                legend: {
+                    labels: {
+                        filter: function (i) { return !i.text.includes('Low') && !i.text.includes('High'); }
+                    }
+                }
+            }
+        }
+    };
+    if (extraOpts && typeof extraOpts.onPointClick === 'function') {
+        cfg.options.onClick = extraOpts.onPointClick;
+    }
+    chartInstance = new Chart(ctx, cfg);
+    PTShell.paint(chartInstance);
+    syncChartPointColors(chartInstance);
+}
+if (typeof MutationObserver === 'function' && document.documentElement) {
+    new MutationObserver(function () {
+        if (chartInstance) syncChartPointColors(chartInstance);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+if (typeof window.addEventListener === 'function') {
+    window.addEventListener('pt-themechange', function () {
+        if (chartInstance) syncChartPointColors(chartInstance);
+    });
+    window.addEventListener('keydown', function (ev) {
+        if (!ev || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+        var active = document.activeElement;
+        var tag = active && active.tagName ? active.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        if (!filteredExperiments.length || currentExpId === null) return;
+        ev.preventDefault();
+        stepInspectRun(ev.key === 'ArrowDown' ? 1 : -1);
+    });
+}
+if (window.PTShell && typeof window.PTShell.toggle === 'function' && !window.PTShell._ptPointSyncWrapped) {
+    var _origToggle = window.PTShell.toggle;
+    window.PTShell.toggle = function () {
+        var out = _origToggle.apply(this, arguments);
+        if (chartInstance) syncChartPointColors(chartInstance);
+        return out;
+    };
+    window.PTShell._ptPointSyncWrapped = true;
+}
+function resetZoom() { if (chartInstance) chartInstance.resetZoom(); }
+function downloadSelected() {
+    var s = getSelected();
+    if (s.length === 0) return notify('Select at least 1 sample to download.');
+    if (s.length === 1) {
+        window.open('/api/export/' + s[0].id);
+        return;
+    }
+    // Sequential anchor downloads avoid browser popup blockers when exporting multiple CSVs
+    s.forEach(function (item, idx) {
+        setTimeout(function () {
+            var a = document.createElement('a');
+            a.href = '/api/export/' + item.id;
+            a.download = '';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }, idx * 250);
+    });
+}
+
+loadExperiments();
 </script>
 <script src="/static/archive-advanced.js"></script>
 </body>

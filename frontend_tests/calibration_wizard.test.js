@@ -47,10 +47,10 @@ ctx.renderChecklist(bad);
 const list=els['reviewChecklist'];
 assert.strictEqual(list.children.length,4,'renderer emits one row per item');
 assert.strictEqual(list.children[0].className,'missing');
-assert.strictEqual(list.children[0].children[0].textContent,'⚠','missing items are flagged');
+assert.strictEqual(list.children[0].children[0].textContent,'Check','missing items are flagged');
 ctx.renderChecklist(good);
 assert.strictEqual(els['reviewChecklist'].children[0].className,'ok');
-assert.strictEqual(els['reviewChecklist'].children[0].children[0].textContent,'✓','passing items are auto-checked');
+assert.strictEqual(els['reviewChecklist'].children[0].children[0].textContent,'OK','passing items are auto-checked');
 
 // ---------- 7.1 step readiness (skipping prevention) ----------
 assert.strictEqual(ctx.getCalStepReadiness('prepare',{connected:false}),false,'prepare blocked while disconnected');
@@ -143,8 +143,22 @@ ctx.calWizardNext();
     assert.strictEqual(els['calWizardModal'].hidden,true,'Finish closes the wizard');
 
     // failed measurement re-enables the buttons
-    ctx.fetchQueue.push({body:{active_experiment:null,recent_data:[{current_lux:1200}]}});
+    ctx.lastTelemetrySample = {current_lux:1200};
+    const reads = ctx.fetchQueue.length;
+    const timers = [];
+    ctx.setInterval = (fn, ms) => { timers.push(ms); return 1; };
     ctx.openCalWizard();
+    assert.deepStrictEqual(timers, [], 'opening the wizard must reuse the monitor timer');
+    assert.strictEqual(ctx.fetchQueue.length, reads, 'no extra status request on open');
+    assert.match(els.calWizLux.innerHTML, /^1200 /);
+    ctx.renderCalWizardTelemetry({current_lux:0});
+    assert.match(els.calWizLuxRef.innerHTML, /^0 /, 'zero is a real reading');
+    ctx.lastEsp32State='stale';
+    ctx.renderCalWizardTelemetry({current_lux:123});
+    assert.match(els.calWizLux.innerHTML, /^-- /);
+    assert.strictEqual(els.calWizNext.disabled,true);
+    ctx.lastEsp32State='connected';
+    ctx.renderCalWizardTelemetry(ctx.lastTelemetrySample);
     ctx.calWizardNext();
     ctx.fetch=()=>Promise.reject(new Error('offline'));
     ctx.startCalWizardMeasure('bare');
@@ -162,7 +176,8 @@ ctx.calWizardNext();
     assert(/id="calMeasureFull"[^>]*disabled/.test(html),'full-power verification starts disabled');
     assert(html.indexOf('id="reviewChecklist"')>html.indexOf('id="reviewModal"')&&html.indexOf('id="reviewChecklist"')<html.indexOf('id="reviewDetails"'),'checklist sits at the top of the review modal');
     assert(html.includes('renderChecklist(getChecklistModel(values,lastEsp32State'),'review modal renders the checklist on open');
-    assert((html.match(/onclick="openCalWizard\(\);return false;"/g)||[]).length===2,'both utility links open the wizard');
+    assert.strictEqual((html.match(/<button[^>]*aria-haspopup="dialog"[^>]*onclick="openCalWizard\(\)"/g)||[]).length,2,'both guided actions open the wizard');
+    assert.match(html, /<a href="\/static\/calibration.html">/, 'advanced page remains independently navigable');
     assert(block.includes('closeCalWizard(true)'),'Escape layer can close the wizard');
 
     console.log('Calibration wizard & pre-experiment checklist: PASS');

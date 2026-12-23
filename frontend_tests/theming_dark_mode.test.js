@@ -1,51 +1,46 @@
-const fs=require('fs'),assert=require('assert'),vm=require('vm');
-const html=fs.readFileSync('app/static/index.html','utf8');
-function extract(name){const m=html.match(new RegExp('function '+name+'\\([^]*?\\n\\}'));assert(m,'missing '+name);return m[0];}
-
-// 5.1 dark theme scope and bootstrap
-assert(html.includes('[data-theme="dark"] { --ink:'),'dark scope overrides the core variables');
-for(const v of ['--ink','--muted','--line','--surface','--surface-soft','--navy']){
-    assert(new RegExp('\\[data-theme="dark"\\] \\{[^}]*'+v.replace('-','\\-')).test(html),'dark override for '+v);
+const fs = require('node:fs'), assert = require('node:assert/strict'), vm = require('node:vm');
+const read = f => fs.readFileSync(`app/static/${f}`, 'utf8');
+const html = read('index.html'), css = read('pt-shell.css'), tokens = read('pt-tokens.css');
+const [light, dark] = tokens.split(':root[data-theme="dark"]');
+for (const role of ['ink','ink-secondary','ink-muted','surface','inset','canvas','border-hairline','action-primary-bg','ch-lux','ch-setpoint']) {
+    const pattern = new RegExp(`--pt-${role}: (#[A-F0-9]{6});`);
+    const a = light.match(pattern), b = dark.match(pattern);
+    assert(a && b, 'both themes supply '+role);
+    assert.notEqual(a[1], b[1], 'paired role changes: '+role);
 }
-for(const sel of ['body { background','input, [data-theme="dark"] select',' .modal { background','.chart-overlay','.mode-summary','.utilities-menu { box-shadow','table.cycle-table th']){
-    assert(html.includes('[data-theme="dark"]'+sel)||html.includes('[data-theme="dark"] '+sel.trim()),'dark rule covers '+sel.trim());
+for (const name of ['ink','muted','line','surface','surface-soft','navy']) {
+    assert.match(css,new RegExp(`--${name}: var\\(--pt-`));
 }
-const boot=html.match(/<script>\s*\(function\(\)\{try\{var t=localStorage[^]*?\}\)\(\);\s*<\/script>/);
-assert(boot,'head bootstrap script exists');
-assert(boot[0].includes("localStorage.getItem('ptkit-theme')"),'bootstrap reads stored preference');
-assert(boot[0].includes("prefers-color-scheme: dark"),'bootstrap falls back to system preference');
-assert(boot[0].includes("document.documentElement.setAttribute('data-theme',t)"),'bootstrap sets data-theme before paint');
-assert(html.indexOf(boot[0])<html.indexOf('<style>'),'bootstrap runs before styles apply');
-assert(/id="themeToggle"[^>]*aria-pressed="false"[^>]*aria-label="Toggle dark mode"[^>]*onclick="toggleTheme\(\)"/.test(html),'header carries an accessible theme toggle');
-
-// theme functions behave: stored wins, system fallback, persistence on toggle
-const storage={v:null};const els={};
-const ctx={
-    localStorage:{getItem:k=>storage.v,setItem:(k,v)=>{storage.v=v;}},
-    window:{matchMedia:q=>({matches:q.includes('dark')})},
-    document:{documentElement:{attrs:{},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]??null}},getElementById:id=>els[id]||(els[id]={setAttribute(){},attrs:{}})},
-    Chart:undefined,Number
-};
-ctx.window.localStorage=ctx.localStorage;
-vm.createContext(ctx);
-vm.runInContext(extract('getStoredTheme')+'\n'+extract('resolveInitialTheme')+'\n'+extract('getChartThemeColors')+'\n'+extract('applyChartTheme')+'\n'+extract('applyTheme')+'\n'+extract('toggleTheme'),ctx);
-assert.strictEqual(ctx.resolveInitialTheme(),'dark','system dark used when nothing stored');
-storage.v='light';
-assert.strictEqual(ctx.resolveInitialTheme(),'light','stored preference wins over system');
-storage.v=null;
-ctx.applyTheme('dark',true);
-assert.strictEqual(storage.v,'dark','explicit toggle persists');
-assert.strictEqual(ctx.document.documentElement.attrs['data-theme'],'dark','data-theme applied');
-ctx.applyTheme('light',false);
-assert.strictEqual(storage.v,'dark','init sync does not overwrite storage');
-ctx.toggleTheme();
-assert.strictEqual(ctx.document.documentElement.attrs['data-theme'],'dark','toggle flips theme');
-
-// 5.2 chart theming
-const light=ctx.getChartThemeColors('light'),dark=ctx.getChartThemeColors('dark');
-for(const k of ['text','grid','lux','luxTarget']){assert(light[k]&&dark[k],'chart theme key '+k);}
-assert.notStrictEqual(light.grid,dark.grid,'grid contrast differs per theme');
-assert.notStrictEqual(light.text,dark.text,'axis text differs per theme');
-assert(extract('applyChartTheme').includes("typeof Chart==='undefined'"),'chart theming guards missing Chart.js');
-assert(extract('initChart').includes('applyChartTheme(currentTheme)'),'charts pick up the theme at creation');
+for (const sel of ['.modal', '.chart-overlay','.mode-summary','table.cycle-table th','select','input','.utilities-menu']) {
+    assert((html+css).includes(sel), 'retained themed surface '+sel);
+}
+// Use the actual pre-paint module, with no Chart and a real click listener.
+for (const saved of [null,'light','dark']) {
+    const storage={v:saved};
+    let init,click;
+    const attrs=()=>({setAttribute(k,v){this[k]=v;},getAttribute(k){return this[k];}});
+    const root=attrs(), btn={...attrs(),addEventListener(k,f){assert.equal(k,'click');click=f;}};
+    const ctx={localStorage:{getItem:k=>storage.v,setItem:(k,v)=>{storage.v=v;}},
+        matchMedia:q=>({matches:q.includes('dark')}),
+        document:{documentElement:root,getElementById:id=>id==='themeToggle'?btn:null,
+            addEventListener(k,f){if(k==='DOMContentLoaded')init=f;}}};
+    ctx.window=ctx;
+    vm.runInNewContext(read('pt-shell.js'),ctx);
+    const first=saved||'dark', next=first==='dark'?'light':'dark';
+    assert.equal(root['data-theme'], first, 'stored beats OS before DOM ready');
+    init();
+    assert.equal(storage.v,saved,'initialization never writes preference');
+    assert.equal(btn['aria-label'],`Switch to ${next} mode`);
+    click();
+    assert.equal(storage.v,next);
+    assert.equal(root['data-theme'], next);
+    assert.equal(btn['aria-pressed'],String(next==='dark'));
+    assert.equal(btn['aria-label'],`Switch to ${first} mode`);
+}
+for (const [page, ids] of [['index.html',['chart','luxChart']],['history.html',['chartInstance']],['calibration.html',['chart']]]) {
+    const text=read(page);
+    for(const id of ids) assert.ok(text.includes(`PTShell.paint(${id})`),`${page} paints ${id} at creation`);
+    assert.doesNotMatch(text,/borderColor:\s*['"](?:#|rgba)/,'series use channel metadata, not local palettes');
+}
+assert.match(read('archive-advanced.js'), /ptSample:/);
 console.log('Theming & dark mode: PASS');

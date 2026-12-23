@@ -4,15 +4,36 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const html = fs.readFileSync('app/static/index.html', 'utf8');
-const inline = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)[1];
+const runDashboard = require('./dashboard_scripts');
+
+async function startDashboard(context) {
+  const responses = new Map([
+    ['/api/get_config', {}], ['/api/archive/count', { count: 1 }],
+    ['/api/experiments', [{ id: 1, sample_name: 'Offline fixture', status: 'COMPLETED' }]]
+  ]);
+  const calls = [];
+  context.fetch = async (url, options = {}) => {
+    calls.push(`${options.method || 'GET'} ${url}`);
+    return { ok: responses.has(url), status: responses.has(url) ? 200 : 404,
+      json: async () => responses.get(url) };
+  };
+  context.window = context;
+  vm.createContext(context);
+  runDashboard(html, context);
+  // All responses are immediate promises; let their chained renderers run before
+  // a test replaces getElementById. Do not suppress node:test rejection reporting.
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls.sort(), [...responses.keys()].map(url => `GET ${url}`).sort());
+  assert.equal(context.document.getElementById('idleRecentList').children.length, 1);
+}
 
 // ---------------------------------------------------------------------------
-// Minimal harness (mirrors priority1_integration.test.js): bare createElement
-// stubs that omit classList/dataset/insertAdjacentElement. The L479-481 guard
-// in customizeSelect must feature-detect this and no-op without crashing.
+// Keep the select feature probe minimal, but provide the real idle grid and
+// the dataset on the status span used when rendering a recent run.
 // ---------------------------------------------------------------------------
-function minimalHarness() {
+async function minimalHarness() {
   function el(id = '') {
+    const attrs = new Map();
     return {
       id, value: '', innerText: '', textContent: '', innerHTML: '',
       hidden: false, disabled: false, style: { display: 'none' },
@@ -22,7 +43,10 @@ function minimalHarness() {
       append(...c) { this.children.push(...c); },
       replaceChildren(...c) { this.children = c; },
       querySelector() { return elLeaf(); },
-      focus() {}, addEventListener() {}, setAttribute() {}, removeAttribute() {},
+      focus() {}, addEventListener() {},
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) { attrs.delete(k); },
       getContext() { return {}; }
     };
   }
@@ -30,10 +54,12 @@ function minimalHarness() {
     return { innerText: '', textContent: '', innerHTML: '', style: {}, className: '', focus() {}, setAttribute() {}, removeAttribute() {} };
   }
   const elements = new Map();
+  const grid = el();
+  grid.setAttribute('data-ui-state', 'IDLE');
   const document = {
     getElementById(id) { if (!elements.has(id)) elements.set(id, el(id)); return elements.get(id); },
-    querySelector() { return elLeaf(); },
-    createElement(tag) { return el(tag); },
+    querySelector(selector) { return selector === '.dashboard-grid' ? grid : elLeaf(); },
+    createElement(tag) { return tag === 'span' ? { ...el(tag), dataset: {} } : el(tag); },
     createTextNode(text) { return { textContent: text }; },
     addEventListener() {}
   };
@@ -44,12 +70,9 @@ function minimalHarness() {
   }
   const context = {
     document, Chart, console, Date, Math, JSON, Number, parseInt, parseFloat, Promise,
-    fetch: () => Promise.resolve({ ok: true, status: 200, json: async () => ({}) }),
     setInterval() { return 1; }, clearInterval() {}, setTimeout(fn) { fn(); return 1; }, clearTimeout() {}, alert() {}
   };
-  context.window = context;
-  vm.createContext(context);
-  vm.runInContext(inline, context, { filename: 'index.inline.js' });
+  await startDashboard(context);
   return { context, elements };
 }
 
@@ -59,7 +82,7 @@ function minimalHarness() {
 // appendChild, setAttribute, addEventListener, contains, querySelector,
 // insertAdjacentElement, style, textContent). This lets the FULL code path run.
 // ---------------------------------------------------------------------------
-function richHarness() {
+async function richHarness() {
   // A single shared registry so document.querySelectorAll('.csel...') works.
   const allCreatedEls = [];
 
@@ -133,12 +156,14 @@ function richHarness() {
   // getElementById lazily creates a rich element (like the minimal harness) so
   // top-level init code in the inline script doesn't crash on null.
   const byId = new Map();
+  const grid = makeEl('div');
+  grid.setAttribute('data-ui-state', 'IDLE');
   const document = {
     _els: allCreatedEls,
     getElementById(id) { if (!byId.has(id)) byId.set(id, makeEl(id)); return byId.get(id); },
     createElement(tag) { return makeEl(tag); },
     createTextNode(text) { return { textContent: text } },
-    querySelector() { return null; },
+    querySelector(selector) { return selector === '.dashboard-grid' ? grid : null; },
     querySelectorAll(sel) {
       // Minimal selector support for '.csel[data-open="true"]' used by closeAll.
       if (/^\.csel(\[data-open=["']true["']\])?$/.test(sel)) {
@@ -161,21 +186,17 @@ function richHarness() {
 
   const context = {
     document, Event, Chart, console, Date, Math, JSON, Number, parseInt, parseFloat, Promise,
-    fetch: () => Promise.resolve({ ok: true, status: 200, json: async () => ({}) }),
     setInterval() { return 1; }, clearInterval() {}, setTimeout(fn) { fn(); return 1; }, clearTimeout() {}, alert() {}
   };
-  context.window = context;
-  context.Event = Event;
-  vm.createContext(context);
-  vm.runInContext(inline, context, { filename: 'index.inline.js' });
+  await startDashboard(context);
   return { context, document, makeEl };
 }
 
 // ===========================================================================
 // GUARD PATH — minimal mock: customizeSelect returns null, does not crash.
 // ===========================================================================
-test('guard path: customizeSelect no-ops in minimal mock DOM without classList/dataset/insertAdjacentElement', () => {
-  const h = minimalHarness();
+test('guard path: customizeSelect no-ops in minimal mock DOM without classList/dataset/insertAdjacentElement', async () => {
+  const h = await minimalHarness();
   const c = h.context;
   // The minimal el() has classList but no dataset object and no insertAdjacentElement,
   // so the probe feature-detect at L479-480 must bail out.
@@ -191,8 +212,8 @@ test('guard path: customizeSelect no-ops in minimal mock DOM without classList/d
 // ===========================================================================
 // FULL PATH — richer mock: the real enhancement logic runs end to end.
 // ===========================================================================
-test('full path: customizeSelect wraps select in .csel div and marks idempotency', () => {
-  const { context, document, makeEl } = richHarness();
+test('full path: customizeSelect wraps select in .csel div and marks idempotency', async () => {
+  const { context, document, makeEl } = await richHarness();
 
   // Build a mocked <select> with three options, as the real selects have.
   const select = document.createElement('select');
@@ -227,8 +248,8 @@ test('full path: customizeSelect wraps select in .csel div and marks idempotency
   assert.equal(second, null, 'calling customizeSelect twice must return null');
 });
 
-test('full path: customizeSelect creates .csel-btn button and .csel-list listbox', () => {
-  const { context, document, makeEl } = richHarness();
+test('full path: customizeSelect creates .csel-btn button and .csel-list listbox', async () => {
+  const { context, document, makeEl } = await richHarness();
   const select = document.createElement('select');
   select.options = [makeEl('option')].map(o => { o.value = 'X'; o.textContent = 'X'; o.selected = true; return o; });
   select.selectedIndex = 0;
@@ -248,8 +269,8 @@ test('full path: customizeSelect creates .csel-btn button and .csel-list listbox
   assert.equal(list._attrs['role'], 'listbox');
 });
 
-test('full path: customizeSelect creates .csel-opt elements matching select options', () => {
-  const { context, document, makeEl } = richHarness();
+test('full path: customizeSelect creates .csel-opt elements matching select options', async () => {
+  const { context, document, makeEl } = await richHarness();
   const select = document.createElement('select');
   const optVals = ['TC', 'IR'];
   select.options = optVals.map(v => { const o = makeEl('option'); o.value = v; o.textContent = v; o.selected = (v === 'TC'); return o; });
@@ -269,8 +290,8 @@ test('full path: customizeSelect creates .csel-opt elements matching select opti
   assert.equal(opts[1].dataset.selected, 'false', 'non-selected opt unmarked');
 });
 
-test('full path: clicking the button toggles dataset.open', () => {
-  const { context, document, makeEl } = richHarness();
+test('full path: clicking the button toggles dataset.open', async () => {
+  const { context, document, makeEl } = await richHarness();
   const select = document.createElement('select');
   select.options = [makeEl('option')].map(o => { o.value = 'A'; o.textContent = 'A'; o.selected = true; return o; });
   select.selectedIndex = 0;
@@ -294,8 +315,8 @@ test('full path: clicking the button toggles dataset.open', () => {
   assert.equal(btn._attrs['aria-expanded'], 'false', 'aria-expanded reflects closed');
 });
 
-test('full path: initCustomSelects does not crash when selects are present', () => {
-  const { context, document, makeEl } = richHarness();
+test('full path: initCustomSelects does not crash when selects are present', async () => {
+  const { context, document, makeEl } = await richHarness();
   // Provide the three real selects with one option each (experimentMode uses tabs, not a custom dropdown).
   ['fixedControlSensor', 'plateauControlSensor', 'postPlateauBehavior'].forEach(id => {
     const sel = makeEl('select'); sel.id = id;
@@ -306,4 +327,19 @@ test('full path: initCustomSelects does not crash when selects are present', () 
     context.customizeSelect(sel, {});
   });
   assert.doesNotThrow(() => context.initCustomSelects());
+});
+
+test('both dropdown fixtures finish real idle archive rendering before returning', async () => {
+  for (const harness of [minimalHarness, richHarness]) {
+    const { context: c } = await harness();
+    const grid = c.document.querySelector('.dashboard-grid');
+    assert.equal(grid.getAttribute('data-ui-state'), 'IDLE');
+    const list = c.document.getElementById('idleRecentList');
+    assert.equal(list.children.length, 1);
+    assert.equal(list.children[0].children[0].textContent, 'Offline fixture');
+    grid.setAttribute('data-ui-state', 'RUNNING');
+    c.renderIdleRecentRuns(c.idleRunsCache);
+    assert.equal(c.document.getElementById('idleRecentRuns').hidden, true);
+    assert.equal(list.children.length, 0);
+  }
 });

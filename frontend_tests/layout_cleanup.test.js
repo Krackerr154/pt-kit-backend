@@ -46,8 +46,8 @@ test('compact instrument header carries primary run, device, and freshness statu
   assert.match(html, /id="backendStatus"[^>]*aria-live="polite"/);
   assert.match(html, /id="sampleFreshness"[^>]*aria-live="polite"/);
   assert.match(html, /id="healthCluster"[^>]*class="health-cluster"/);
-  assert.match(html, /\.header-brand\s*>\s*\.health-cluster\s*\{\s*display:none/);
-  assert.match(html, /Utilities ▾/);
+  assert.match(html, /id="healthCluster"[^>]*hidden/);
+  assert.match(html, /id="utilitiesMenuBtn"[^>]*aria-label="Instrument utilities and guided calibration"/);
 });
 
 test('monitoring starts as one purposeful empty state and hides all scientific chrome', () => {
@@ -100,9 +100,24 @@ test('scientific controls are grouped by Range and Series with a compact reset',
   assert.match(html, /id="telemetryNotice"[^>]*role="status"[^>]*hidden/);
   assert.match(html, /function renderTelemetryOverlay\([^]*?notice\.hidden=kind==='live'\|\|kind==='none'/);
   assert.match(html, /function setMonitoringView\([^]*?data-view/);
-  assert.match(toolbar[0], /class="chart-control-group"[^>]*>\s*<legend>Series<\/legend>/);
-  assert.match(toolbar[0], /id="resetZoomButton"[^>]*hidden[^>]*disabled/);
-  for (const id of ['toggleIR', 'toggleTC', 'toggleLux', 'toggleSetpoint']) assert.match(toolbar[0], new RegExp(`id="${id}"`));
+  const groups = [...toolbar[0].matchAll(/<fieldset\b([^>]*)>\s*<legend>([^<]+)<\/legend>([^]*?)<\/fieldset>/g)];
+  function group(label) {
+    const matching = groups.filter(m => m[2] === label);
+    assert.equal(matching.length, 1, `expected one ${label} group`);
+    const [, attributes, , body] = matching[0];
+    assert.ok(attributes.match(/\bclass="([^"]+)"/)?.[1].split(/\s+/).includes('chart-control-group'));
+    return body;
+  }
+  const range = group('Range'), series = group('Series');
+  assert.match(range, /<button\b[^>]*id="resetZoomButton"[^>]*hidden[^>]*disabled/);
+  assert.deepEqual([...range.matchAll(/data-window="([^"]+)"/g)].map(m => m[1]), ['live', '1m', '5m', 'all']);
+  for (const [id, channel] of [['toggleIR','ir'], ['toggleTC','tc'], ['toggleLux','lux'], ['toggleSetpoint','setpoint']]) {
+    const button = [...series.matchAll(/<button\b[^>]*>/g)].filter(m => m[0].includes(`id="${id}"`));
+    assert.equal(button.length, 1, id);
+    for (const attr of ['type="button"', 'aria-pressed="true"', `data-channel="${channel}"`]) {
+      assert.ok(button[0][0].includes(attr), `${id}: ${attr}`);
+    }
+  }
 });
 
 test('control panel uses paired fields, a sticky action, and progressive mode controls', () => {
@@ -116,7 +131,8 @@ test('control panel uses paired fields, a sticky action, and progressive mode co
     assert.match(html, new RegExp(`id="${id}"[^>]*data-expanded="false"`));
     assert.match(html, new RegExp(`id="${id}"[^]*?aria-controls="[^"]+"`));
   }
-  assert.match(html, /content\.hidden=!expanded/);
+  assert.match(html, /content\.hidden=!!isMobileSetup\(\)&&!expanded/);
+  assert.match(html, /mobileSetupMedia\.addEventListener\('change',syncMobileAdvancedVisibility\)/);
   assert.match(html, /var expanded=fieldset\.dataset&&fieldset\.dataset\.expanded==='true'/);
 });
 
@@ -139,14 +155,37 @@ test('PC shell is uncapped and uses the full available desktop width', () => {
 });
 
 test('large desktop control panel uses named section areas and natural capped height', () => {
-  const large = html.match(/@media\s*\(min-width:\s*1360px\)\s*and\s*\(min-height:\s*800px\)\s*\{[^]*?\n\s*\}/)?.[0] || html;
+  // Multiple blocks share the short breakpoint (chart density and shell).
+  // Never fall back to searching the whole page if a media tier disappears.
+  function tier(header) {
+    const blocks = [];
+    for (const [, css] of html.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/gi)) {
+      // Mask comments, strings and escapes, keeping offsets for the original quoted grid areas.
+      const syntax = css.replace(/\/\*.*?(?:\*\/|$)|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|\\./gs,
+        token => ' '.repeat(token.length));
+      for (const match of syntax.matchAll(header)) {
+        let end = match.index + match[0].length;
+        let depth = 1; // The header includes the opening brace.
+        while (depth && end < syntax.length) {
+          const char = syntax[end++];
+          if (char === '{') depth += 1;
+          if (char === '}') depth -= 1;
+        }
+        assert.equal(depth, 0, `unterminated responsive tier ${header}`);
+        blocks.push(css.slice(match.index, end));
+      }
+    }
+    assert.ok(blocks.length, `missing responsive tier ${header}`);
+    return blocks.join('\n');
+  }
+  const large = tier(/@media\s*\(min-width:\s*1360px\)\s*and\s*\(min-height:\s*800px\)\s*\{/g);
   assert.match(large, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+clamp\(420px,\s*min\(28vw,\s*580px\),\s*580px\)/);
   assert.match(large, /grid-template-areas:\s*"primary"\s*"secondary"\s*"summary"\s*"action"/);
   assert.match(large, /\.control-card\s*\{[^}]*flex:\s*0\s+1\s+auto[^}]*max-height:\s*calc\(100%\s*-\s*70px\)[^}]*overflow-y:\s*auto/);
   assert.match(large, /\.setup-column-primary\s*\{[^}]*grid-area:\s*primary/);
   assert.match(large, /\.setup-column-secondary\s*\{[^}]*grid-area:\s*secondary/);
   assert.match(large, /#systemLogCard\s*\{[^}]*flex:\s*0\s+0\s+auto[^}]*margin:\s*0/);
-  const short = html.match(/@media\s*\(min-width:\s*901px\)\s*and\s*\(max-height:\s*799px\)\s*\{[\s\S]*?\n\s*\}/)?.[0] || html;
+  const short = tier(/@media\s*\(min-width:\s*901px\)\s*and\s*\(max-height:\s*799px\)\s*\{/g);
   assert.match(short, /\.page-shell\s*\{[^}]*height:\s*calc\(100dvh\s*-\s*16px\)[^}]*display:\s*flex[^}]*flex-direction:\s*column/);
   assert.match(short, /\.dashboard-grid\s*\{[^}]*flex:\s*1\s+1\s+auto[^}]*grid-template-rows:\s*minmax\(0,1fr\)[^}]*height:\s*auto/);
   assert.match(short, /\.left-col\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/);
@@ -175,7 +214,7 @@ test('chart zoom callbacks are nested where chartjs-plugin-zoom executes them', 
   };
   const context = { Chart, document, chartZoomActive: false };
   vm.createContext(context);
-  vm.runInContext('var chart, luxChart; var currentTheme="light"; function applyChartTheme(){}', context);
+  vm.runInContext('var chart, luxChart; var PTShell={paint(){}}', context);
   vm.runInContext(extractFunction('setZoomResetAvailable'), context);
   vm.runInContext(extractFunction('setChartZoomActive'), context);
   vm.runInContext(extractFunction('applyChannelVisibility'), context);
@@ -194,6 +233,19 @@ test('chart zoom callbacks are nested where chartjs-plugin-zoom executes them', 
   zoomPlugin.zoom.onZoomComplete();
   assert.equal(context.chartZoomActive, true);
   assert.equal(reset.disabled, false);
+
+  // A status poll can land before the wheel plugin's debounced completion.
+  for (const callback of [zoomPlugin.zoom.onZoom, zoomPlugin.pan.onPan]) {
+    context.setChartZoomActive(false);
+    assert.equal(typeof callback, 'function');
+    callback({chart: {isZoomedOrPanned: () => true}});
+    assert.equal(context.chartZoomActive, true, 'preserve the domain on the first gesture frame');
+    assert.equal(reset.disabled, false);
+  }
+  context.setChartZoomActive(false);
+  zoomPlugin.zoom.onZoomComplete({chart: {isZoomedOrPanned: () => false}});
+  assert.equal(context.chartZoomActive, false, 'a late completion must not undo Reset or range selection');
+  assert.equal(reset.disabled, true);
 });
 
 function chartViewHarness() {
@@ -209,7 +261,7 @@ function chartViewHarness() {
   };
   const chart = {
     data: { datasets: Array.from({ length: 7 }, () => ({ data: [] })) },
-    options: { plugins: {}, scales: { x: { min: 41, max: 43 } } },
+    options: { plugins: {}, scales: { x: { min: 41, max: 43 }, y: { min: 23, max: 25 } } },
     updates: 0, resets: 0,
     update() { this.updates += 1; }, resetZoom() { this.resets += 1; }
   };
@@ -220,33 +272,37 @@ function chartViewHarness() {
     update() { this.updates += 1; }, resetZoom() { this.resets += 1; }
   };
   const context = {
-    document, chart, luxChart, chartWindow: 'live', chartZoomActive: true, activeMode: null,
-    scientificSeries: { samples: [{ x: 0, ir: 20, tc: 21, lux: 100 }, { x: 100, ir: 30, tc: 31, lux: 200 }] },
-    selectScientificView(buffer) { return buffer.samples; },
-    pointData(view, key) { return view.filter(point => point[key] != null).map(point => ({ x: point.x, y: point[key] })); },
-    derivePhaseRegions() { return []; },
-    chartDomain(view) { return { min: view[0].x, max: view.at(-1).x }; },
-    valueOf() { return 'NORMAL_CYCLIC'; }
+    // Two samples 100s apart span the All window, not Live (latest 60s).
+    document, chart, luxChart, chartWindow: 'all', chartZoomActive: true, activeMode: null,
+    scientificSeries: { samples: [{ x: 0, ir: 20, tc: 21, lux: 100, stateCode: 1 },
+      { x: 100, ir: 30, tc: 31, lux: 200, stateCode: 2 }] }
   };
   vm.createContext(context);
+  for (const name of ['valueOf', 'getPhaseModel', 'getPhaseStep', 'phaseInfo', 'derivePhaseRegions',
+    'selectScientificView', 'chartDomain', 'pointData', 'fitTemperatureAxis', 'setZoomResetAvailable',
+    'setChartZoomActive', 'applyChartView', 'resetZoom', 'selectChartWindow']) {
+    vm.runInContext(extractFunction(name), context, { filename: `dashboard.${name}.js` });
+  }
   return { context, chart, luxChart, reset, rangeButtons };
 }
 
 test('active user zoom survives chart data refresh and Reset zoom restores the selected range', () => {
   const h = chartViewHarness();
-  for (const name of ['setZoomResetAvailable', 'setChartZoomActive', 'applyChartView', 'resetZoom']) {
-    vm.runInContext(extractFunction(name), h.context);
-  }
   h.context.applyChartView();
   assert.deepEqual([h.chart.options.scales.x.min, h.chart.options.scales.x.max], [41, 43]);
   assert.deepEqual([h.luxChart.options.scales.x.min, h.luxChart.options.scales.x.max], [41, 43]);
   assert.equal(h.chart.data.datasets[0].data.length, 2, 'telemetry data still refreshes while zoomed');
+  assert.deepEqual(h.chart.options.scales.y, { min: 23, max: 25 });
 
   h.context.resetZoom();
   assert.equal(h.context.chartZoomActive, false);
   assert.equal(h.chart.resets, 1);
   assert.equal(h.luxChart.resets, 1);
   assert.deepEqual([h.chart.options.scales.x.min, h.chart.options.scales.x.max], [0, 100]);
+  assert.deepEqual([h.luxChart.options.scales.x.min, h.luxChart.options.scales.x.max], [0, 100]);
+  assert.deepEqual(h.chart.options.scales.y, { min: 18, max: 33 });
+  assert.equal(h.chart.updates, 2);
+  assert.equal(h.luxChart.updates, 2);
   assert.equal(h.reset.disabled, true);
   assert.equal(h.reset.dataset.zoomed, 'false');
 });
@@ -259,16 +315,37 @@ test('range selection is a single-choice aria state and clears an active zoom', 
   ]);
 
   const h = chartViewHarness();
-  for (const name of ['setZoomResetAvailable', 'setChartZoomActive', 'applyChartView', 'selectChartWindow']) {
-    vm.runInContext(extractFunction(name), h.context);
-  }
   h.context.selectChartWindow('5m');
   assert.equal(h.context.chartWindow, '5m');
   assert.equal(h.context.chartZoomActive, false);
   assert.equal(h.chart.resets, 1);
   assert.equal(h.luxChart.resets, 1);
   assert.deepEqual(h.rangeButtons.map(button => button.getAttribute('aria-pressed')), ['false', 'false', 'true', 'false']);
+  assert.deepEqual(h.chart.options.scales.y, { min: 18, max: 33 });
+  assert.equal(h.luxChart.data.datasets[0].data.length, 2);
   assert.equal(h.reset.disabled, true);
+});
+
+test('selected scientific windows bound both real data series and refit only visible temperatures', () => {
+  const h = chartViewHarness();
+  h.context.scientificSeries.samples.push({ x: 400, ir: 24, tc: 25, lux: 250, stateCode: 2 });
+  h.context.scientificSeries.samples[0].ir = 81;
+  h.context.selectChartWindow('5m');
+  for (const chart of [h.chart, h.luxChart]) {
+    assert.deepEqual(Array.from(chart.data.datasets[0].data, p => p.x), [100, 400]);
+    assert.deepEqual(chart.options.scales.x, { min: 100, max: 400 });
+  }
+  assert.deepEqual(h.chart.options.scales.y, { min: 22, max: 33 });
+  h.context.selectChartWindow('live');
+  for (const chart of [h.chart, h.luxChart]) {
+    assert.deepEqual(Array.from(chart.data.datasets[0].data, p => p.x), [400]);
+  }
+  assert.deepEqual(h.chart.options.scales.y, { min: 22, max: 27 });
+  h.context.selectChartWindow('all');
+  assert.ok(h.chart.options.scales.y.max > 81);
+  for (const chart of [h.chart, h.luxChart]) {
+    assert.deepEqual(Array.from(chart.data.datasets[0].data, p => p.x), [0, 100, 400]);
+  }
 });
 
 test('terminal UI state remains authoritative when cached IDLE telemetry arrives', () => {

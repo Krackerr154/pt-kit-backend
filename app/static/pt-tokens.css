@@ -1,0 +1,104 @@
+/* PT-Kit v05 — native semantic aliases resolved in Light and Dark. */
+@font-face {
+    font-family: "Inter";
+    src: url("/static/fonts/inter.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Cascadia Mono";
+    src: url("/static/fonts/cascadia-mono.woff2") format("woff2");
+    font-weight: 200 700;
+    font-display: swap;
+}
+:root {
+    color-scheme: light;
+    --pt-canvas: #F5F7FA;
+    --pt-surface: #FFFFFF;
+    --pt-inset: #EDF1F5;
+    --pt-border-hairline: #D5DDE6;
+    --pt-border-control: #7B899B;
+    --pt-ink: #0F172A;
+    --pt-ink-secondary: #334155;
+    --pt-ink-muted: #475569;
+    --pt-action-primary-bg: #0F172A;
+    --pt-action-primary-ink: #FFFFFF;
+    --pt-accent: #1D4ED8;
+    --pt-accent-soft: #EFF6FF;
+    --pt-danger-bg: #B91C1C;
+    --pt-danger-ink: #FFFFFF;
+    --pt-ch-ir: #0369A1;
+    --pt-ch-tc: #C2410C;
+    --pt-ch-lux: #92400E;
+    --pt-ch-setpoint: #6D28D9;
+    --pt-ch-plateau: #047857;
+    --pt-ch-safety: #B91C1C;
+    --pt-ok-bg: #ECFDF5;
+    --pt-ok-ink: #065F46;
+    --pt-warn-bg: #FFFBEB;
+    --pt-warn-ink: #92400E;
+    --pt-err-bg: #FEF2F2;
+    --pt-err-ink: #991B1B;
+    --pt-space-1: 4px;
+    --pt-space-2: 8px;
+    --pt-space-3: 12px;
+    --pt-space-4: 16px;
+    --pt-space-6: 24px;
+    --pt-space-8: 32px;
+    --pt-radius-badge: 4px;
+    --pt-radius-control: 6px;
+    --pt-radius-card: 8px;
+    --pt-radius-pill: 99px;
+    --pt-h-desktop: 36px;
+    --pt-h-touch: 44px;
+    --pt-focus-width: 2px;
+    --pt-focus-offset: 2px;
+    --pt-font-ui: "Inter", system-ui, sans-serif;
+    --pt-font-mono: "Cascadia Mono", ui-monospace, monospace;
+    --pt-motion-fast: 150ms;
+    --pt-motion-panel: 200ms;
+    --pt-motion-reduced: 0ms;
+    --pt-size-kpi: 26px;
+    --pt-size-title: 22px;
+    --pt-size-body: 14px;
+    --pt-size-label: 12px;
+    --pt-subtle: var(--pt-ink-muted);
+    --pt-grid: var(--pt-border-hairline);
+    --pt-edge: var(--pt-border-control);
+    --pt-shadow-color: #000000;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --pt-canvas: #0B1017;
+    --pt-surface: #131B26;
+    --pt-inset: #1B2636;
+    --pt-border-hairline: #334155;
+    --pt-border-control: #5B6B82;
+    --pt-ink: #F1F5F9;
+    --pt-ink-secondary: #CBD5E1;
+    --pt-ink-muted: #7B899B;
+    --pt-action-primary-bg: #F1F5F9;
+    --pt-action-primary-ink: #0B1017;
+    --pt-accent: #60A5FA;
+    --pt-accent-soft: #172554;
+    --pt-danger-bg: #B91C1C;
+    --pt-danger-ink: #FFFFFF;
+    --pt-ch-ir: #38BDF8;
+    --pt-ch-tc: #FB923C;
+    --pt-ch-lux: #FBBF24;
+    --pt-ch-setpoint: #A78BFA;
+    --pt-ch-plateau: #34D399;
+    --pt-ch-safety: #F87171;
+    --pt-ok-bg: #0B2E26;
+    --pt-ok-ink: #6EE7B7;
+    --pt-warn-bg: #33250E;
+    --pt-warn-ink: #FBBF24;
+    --pt-err-bg: #38161A;
+    --pt-err-ink: #FCA5A5;
+    /* The native muted token is for sparse marks, not small type on insets. */
+    --pt-subtle: var(--pt-ink-secondary);
+    --pt-edge: var(--pt-ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+    :root { --pt-motion-fast: 0ms; --pt-motion-panel: 0ms; }
+}

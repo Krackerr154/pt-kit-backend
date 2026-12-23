@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+postgres_data
+app/static/*.bak
+app/static/*.bak-*
+frontend_tests
+tests
+docs
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
