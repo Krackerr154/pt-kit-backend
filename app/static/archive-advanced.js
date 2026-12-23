@@ -1,4 +1,4 @@
-// PT-Kit Data Archive — Phase 2-6 advanced analysis features & Phase 3 hardening
+// PT-Kit Data Archive — Phase 2-6 advanced analysis features & Tier 1 workbench integration
 // Loaded by history.html after the main script.
 // Depends on: PTStats (pt-stats.js), Chart.js, jStat, and history.html globals.
 (function () {
@@ -201,20 +201,24 @@ window.switchView = function (mode) {
     }
 
     if (mode === 'rate' || mode === 'lux' || mode === 'sensor' || mode === 'batch') {
+        window.currentViewMode = mode;
         var sb = document.getElementById('statsBox');
         if (sb) sb.style.display = 'none';
         setGalleryButtonStates(bm[mode]);
 
-        if (mode !== 'batch' && (!window.currentData || !window.currentData.length)) return;
+        var activeRows = (typeof window.getActiveCycleRows === 'function')
+            ? window.getActiveCycleRows(window.currentData)
+            : window.currentData;
+        if (mode !== 'batch' && (!activeRows || !activeRows.length)) return;
 
         var ds = [], xLabel = '', title = '';
 
         if (mode === 'rate') {
-            var kIR = window.getColumnName(window.currentData[0], ['ir_temp', 'IR_Temp', 'ir']);
-            var kCyc = window.getColumnName(window.currentData[0], ['cycle_num', 'Cycle', 'cycle']);
-            var kTime = window.getColumnName(window.currentData[0], ['total_time', 'TotalTime', 'time']);
-            var kState = window.getColumnName(window.currentData[0], ['state_label', 'State', 'state']);
-            var cycles = PTStats.groupDataByCycle(window.currentData, kCyc);
+            var kIR = window.getColumnName(activeRows[0], ['ir_temp', 'IR_Temp', 'ir']);
+            var kCyc = window.getColumnName(activeRows[0], ['cycle_num', 'Cycle', 'cycle']);
+            var kTime = window.getColumnName(activeRows[0], ['total_time', 'TotalTime', 'time']);
+            var kState = window.getColumnName(activeRows[0], ['state_label', 'State', 'state']);
+            var cycles = PTStats.groupDataByCycle(activeRows, kCyc);
             xLabel = 'Temperature (°C)';
             title = 'Heating Rate vs Temperature';
             var rateIdx = 0;
@@ -236,10 +240,10 @@ window.switchView = function (mode) {
         }
 
         if (mode === 'lux') {
-            var kTimeL = window.getColumnName(window.currentData[0], ['total_time', 'TotalTime', 'time']);
+            var kTimeL = window.getColumnName(activeRows[0], ['total_time', 'TotalTime', 'time']);
             xLabel = 'Elapsed Time (s)';
             title = 'Lux Profile — ' + window.currentExpName;
-            var luxData = window.currentData.map(function (d) {
+            var luxData = activeRows.map(function (d) {
                 var raw = (d.current_lux !== undefined && d.current_lux !== null) ? d.current_lux : d.lux;
                 if (raw === undefined || raw === null || raw === '') return null;
                 var v = parseFloat(raw);
@@ -252,12 +256,12 @@ window.switchView = function (mode) {
         }
 
         if (mode === 'sensor') {
-            var kIRS = window.getColumnName(window.currentData[0], ['ir_temp', 'IR_Temp', 'ir']);
-            var kTCS = window.getColumnName(window.currentData[0], ['tc_temp', 'TC_Temp', 'tc']);
+            var kIRS = window.getColumnName(activeRows[0], ['ir_temp', 'IR_Temp', 'ir']);
+            var kTCS = window.getColumnName(activeRows[0], ['tc_temp', 'TC_Temp', 'tc']);
             xLabel = 'IR Temp (°C)';
             title = 'Sensor Cross-Plot — ' + window.currentExpName;
             var cross = [];
-            window.currentData.forEach(function (d) {
+            activeRows.forEach(function (d) {
                 var ir = parseFloat(d[kIRS]), tc = parseFloat(d[kTCS]);
                 if (Number.isFinite(ir) && Number.isFinite(tc)) cross.push({ x: ir, y: tc });
             });
@@ -272,19 +276,36 @@ window.switchView = function (mode) {
             xLabel = 'Experiment Date';
             title = 'Batch Trend — IR Heating Slope Over Time';
             var bb = document.getElementById('batchStatsBox');
-            var exps = Array.isArray(window.allExperiments) ? window.allExperiments : [];
+            var exps = (Array.isArray(window.filteredExperiments) && window.filteredExperiments.length)
+                ? window.filteredExperiments
+                : (Array.isArray(window.allExperiments) ? window.allExperiments : []);
             if (!exps.length) {
                 renderBatchStatsMessage(bb, 'Batch Statistics', 'No archived experiments available to compute batch slopes.');
                 return;
             }
-            renderBatchStatsMessage(bb, 'Batch Statistics', 'Computing per-cycle IR heating slopes across ' + exps.length + ' archived experiments…');
+            var scopeLabel = (Array.isArray(window.allExperiments) && exps.length < window.allExperiments.length)
+                ? ('filtered batch (' + exps.length + ' of ' + window.allExperiments.length + ' runs)')
+                : (exps.length + ' archived experiments');
+            renderBatchStatsMessage(bb, 'Batch Statistics', 'Computing per-cycle IR heating slopes across ' + scopeLabel + '…');
             Promise.all(exps.map(function (exp) {
-                return fetch('/api/experiment/' + exp.id).then(function (r) {
-                    if (!r.ok) return null;
-                    return r.json();
-                }).then(function (d) {
-                    if (!d) return null;
-                    var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
+                var idStr = String(exp.id);
+                var loadRows;
+                if (window.experimentTraceCache && window.experimentTraceCache.has(idStr)) {
+                    loadRows = Promise.resolve(window.experimentTraceCache.get(idStr));
+                } else {
+                    loadRows = fetch('/api/experiment/' + idStr).then(function (r) {
+                        if (!r.ok) return null;
+                        return r.json();
+                    }).then(function (d) {
+                        if (!d) return null;
+                        var parsed = Array.isArray(d) ? d : (d.data || d.readings || []);
+                        if (parsed && parsed.length && window.experimentTraceCache) {
+                            window.experimentTraceCache.set(idStr, parsed);
+                        }
+                        return parsed;
+                    });
+                }
+                return loadRows.then(function (rows) {
                     if (!rows || !rows.length) return null;
                     var kIr = window.getColumnName(rows[0], ['ir_temp', 'IR_Temp', 'ir']);
                     var kCy = window.getColumnName(rows[0], ['cycle_num', 'Cycle', 'cycle']);
@@ -303,24 +324,32 @@ window.switchView = function (mode) {
                 bp.sort(function (a, b) { return a.x - b.x; });
                 var bds = [];
                 bp.forEach(function (b) {
-                    bds.push({ label: b.name, data: [{ x: b.x, y: b.y }], ptSample: bds.length, pointRadius: 5, showLine: false });
+                    bds.push({ label: b.name, expId: b.id, data: [{ x: b.x, y: b.y }], ptSample: bds.length, pointRadius: 5, showLine: false });
                 });
                 window.drawChart(bds, title, xLabel, 'IR heating rate (°C/s)', {
                     xTickFormatter: function (val) {
                         var dt = new Date(val);
                         if (Number.isNaN(dt.getTime())) return String(val);
                         return dt.toISOString().slice(0, 10);
+                    },
+                    onPointClick: function (ev, elements, chart) {
+                        if (!elements || !elements.length || !chart) return;
+                        var dsIdx = elements[0].datasetIndex;
+                        var targetDs = chart.data && chart.data.datasets && chart.data.datasets[dsIdx];
+                        if (targetDs && targetDs.expId !== undefined && typeof window.inspectExperiment === 'function') {
+                            window.inspectExperiment(String(targetDs.expId));
+                        }
                     }
                 });
                 if (bp.length === 0) {
                     renderBatchStatsMessage(bb, '0 experiments with usable slope data', 'Each cycle requires at least 3 heating-phase points.');
                 } else if (bp.length === 1) {
-                    renderBatchStatsMessage(bb, '1 experiment with usable slope data', 'Mean IR slope: ' + bp[0].y.toFixed(4) + ' °C/s (sample SD requires at least 2 runs).');
+                    renderBatchStatsMessage(bb, '1 experiment with usable slope data', 'Mean IR slope: ' + bp[0].y.toFixed(4) + ' °C/s (sample SD requires at least 2 runs). Click any point to inspect.');
                 } else {
                     var sl = bp.map(function (b) { return b.y; });
                     var mn = sl.reduce(function (a, b) { return a + b; }, 0) / sl.length;
                     var sd = Math.sqrt(sl.reduce(function (a, b) { return a + Math.pow(b - mn, 2); }, 0) / (sl.length - 1));
-                    renderBatchStatsMessage(bb, bp.length + ' experiments with usable slope data', 'Batch mean IR slope: ' + mn.toFixed(4) + ' °C/s · Sample SD: ± ' + sd.toFixed(4) + ' °C/s (n = ' + bp.length + ' runs)');
+                    renderBatchStatsMessage(bb, bp.length + ' experiments with usable slope data', 'Batch mean IR slope: ' + mn.toFixed(4) + ' °C/s · Sample SD: ± ' + sd.toFixed(4) + ' °C/s (n = ' + bp.length + ' runs) · Click a point to open run.');
                 }
             });
             return;
@@ -334,7 +363,10 @@ window.switchView = function (mode) {
         appendFullReportButton();
     }
     if (window.currentData && window.currentData.length) {
-        window.renderDataQuality(window.currentData);
+        var dqRows = (typeof window.getActiveCycleRows === 'function')
+            ? window.getActiveCycleRows(window.currentData)
+            : window.currentData;
+        window.renderDataQuality(dqRows);
     }
     return result;
 };
@@ -366,7 +398,10 @@ window.exportExperimentReport = function () {
     if (!window.currentData || !window.currentData.length) {
         return window.notify && window.notify('Open an experiment analysis first.');
     }
-    var csv = window.buildExperimentReportCsv(window.currentExpId, window.currentExpName, window.currentData);
+    var activeRows = (typeof window.getActiveCycleRows === 'function')
+        ? window.getActiveCycleRows(window.currentData)
+        : window.currentData;
+    var csv = window.buildExperimentReportCsv(window.currentExpId, window.currentExpName, activeRows);
     window.downloadTextFile('pt-kit_report_' + (window.currentExpName || 'exp').replace(/[^a-z0-9_-]+/gi, '_') + '.csv', csv);
 };
 })();

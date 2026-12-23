@@ -50,7 +50,7 @@
         </div>
     </div>
 </header>
-    <div class="page-heading"><div><h2>Data archive</h2><p>Filter, compare, analyze, and export recorded experiments.</p></div></div>
+    <div class="page-heading"><div><h2>Data archive</h2><p>Filter, inspect, compare, analyze, and export recorded photothermal experiments.</p></div></div>
     <div id="archiveLayout" class="archive-layout" data-mobile-view="list">
       <aside class="archive-sidebar" aria-label="Archive selection controls">
         <section class="card filter-card">
@@ -74,12 +74,37 @@
                     </select>
                 </div>
             </div>
+            <div class="filter-row-pair">
+                <div class="filter-field">
+                    <label class="field-label" for="modeFilterSelect">Mode</label>
+                    <select id="modeFilterSelect" onchange="filterSamples()">
+                        <option value="all">All modes</option>
+                        <option value="NORMAL_CYCLIC">Cyclic</option>
+                        <option value="FIXED_TEMPERATURE">Fixed temp</option>
+                        <option value="NATURAL_PLATEAU">Plateau</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label class="field-label" for="statusFilterSelect">Status</label>
+                    <select id="statusFilterSelect" onchange="filterSamples()">
+                        <option value="all">All statuses</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="ABORTED">Aborted / Stopped</option>
+                    </select>
+                </div>
+            </div>
             <label class="field-label" for="searchBox">Sample</label>
             <input type="text" id="searchBox" placeholder="Search samples…" oninput="filterSamples()">
-            <p class="filter-note">Filters update the experiment list immediately without pre-fetching traces.</p>
+            <p class="filter-note">Click a run to inspect immediately; use checkboxes for multi-run compare or CSV export.</p>
         </section>
         <section class="card selection-card">
-            <div class="selection-heading"><span class="panel-title">Select experiments</span><span id="selectionSummary" aria-live="polite">0 selected</span></div>
+            <div class="selection-heading">
+                <span class="panel-title">Select experiments</span>
+                <div class="selection-heading-actions">
+                    <span id="selectionSummary" aria-live="polite">0 selected</span>
+                    <button id="clearSelectionBtn" type="button" class="btn-clear-sel" onclick="clearSelection()" hidden>Clear</button>
+                </div>
+            </div>
             <div id="sampleList" class="scroll-list"><div id="archiveLoadingState" class="list-empty archive-state archive-state-loading">Loading experiments…</div></div>
             <div class="btn-group" aria-label="Archive actions">
                 <button id="compareBtn" type="button" class="btn btn-compare" onclick="loadCompare()" disabled>Compare</button>
@@ -90,15 +115,31 @@
       </aside>
       <main class="card analysis-card">
         <div id="mobileDetailBar" class="mobile-detail-bar">
-            <button id="mobileBackBtn" type="button" class="btn btn-exp mobile-back-btn" onclick="setMobileArchiveView('list')">← Back to archive</button>
+            <button id="mobileBackBtn" type="button" class="btn btn-exp mobile-back-btn" onclick="setMobileArchiveView('list')">← Back</button>
             <span id="mobileDetailTitle" class="mobile-detail-title"></span>
+            <div class="mobile-nav-pair">
+                <button id="mobilePrevBtn" type="button" class="btn btn-exp mobile-step-btn" aria-label="Previous experiment" onclick="stepInspectRun(-1)" disabled>←</button>
+                <button id="mobileNextBtn" type="button" class="btn btn-exp mobile-step-btn" aria-label="Next experiment" onclick="stepInspectRun(1)" disabled>→</button>
+            </div>
         </div>
         <div id="analysisEmpty" class="analysis-empty">
             <div class="analysis-empty-icon" aria-hidden="true"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#ramp"></use></svg></div>
             <h3>Select an experiment to begin</h3>
-            <p>Choose one experiment for detailed single-run analysis, select two eligible runs for Welch heating-rate comparison, or download raw server CSVs.</p>
+            <p>Click any experiment row for instant single-run analysis, use checkboxes to compare multiple runs with Welch heating-rate statistics, or download raw server CSVs.</p>
         </div>
         <div id="analysisWorkspace" hidden>
+          <div id="inspectorHeaderBar" class="inspector-header-bar" style="display:none">
+            <div class="inspector-title-group">
+              <h3 id="inspectorTitle" class="inspector-title"></h3>
+              <div id="runMetaStrip" class="run-meta-strip"></div>
+            </div>
+            <div class="inspector-nav-actions">
+              <div class="nav-step-group" role="group" aria-label="Browse archived experiments">
+                <button id="prevRunBtn" type="button" class="toggle-btn nav-step-btn" onclick="stepInspectRun(-1)" title="Previous run (ArrowUp)" disabled>← Prev</button>
+                <button id="nextRunBtn" type="button" class="toggle-btn nav-step-btn" onclick="stepInspectRun(1)" title="Next run (ArrowDown)" disabled>Next →</button>
+              </div>
+            </div>
+          </div>
           <div id="quickMetricsPanel" class="quick-metrics" style="display:none"></div>
           <div id="loading" role="status" aria-live="polite">Processing experiment data…</div>
           <div class="analysis-tools" id="analysisTools">
@@ -109,13 +150,49 @@
                     <button type="button" class="toggle-btn" id="btnOverlay" aria-pressed="false" onclick="switchView('overlay')">Overlay</button>
                     <button type="button" class="toggle-btn" id="btnAdvanced" aria-pressed="false" onclick="switchView('advanced')">Advanced regression</button>
                 </div>
-                <div><span class="zoom-hint">Ctrl + scroll to zoom · drag to pan · double-click to reset</span></div>
+                <div class="chart-mode-bar">
+                    <div class="seg-pair" role="group" aria-label="Temperature scale">
+                        <button type="button" class="toggle-btn active" id="tempModeAbsBtn" aria-pressed="true" onclick="setTempDisplayMode('abs')">°C</button>
+                        <button type="button" class="toggle-btn" id="tempModeDeltaBtn" aria-pressed="false" onclick="setTempDisplayMode('delta')">ΔT</button>
+                    </div>
+                    <button type="button" class="toggle-btn active" id="phaseBandsBtn" aria-pressed="true" onclick="togglePhaseBands()">Phases</button>
+                    <button type="button" class="toggle-btn" id="resetZoomBtn" onclick="resetZoom()">Reset zoom</button>
+                </div>
             </div>
             <div id="statsBox"></div>
+          </div>
+          <div id="compareToolbar" class="compare-toolbar" style="display:none">
+            <div class="compare-toolbar-group">
+                <span class="tool-label">Channel</span>
+                <button type="button" class="toggle-btn active" id="cmpChIr" aria-pressed="true" onclick="setCompareChannel('ir')">IR</button>
+                <button type="button" class="toggle-btn" id="cmpChTc" aria-pressed="false" onclick="setCompareChannel('tc')">TC</button>
+                <button type="button" class="toggle-btn" id="cmpChLux" aria-pressed="false" onclick="setCompareChannel('lux')">Lux</button>
+            </div>
+            <div class="compare-toolbar-group">
+                <span class="tool-label">Scale</span>
+                <button type="button" class="toggle-btn active" id="cmpTempAbs" aria-pressed="true" onclick="setTempDisplayMode('abs')">°C</button>
+                <button type="button" class="toggle-btn" id="cmpTempDelta" aria-pressed="false" onclick="setTempDisplayMode('delta')">ΔT</button>
+                <button type="button" class="toggle-btn" id="cmpResetZoomBtn" onclick="resetZoom()">Reset zoom</button>
+            </div>
           </div>
           <div id="compareStatsBox"></div>
           <div id="modeSummary" class="mode-summary-banner" style="display:none"></div>
           <div class="chart-container"><canvas id="analysisChart" ondblclick="resetZoom()"></canvas></div>
+          <div id="chartActionBar" class="chart-action-bar">
+            <div class="chart-action-left">
+                <span class="zoom-hint">Ctrl + scroll to zoom · drag to pan · double-click to reset</span>
+                <div class="mobile-quick-controls">
+                    <button type="button" class="toggle-btn active" id="mobTempAbsBtn" aria-pressed="true" onclick="setTempDisplayMode('abs')">°C</button>
+                    <button type="button" class="toggle-btn" id="mobTempDeltaBtn" aria-pressed="false" onclick="setTempDisplayMode('delta')">ΔT</button>
+                    <button type="button" class="toggle-btn" id="mobResetZoomBtn" onclick="resetZoom()">Reset zoom</button>
+                </div>
+            </div>
+            <div class="chart-action-right">
+                <button id="exportPngBtn" type="button" class="btn-export-summary" onclick="exportChartPng()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> Save PNG</button>
+                <button id="copyStatsBtn" type="button" class="btn-export-summary" onclick="copyStatsToClipboard()">Copy stats</button>
+            </div>
+          </div>
+          <div id="cycleBreakdownPanel" class="cycle-breakdown-panel" style="display:none"></div>
           <div class="debug-action"><button type="button" onclick="toggleDebug()">Show debug log</button></div>
           <div id="debugBox">System Ready...</div>
           <div id="noticeBar" role="alert" aria-live="assertive" hidden class="notice-bar"></div>
@@ -127,12 +204,19 @@
 var allExperiments = [];
 var filteredExperiments = [];
 var selectedIds = new Set();
+var experimentTraceCache = new Map();
 var chartInstance = null;
 var currentData = null;
 var currentExpId = null;
 var currentExpName = '';
+var currentViewMode = 'expanded';
+var tempDisplayMode = 'abs';
+var compareChannel = 'ir';
+var showPhaseBands = true;
+var excludedCycles = new Set();
 var lastAdvancedSummary = null;
 var lastCompareSummary = null;
+var lastCompareRawRuns = [];
 var archiveLoadState = 'loading';
 var experimentsFetchSeq = 0;
 var detailFetchSeq = 0;
@@ -186,6 +270,14 @@ function formatArchiveDate(startedAt) {
     var m = String(dt.getUTCMonth() + 1).padStart(2, '0');
     var day = String(dt.getUTCDate()).padStart(2, '0');
     return y + '-' + m + '-' + day;
+}
+function readToken(name) {
+    try {
+        if (typeof getComputedStyle === 'function' && document.documentElement) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+    } catch (e) {}
+    return '';
 }
 
 function setMobileArchiveView(view) {
@@ -336,25 +428,55 @@ function applySort(list) {
 function filterSamples() {
     if (archiveLoadState !== 'loaded') return;
     var opEl = document.getElementById('operatorSelect');
+    var modeEl = document.getElementById('modeFilterSelect');
+    var statusEl = document.getElementById('statusFilterSelect');
     var searchEl = document.getElementById('searchBox');
     var op = opEl ? opEl.value : 'all';
+    var modeFilter = modeEl ? modeEl.value : 'all';
+    var statusFilter = statusEl ? statusEl.value : 'all';
     var k = searchEl ? searchEl.value.trim().toLowerCase() : '';
     var r = allExperiments.filter(function (e) {
         var opName = e.operator_name || 'Unknown';
         var opMatch = (op === 'all' || opName === op);
-        var sampleMatch = String(e.sample_name || '').toLowerCase().includes(k);
-        return opMatch && sampleMatch;
+        var rawMode = String(e.mode || e.experiment_mode || 'NORMAL_CYCLIC').toUpperCase();
+        var modeMatch = (modeFilter === 'all' || rawMode === modeFilter);
+        var rawStatus = String(e.status || 'COMPLETED').toUpperCase();
+        var statusMatch = true;
+        if (statusFilter === 'COMPLETED') statusMatch = (rawStatus === 'COMPLETED');
+        else if (statusFilter === 'ABORTED') statusMatch = (rawStatus === 'ABORTED' || rawStatus === 'STOPPED');
+        var sampleMatch = String(e.sample_name || '').toLowerCase().includes(k) ||
+            opName.toLowerCase().includes(k) ||
+            String(e.id || '').includes(k);
+        return opMatch && modeMatch && statusMatch && sampleMatch;
     });
     filteredExperiments = applySort(r);
     renderList(filteredExperiments);
+    updatePrevNextButtons();
 }
 
 function clearFilters() {
     var opEl = document.getElementById('operatorSelect');
+    var modeEl = document.getElementById('modeFilterSelect');
+    var statusEl = document.getElementById('statusFilterSelect');
     var searchEl = document.getElementById('searchBox');
     if (opEl) opEl.value = 'all';
+    if (modeEl) modeEl.value = 'all';
+    if (statusEl) statusEl.value = 'all';
     if (searchEl) searchEl.value = '';
     filterSamples();
+}
+
+function clearSelection() {
+    selectedIds.clear();
+    var chks = document.querySelectorAll('.chk');
+    chks.forEach(function (chk) {
+        chk.checked = false;
+        if (chk.closest) {
+            var tr = chk.closest('tr');
+            if (tr) tr.classList.remove('selected');
+        }
+    });
+    updateSelectionActions();
 }
 
 function applySortSelect() {
@@ -439,7 +561,7 @@ function renderList(l) {
         fTitle.textContent = 'No experiments match the current filters.';
         var fDetail = document.createElement('p');
         fDetail.className = 'archive-state-detail';
-        fDetail.textContent = 'Adjust operator or sample search criteria to see archived runs.';
+        fDetail.textContent = 'Adjust operator, mode, status, or sample search criteria to see archived runs.';
         var clearBtn = document.createElement('button');
         clearBtn.id = 'clearFiltersBtn';
         clearBtn.type = 'button';
@@ -490,6 +612,7 @@ function renderList(l) {
         var sampleText = e.sample_name || 'Unnamed';
         var opText = e.operator_name || 'Unknown';
         var rawMode = String(e.mode || e.experiment_mode || 'NORMAL_CYCLIC').toUpperCase();
+        var rawStatus = String(e.status || '').toUpperCase();
         var row = document.createElement('tr');
         row.dataset.expId = idStr;
 
@@ -525,10 +648,10 @@ function renderList(l) {
         metaSpan.textContent = '#' + idStr + ' · ' + opText;
         metaSpan.title = opText;
         subRow.appendChild(metaSpan);
-        if (String(e.status || '').toUpperCase() === 'ABORTED') {
+        if (rawStatus === 'ABORTED' || rawStatus === 'STOPPED') {
             var stTag = document.createElement('span');
             stTag.className = 'exp-status-tag';
-            stTag.textContent = 'Aborted';
+            stTag.textContent = rawStatus === 'STOPPED' ? 'Stopped' : 'Aborted';
             subRow.appendChild(stTag);
         }
         tdName.appendChild(nameSpan);
@@ -550,12 +673,11 @@ function renderList(l) {
         row.appendChild(tdMode);
 
         row.addEventListener('click', function (ev) {
-            if (ev.target.tagName !== 'INPUT') {
-                chk.checked = !chk.checked;
-                chk.dispatchEvent(new Event('change'));
-            }
+            if (ev.target && ev.target.tagName === 'INPUT') return;
+            inspectExperiment(idStr);
         });
         if (chk.checked) row.classList.add('selected');
+        if (currentExpId !== null && String(currentExpId) === idStr) row.classList.add('inspecting');
         tbody.appendChild(row);
     });
     table.appendChild(tbody);
@@ -563,13 +685,25 @@ function renderList(l) {
     updateSelectionActions();
 }
 
+function syncRowInspectHighlight() {
+    var rows = document.querySelectorAll('#sampleList tbody tr');
+    rows.forEach(function (tr) {
+        var active = currentExpId !== null && tr.dataset.expId === String(currentExpId);
+        tr.classList.toggle('inspecting', active);
+    });
+}
+
 function updateSelectionActions() {
+    var skipQuickFetch = Boolean(arguments[0]);
     var chks = document.querySelectorAll('.chk:checked'), n = chks.length;
     var summaryEl = document.getElementById('selectionSummary');
     if (summaryEl) summaryEl.textContent = n + ' selected';
+    var clearBtn = document.getElementById('clearSelectionBtn');
+    if (clearBtn) clearBtn.hidden = n < 1;
     document.getElementById('compareBtn').disabled = n < 1;
     document.getElementById('analysisBtn').disabled=n!==1;
     document.getElementById('csvBtn').disabled = n < 1;
+    if (skipQuickFetch) return;
     if (n === 1) {
         var eid = chks[0].value;
         loadExpQuickMetrics(eid);
@@ -585,6 +719,74 @@ function hideQuickMetrics() {
         q.style.display = 'none';
         delete q.dataset.expId;
     }
+}
+
+function computeBaselineTemp(rows, kTemp, kState) {
+    if (!rows || !rows.length || !kTemp) return NaN;
+    var preVals = [];
+    if (kState) {
+        rows.forEach(function (r) {
+            var s = String(r[kState] || '').toUpperCase();
+            if (s.includes('PRE')) {
+                var v = parseFloat(r[kTemp]);
+                if (Number.isFinite(v)) preVals.push(v);
+            }
+        });
+    }
+    if (preVals.length) {
+        return preVals.reduce(function (a, b) { return a + b; }, 0) / preVals.length;
+    }
+    for (var i = 0; i < rows.length; i++) {
+        var first = parseFloat(rows[i][kTemp]);
+        if (Number.isFinite(first)) return first;
+    }
+    return NaN;
+}
+
+function computeQuickMetricsList(rows) {
+    var kIR = getColumnName(rows[0], ['ir_temp', 'IR_Temp', 'ir']);
+    var kTC = getColumnName(rows[0], ['tc_temp', 'TC_Temp', 'tc']);
+    var kCyc = getColumnName(rows[0], ['cycle_num', 'Cycle', 'cycle']);
+    var kTime = getColumnName(rows[0], ['total_time', 'TotalTime', 'time']);
+    var kState = getColumnName(rows[0], ['state_label', 'State', 'state']);
+    var maxT = -Infinity, minT = Infinity, maxIr = -Infinity, maxLux = -Infinity;
+    var tFirst = kTime ? parseFloat(rows[0][kTime]) : NaN;
+    var tLast = kTime ? parseFloat(rows[rows.length - 1][kTime]) : NaN;
+    var totalRuntime = (Number.isFinite(tFirst) && Number.isFinite(tLast)) ? Math.max(0, tLast - tFirst) : NaN;
+    var cycles = new Set();
+    rows.forEach(function (r) {
+        var ir = kIR ? parseFloat(r[kIR]) : NaN;
+        var tc = kTC ? parseFloat(r[kTC]) : NaN;
+        var rawLux = (r.current_lux !== undefined && r.current_lux !== null) ? r.current_lux : r.lux;
+        var lux = (rawLux !== undefined && rawLux !== null && rawLux !== '') ? parseFloat(rawLux) : NaN;
+        if (Number.isFinite(ir)) {
+            if (ir > maxT) maxT = ir;
+            if (ir < minT) minT = ir;
+            if (ir > maxIr) maxIr = ir;
+        }
+        if (Number.isFinite(tc)) {
+            if (tc > maxT) maxT = tc;
+            if (tc < minT) minT = tc;
+        }
+        if (Number.isFinite(lux) && lux > maxLux) maxLux = lux;
+        var c = kCyc ? parseInt(r[kCyc], 10) : NaN;
+        if (Number.isFinite(c) && c >= 0) cycles.add(c);
+    });
+    var baseIr = computeBaselineTemp(rows, kIR, kState);
+    var deltaIr = (Number.isFinite(maxIr) && Number.isFinite(baseIr)) ? (maxIr - baseIr) : NaN;
+    var runtimeStr = '—';
+    if (Number.isFinite(totalRuntime)) {
+        var runtimeS = Math.round(totalRuntime);
+        runtimeStr = Math.floor(runtimeS / 60) + 'm ' + (runtimeS % 60) + 's';
+    }
+    return [
+        { label: 'Max Temp', value: Number.isFinite(maxT) ? maxT.toFixed(1) + ' °C' : '—' },
+        { label: 'ΔT (IR)', value: Number.isFinite(deltaIr) ? '+' + deltaIr.toFixed(1) + ' °C' : '—' },
+        { label: 'Min Temp', value: Number.isFinite(minT) ? minT.toFixed(1) + ' °C' : '—' },
+        { label: 'Cycles', value: String(cycles.size) },
+        { label: 'Runtime', value: runtimeStr },
+        { label: 'Max Lux', value: Number.isFinite(maxLux) ? Math.round(maxLux).toLocaleString() + ' lx' : '—' }
+    ];
 }
 
 function renderQuickMetrics(panel, expId, metrics) {
@@ -606,6 +808,22 @@ function renderQuickMetrics(panel, expId, metrics) {
     panel.style.display = 'grid';
 }
 
+function populateQuickMetricsFromRows(expId, rows) {
+    var panel = document.getElementById('quickMetricsPanel');
+    if (!rows || !rows.length) {
+        if (panel) { panel.style.display = 'none'; delete panel.dataset.expId; }
+        return;
+    }
+    if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'quickMetricsPanel';
+        panel.className = 'quick-metrics';
+        var ws = document.getElementById('analysisWorkspace');
+        if (ws) ws.insertBefore(panel, ws.firstChild);
+    }
+    renderQuickMetrics(panel, expId, computeQuickMetricsList(rows));
+}
+
 function loadExpQuickMetrics(expId) {
     var seq = ++detailFetchSeq;
     var targetId = String(expId);
@@ -614,54 +832,11 @@ function loadExpQuickMetrics(expId) {
         return r.json();
     }).then(function (d) {
         if (seq !== detailFetchSeq) return;
+        var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
+        if (rows && rows.length) experimentTraceCache.set(targetId, rows);
         var chks = document.querySelectorAll('.chk:checked');
         if (chks.length !== 1 || String(chks[0].value) !== targetId) return;
-        var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
-        if (!rows || !rows.length) {
-            var emptyPanel = document.getElementById('quickMetricsPanel');
-            if (emptyPanel) { emptyPanel.style.display = 'none'; delete emptyPanel.dataset.expId; }
-            return;
-        }
-        var kIR = getColumnName(rows[0], ['ir_temp', 'IR_Temp', 'ir']);
-        var kTC = getColumnName(rows[0], ['tc_temp', 'TC_Temp', 'tc']);
-        var kCyc = getColumnName(rows[0], ['cycle_num', 'Cycle', 'cycle']);
-        var kTime = getColumnName(rows[0], ['total_time', 'TotalTime', 'time']);
-        var maxT = -Infinity, minT = Infinity, maxLux = -Infinity;
-        var tFirst = kTime ? parseFloat(rows[0][kTime]) : NaN;
-        var tLast = kTime ? parseFloat(rows[rows.length - 1][kTime]) : NaN;
-        var totalRuntime = (Number.isFinite(tFirst) && Number.isFinite(tLast)) ? Math.max(0, tLast - tFirst) : NaN;
-        var cycles = new Set();
-        rows.forEach(function (r) {
-            var ir = kIR ? parseFloat(r[kIR]) : NaN;
-            var tc = kTC ? parseFloat(r[kTC]) : NaN;
-            var rawLux = (r.current_lux !== undefined && r.current_lux !== null) ? r.current_lux : r.lux;
-            var lux = (rawLux !== undefined && rawLux !== null && rawLux !== '') ? parseFloat(rawLux) : NaN;
-            if (Number.isFinite(ir)) { if (ir > maxT) maxT = ir; if (ir < minT) minT = ir; }
-            if (Number.isFinite(tc)) { if (tc > maxT) maxT = tc; if (tc < minT) minT = tc; }
-            if (Number.isFinite(lux) && lux > maxLux) maxLux = lux;
-            var c = kCyc ? parseInt(r[kCyc], 10) : NaN;
-            if (Number.isFinite(c) && c >= 0) cycles.add(c);
-        });
-        var runtimeStr = '—';
-        if (Number.isFinite(totalRuntime)) {
-            var runtimeS = Math.round(totalRuntime);
-            runtimeStr = Math.floor(runtimeS / 60) + 'm ' + (runtimeS % 60) + 's';
-        }
-        var panel = document.getElementById('quickMetricsPanel');
-        if (!panel) {
-            panel = document.createElement('div');
-            panel.id = 'quickMetricsPanel';
-            panel.className = 'quick-metrics';
-            var ws = document.getElementById('analysisWorkspace');
-            if (ws) ws.insertBefore(panel, ws.firstChild);
-        }
-        renderQuickMetrics(panel, targetId, [
-            { label: 'Max Temp', value: Number.isFinite(maxT) ? maxT.toFixed(1) + ' °C' : '—' },
-            { label: 'Min Temp', value: Number.isFinite(minT) ? minT.toFixed(1) + ' °C' : '—' },
-            { label: 'Cycles', value: String(cycles.size) },
-            { label: 'Runtime', value: runtimeStr },
-            { label: 'Max Lux', value: Number.isFinite(maxLux) ? Math.round(maxLux).toLocaleString() + ' lx' : '—' }
-        ]);
+        populateQuickMetricsFromRows(targetId, rows);
     }).catch(function () {
         if (seq !== detailFetchSeq) return;
         var q = document.getElementById('quickMetricsPanel');
@@ -673,6 +848,81 @@ function showAnalysisWorkspace() {
     document.getElementById('analysisEmpty').hidden = true;
     document.getElementById('analysisWorkspace').hidden = false;
 }
+
+function renderInspectorHeader(meta, titleText, isCompare) {
+    var bar = document.getElementById('inspectorHeaderBar');
+    var titleEl = document.getElementById('inspectorTitle');
+    var strip = document.getElementById('runMetaStrip');
+    if (!bar || !titleEl || !strip) return;
+    titleEl.textContent = titleText || '';
+    strip.textContent = '';
+    if (!isCompare && meta) {
+        var pills = [
+            '#' + meta.id,
+            meta.operator_name || 'Unknown',
+            formatArchiveDate(meta.started_at),
+            modeBadgeLabel(meta),
+            illuminationArchiveLabel(meta)
+        ];
+        if (meta.target_temperature !== undefined && meta.target_temperature !== null) {
+            pills.push('Setpoint ' + meta.target_temperature + ' °C');
+        }
+        if (meta.hold_duration_s !== undefined && meta.hold_duration_s !== null) {
+            pills.push('Hold ' + meta.hold_duration_s + ' s');
+        }
+        if (meta.status) {
+            pills.push(String(meta.status).toUpperCase());
+        }
+        pills.forEach(function (txt) {
+            var span = document.createElement('span');
+            span.className = 'run-meta-pill';
+            span.textContent = txt;
+            strip.appendChild(span);
+        });
+    } else if (isCompare) {
+        var countSpan = document.createElement('span');
+        countSpan.className = 'run-meta-pill';
+        countSpan.textContent = 'Elapsed-time overlay · IR / TC / Lux';
+        strip.appendChild(countSpan);
+    }
+    bar.style.display = 'flex';
+    var navGroup = bar.querySelector ? bar.querySelector('.nav-step-group') : null;
+    if (navGroup) navGroup.style.display = isCompare ? 'none' : 'inline-flex';
+    updatePrevNextButtons();
+}
+
+function updatePrevNextButtons() {
+    var idx = -1;
+    if (currentExpId !== null) {
+        for (var i = 0; i < filteredExperiments.length; i++) {
+            if (String(filteredExperiments[i].id) === String(currentExpId)) { idx = i; break; }
+        }
+    }
+    var hasPrev = idx > 0;
+    var hasNext = idx >= 0 && idx < filteredExperiments.length - 1;
+    ['prevRunBtn', 'mobilePrevBtn'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.disabled = !hasPrev;
+    });
+    ['nextRunBtn', 'mobileNextBtn'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.disabled = !hasNext;
+    });
+}
+
+function stepInspectRun(delta) {
+    if (!filteredExperiments.length) return;
+    var idx = -1;
+    if (currentExpId !== null) {
+        for (var i = 0; i < filteredExperiments.length; i++) {
+            if (String(filteredExperiments[i].id) === String(currentExpId)) { idx = i; break; }
+        }
+    }
+    var nextIdx = idx === -1 ? 0 : idx + delta;
+    if (nextIdx < 0 || nextIdx >= filteredExperiments.length) return;
+    inspectExperiment(String(filteredExperiments[nextIdx].id));
+}
+
 function holdOnlyData(data) {
     return data.filter(function (r) {
         var s = String(r.state_label || r.state || '').toUpperCase();
@@ -726,52 +976,349 @@ function setViewButtonStates(activeId) {
     });
 }
 
-function loadExpAnalysis() {
-    var sel = getSelected();
-    if (sel.length !== 1) return notify('Please select exactly 1 sample for analysis.');
-    var seq = ++analysisFetchSeq;
-    var targetId = String(sel[0].id);
-    var targetName = sel[0].name || '';
+function syncModeControlButtons() {
+    var isDelta = tempDisplayMode === 'delta';
+    [
+        ['tempModeAbsBtn', !isDelta],
+        ['tempModeDeltaBtn', isDelta],
+        ['cmpTempAbs', !isDelta],
+        ['cmpTempDelta', isDelta],
+        ['mobTempAbsBtn', !isDelta],
+        ['mobTempDeltaBtn', isDelta]
+    ].forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (!el) return;
+        el.className = pair[1] ? 'toggle-btn active' : 'toggle-btn';
+        el.setAttribute('aria-pressed', pair[1] ? 'true' : 'false');
+    });
+    var pb = document.getElementById('phaseBandsBtn');
+    if (pb) {
+        pb.className = showPhaseBands ? 'toggle-btn active' : 'toggle-btn';
+        pb.setAttribute('aria-pressed', showPhaseBands ? 'true' : 'false');
+    }
+    [
+        ['cmpChIr', compareChannel === 'ir'],
+        ['cmpChTc', compareChannel === 'tc'],
+        ['cmpChLux', compareChannel === 'lux']
+    ].forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (!el) return;
+        el.className = pair[1] ? 'toggle-btn active' : 'toggle-btn';
+        el.setAttribute('aria-pressed', pair[1] ? 'true' : 'false');
+    });
+}
+
+function setTempDisplayMode(mode) {
+    tempDisplayMode = (mode === 'delta') ? 'delta' : 'abs';
+    syncModeControlButtons();
+    var ws = document.getElementById('analysisWorkspace');
+    if (!ws || ws.hidden) return;
+    if (ws.dataset.analysisMode === 'compare') {
+        renderCompareChartFromCache();
+    } else if (currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function togglePhaseBands() {
+    showPhaseBands = !showPhaseBands;
+    syncModeControlButtons();
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws && !ws.hidden && ws.dataset.analysisMode === 'single' && currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function setCompareChannel(ch) {
+    compareChannel = (ch === 'tc' || ch === 'lux') ? ch : 'ir';
+    syncModeControlButtons();
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws && !ws.hidden && ws.dataset.analysisMode === 'compare') {
+        renderCompareChartFromCache();
+    }
+}
+
+function getActiveCycleRows(rows) {
+    var src = rows || currentData || [];
+    if (!src.length || excludedCycles.size === 0) return src;
+    var kCyc = getColumnName(src[0], ['cycle_num', 'Cycle', 'cycle']);
+    if (!kCyc) return src;
+    return src.filter(function (r) { return !excludedCycles.has(String(r[kCyc])); });
+}
+
+function computeCycleMetrics(rows) {
+    if (!rows || !rows.length) return [];
+    var kIR = getColumnName(rows[0], ['ir_temp', 'IR_Temp', 'ir']);
+    var kTC = getColumnName(rows[0], ['tc_temp', 'TC_Temp', 'tc']);
+    var kCyc = getColumnName(rows[0], ['cycle_num', 'Cycle', 'cycle']);
+    var kTime = getColumnName(rows[0], ['total_time', 'TotalTime', 'time']);
+    var kState = getColumnName(rows[0], ['state_label', 'State', 'state']);
+    if (!kCyc) return [];
+    var cycles = PTStats.groupDataByCycle(rows, kCyc);
+    var keys = Object.keys(cycles).sort(function (a, b) { return Number(a) - Number(b); });
+    return keys.map(function (cKey) {
+        var cRows = cycles[cKey];
+        var plottable = PTStats.filterPlottable(cRows, kState);
+        var baseIr = computeBaselineTemp(cRows, kIR, kState);
+        var baseTc = computeBaselineTemp(cRows, kTC, kState);
+        var peakIr = -Infinity, peakTc = -Infinity;
+        var luxVals = [];
+        (plottable.length ? plottable : cRows).forEach(function (r) {
+            var ir = kIR ? parseFloat(r[kIR]) : NaN;
+            var tc = kTC ? parseFloat(r[kTC]) : NaN;
+            if (Number.isFinite(ir) && ir > peakIr) peakIr = ir;
+            if (Number.isFinite(tc) && tc > peakTc) peakTc = tc;
+            var rawL = (r.current_lux !== undefined && r.current_lux !== null) ? r.current_lux : r.lux;
+            var lx = (rawL !== undefined && rawL !== null && rawL !== '') ? parseFloat(rawL) : NaN;
+            if (Number.isFinite(lx) && lx > 0) luxVals.push(lx);
+        });
+        var sIR = PTStats.calculateSlopeStats(cRows, kCyc, kState, kTime, kIR);
+        var sTC = PTStats.calculateSlopeStats(cRows, kCyc, kState, kTime, kTC);
+        var regIR = PTStats.calculateLinearRegression(cRows, kCyc, kState, kTime, kIR);
+        return {
+            cycle: cKey,
+            tStartIr: baseIr,
+            tPeakIr: Number.isFinite(peakIr) ? peakIr : NaN,
+            deltaIr: (Number.isFinite(peakIr) && Number.isFinite(baseIr)) ? (peakIr - baseIr) : NaN,
+            deltaTc: (Number.isFinite(peakTc) && Number.isFinite(baseTc)) ? (peakTc - baseTc) : NaN,
+            irSlope: sIR.n > 0 ? sIR.mean : NaN,
+            irR2: sIR.n > 0 ? regIR.r2 : NaN,
+            tcSlope: sTC.n > 0 ? sTC.mean : NaN,
+            meanLux: luxVals.length ? (luxVals.reduce(function (a, b) { return a + b; }, 0) / luxVals.length) : NaN
+        };
+    });
+}
+
+function toggleCycleExclusion(cycleKey) {
+    var key = String(cycleKey);
+    if (excludedCycles.has(key)) excludedCycles.delete(key);
+    else excludedCycles.add(key);
+    renderCycleBreakdown(currentData);
+    if (currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function resetExcludedCycles() {
+    if (excludedCycles.size === 0) return;
+    excludedCycles.clear();
+    renderCycleBreakdown(currentData);
+    if (currentData && currentData.length) {
+        switchView(currentViewMode || 'expanded');
+    }
+}
+
+function renderCycleBreakdown(rows) {
+    var panel = document.getElementById('cycleBreakdownPanel');
+    if (!panel) return;
+    var metrics = computeCycleMetrics(rows);
+    if (!metrics.length) {
+        panel.style.display = 'none';
+        panel.textContent = '';
+        return;
+    }
+    panel.textContent = '';
+
+    var head = document.createElement('div');
+    head.className = 'cycle-panel-header';
+    var title = document.createElement('span');
+    title.className = 'panel-title';
+    title.textContent = 'Per-cycle breakdown (' + (metrics.length - excludedCycles.size) + ' of ' + metrics.length + ' active)';
+    head.appendChild(title);
+
+    if (excludedCycles.size > 0) {
+        var right = document.createElement('div');
+        right.className = 'cycle-filter-badge-wrap';
+        var note = document.createElement('span');
+        note.className = 'cycle-excluded-note';
+        note.textContent = excludedCycles.size + ' excluded (local view only)';
+        var resetBtn = document.createElement('button');
+        resetBtn.id = 'resetCyclesBtn';
+        resetBtn.type = 'button';
+        resetBtn.className = 'btn-clear-sel';
+        resetBtn.textContent = 'Reset cycles';
+        resetBtn.addEventListener('click', resetExcludedCycles);
+        right.appendChild(note);
+        right.appendChild(resetBtn);
+        head.appendChild(right);
+    }
+    panel.appendChild(head);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cycle-table-wrap';
+    var table = document.createElement('table');
+    table.className = 'cycle-table';
+
+    var thead = document.createElement('thead');
+    var htr = document.createElement('tr');
+    ['Use', 'Cycle', 'T0 IR (°C)', 'Peak IR (°C)', 'ΔT IR (°C)', 'ΔT TC (°C)', 'IR Slope (°C/s)', 'IR R²', 'Mean Lux'].forEach(function (lbl) {
+        var th = document.createElement('th');
+        th.textContent = lbl;
+        htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    metrics.forEach(function (m) {
+        var isExcluded = excludedCycles.has(String(m.cycle));
+        var tr = document.createElement('tr');
+        tr.dataset.cycle = String(m.cycle);
+        if (isExcluded) tr.className = 'cycle-excluded';
+
+        var tdUse = document.createElement('td');
+        var chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.className = 'cycle-chk';
+        chk.checked = !isExcluded;
+        chk.setAttribute('aria-label', 'Include cycle ' + m.cycle);
+        chk.addEventListener('change', function () { toggleCycleExclusion(m.cycle); });
+        tdUse.appendChild(chk);
+        tr.appendChild(tdUse);
+
+        var vals = [
+            'C' + m.cycle,
+            formatFinite(m.tStartIr, 1),
+            formatFinite(m.tPeakIr, 1),
+            Number.isFinite(m.deltaIr) ? '+' + m.deltaIr.toFixed(1) : 'n/a',
+            Number.isFinite(m.deltaTc) ? '+' + m.deltaTc.toFixed(1) : 'n/a',
+            formatFinite(m.irSlope, 4),
+            formatFinite(m.irR2, 4),
+            Number.isFinite(m.meanLux) ? Math.round(m.meanLux).toLocaleString() + ' lx' : '—'
+        ];
+        vals.forEach(function (v) {
+            var td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    panel.appendChild(wrap);
+    panel.style.display = 'block';
+}
+
+function finalizeSingleRunView(targetId, targetName, meta, rows) {
+    var ws = document.getElementById('analysisWorkspace');
+    document.getElementById('loading').style.display = 'none';
+    if (!rows.length) {
+        currentExpId = targetId;
+        currentExpName = targetName;
+        currentData = [];
+        excludedCycles.clear();
+        if (ws) ws.dataset.activeExpIds = targetId;
+        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        document.getElementById('statsBox').style.display = 'none';
+        var cp = document.getElementById('cycleBreakdownPanel');
+        if (cp) cp.style.display = 'none';
+        renderInspectorHeader(meta, targetName || ('Run #' + targetId), false);
+        syncRowInspectHighlight();
+        return notify('No data in this experiment.');
+    }
+    if (String(currentExpId) !== String(targetId)) {
+        excludedCycles.clear();
+    }
+    currentExpId = targetId;
+    currentExpName = targetName;
+    currentData = rows;
+    if (ws) ws.dataset.activeExpIds = targetId;
+    populateQuickMetricsFromRows(targetId, rows);
+    renderInspectorHeader(meta, targetName || ('Run #' + targetId), false);
+    showModeSummary(meta, rows);
+    renderCycleBreakdown(rows);
+    syncRowInspectHighlight();
+    var ev = document.getElementById('extraViews');
+    if (ev) ev.style.display = 'flex';
+    switchView('expanded');
+}
+
+function prepareSingleRunWorkspace(targetId, targetName) {
     showAnalysisWorkspace();
     var ws = document.getElementById('analysisWorkspace');
     if (ws) ws.dataset.analysisMode = 'single';
     var titleEl = document.getElementById('mobileDetailTitle');
     if (titleEl) titleEl.textContent = targetName || ('Run #' + targetId);
     setMobileArchiveView('detail');
-    document.getElementById('loading').style.display = 'block';
     document.getElementById('analysisTools').style.display = 'block';
+    var cmpBar = document.getElementById('compareToolbar');
+    if (cmpBar) cmpBar.style.display = 'none';
     document.getElementById('compareStatsBox').style.display = 'none';
     document.getElementById('modeSummary').style.display = 'none';
     var batchBox = document.getElementById('batchStatsBox');
     if (batchBox) batchBox.style.display = 'none';
     var dqBox = document.getElementById('dataQualityBox');
     if (dqBox) dqBox.style.display = 'none';
+    syncModeControlButtons();
+}
+
+function inspectExperiment(expId) {
+    var targetId = String(expId);
+    var meta = allExperiments.find(function (e) { return String(e.id) === targetId; }) || null;
+    var targetName = meta ? (meta.sample_name || '') : '';
+
+    // Select only this row cleanly without firing a redundant quick-metrics fetch
+    selectedIds.clear();
+    selectedIds.add(targetId);
+    var chks = document.querySelectorAll('.chk');
+    chks.forEach(function (chk) {
+        var match = String(chk.value) === targetId;
+        chk.checked = match;
+        if (chk.closest) {
+            var tr = chk.closest('tr');
+            if (tr) tr.classList.toggle('selected', match);
+        }
+    });
+    updateSelectionActions(true);
+    detailFetchSeq++;
+    var seq = ++analysisFetchSeq;
+    if (typeof window.batchFetchSeq === 'number') window.batchFetchSeq++;
+    prepareSingleRunWorkspace(targetId, targetName);
+
+    if (experimentTraceCache.has(targetId)) {
+        var cached = experimentTraceCache.get(targetId);
+        finalizeSingleRunView(targetId, targetName, meta, cached);
+        return Promise.resolve(cached);
+    }
+
+    document.getElementById('loading').style.display = 'block';
+    return fetch('/api/experiment/' + targetId).then(function (r) {
+        if (!r.ok) throw new Error('Experiment request failed (' + r.status + ')');
+        return r.json();
+    }).then(function (d) {
+        if (seq !== analysisFetchSeq) return;
+        var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
+        if (rows.length) experimentTraceCache.set(targetId, rows);
+        var resolvedMeta = Array.isArray(d) ? meta : d;
+        finalizeSingleRunView(targetId, targetName, resolvedMeta, rows);
+    }).catch(function (e) {
+        if (seq !== analysisFetchSeq) return;
+        document.getElementById('loading').style.display = 'none';
+        notify('Could not load experiment #' + targetId + '.');
+        log('Error: ' + e);
+    });
+}
+
+function loadExpAnalysis() {
+    var sel = getSelected();
+    if (sel.length !== 1) return notify('Please select exactly 1 sample for analysis.');
+    var seq = ++analysisFetchSeq;
+    var targetId = String(sel[0].id);
+    var targetName = sel[0].name || '';
+    prepareSingleRunWorkspace(targetId, targetName);
+    document.getElementById('loading').style.display = 'block';
 
     return fetch('/api/experiment/' + targetId).then(function (r) {
         if (!r.ok) throw new Error('Experiment request failed (' + r.status + ')');
         return r.json();
     }).then(function (d) {
         if (seq !== analysisFetchSeq) return;
-        document.getElementById('loading').style.display = 'none';
         var rows = Array.isArray(d) ? d : (d.data || d.readings || []);
-        if (!rows.length) {
-            currentExpId = targetId;
-            currentExpName = targetName;
-            currentData = [];
-            if (ws) ws.dataset.activeExpIds = targetId;
-            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-            document.getElementById('statsBox').style.display = 'none';
-            return notify('No data in this experiment.');
-        }
-        currentExpId = targetId;
-        currentExpName = targetName;
-        currentData = rows;
-        if (ws) ws.dataset.activeExpIds = targetId;
+        if (rows.length) experimentTraceCache.set(targetId, rows);
         var meta = Array.isArray(d)
             ? allExperiments.find(function (e) { return String(e.id) === targetId; })
             : d;
-        showModeSummary(meta, rows);
-        switchView('expanded');
+        finalizeSingleRunView(targetId, targetName, meta, rows);
     }).catch(function (e) {
         if (seq !== analysisFetchSeq) return;
         document.getElementById('loading').style.display = 'none';
@@ -842,65 +1389,150 @@ function renderAdvancedStatsBox(summary) {
     box.appendChild(actions);
 }
 
+function computePhaseRegions(rows, kTime, kState) {
+    if (!rows || !rows.length || !kTime || !kState) return [];
+    var regions = [];
+    var cur = null;
+    function kindOf(raw) {
+        var s = String(raw || '').toUpperCase();
+        if (s.includes('HOLD')) return 'hold';
+        if (s === 'HEATING' || (s.includes('HEAT') && !s.includes('PRE'))) return 'heat';
+        if (s.includes('COOL')) return 'cool';
+        return null;
+    }
+    for (var i = 0; i < rows.length; i++) {
+        var x = parseFloat(rows[i][kTime]);
+        if (!Number.isFinite(x)) continue;
+        var kind = kindOf(rows[i][kState]);
+        if (!kind) {
+            cur = null;
+            continue;
+        }
+        if (cur && cur.kind === kind) {
+            cur.x1 = x;
+        } else {
+            cur = { kind: kind, x0: x, x1: x };
+            regions.push(cur);
+        }
+    }
+    return regions.filter(function (rg) { return rg.x1 > rg.x0; });
+}
+
+var archivePhaseBandPlugin = {
+    id: 'archivePhaseBands',
+    beforeDatasetsDraw: function (chart) {
+        var opts = chart && chart.options && chart.options.plugins && chart.options.plugins.archivePhaseBands;
+        if (!opts || !opts.enabled || !Array.isArray(opts.regions) || !opts.regions.length) return;
+        var area = chart.chartArea;
+        var xScale = chart.scales && chart.scales.x;
+        if (!area || !xScale) return;
+        var cHeat = readToken('--pt-ch-ir') || readToken('--pt-accent');
+        var cCool = readToken('--pt-ch-tc');
+        var cHold = readToken('--pt-ch-plateau');
+        var ctx = chart.ctx;
+        if (!ctx || typeof ctx.save !== 'function') return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+        ctx.clip();
+        ctx.globalAlpha = 0.08;
+        opts.regions.forEach(function (rg) {
+            var color = rg.kind === 'heat' ? cHeat : rg.kind === 'hold' ? cHold : cCool;
+            if (!color) return;
+            var left = xScale.getPixelForValue(rg.x0);
+            var right = xScale.getPixelForValue(rg.x1);
+            if (!Number.isFinite(left) || !Number.isFinite(right) || right <= left) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(left, area.top, right - left, area.bottom - area.top);
+        });
+        ctx.restore();
+    }
+};
+
 function switchView(mode) {
     try {
+        currentViewMode = mode;
         var btnMap = { expanded: 'btnExpanded', overlay: 'btnOverlay', advanced: 'btnAdvanced' };
         setViewButtonStates(btnMap[mode] || null);
         document.getElementById('statsBox').style.display = (mode === 'advanced') ? 'block' : 'none';
         if (!currentData || !currentData.length) return;
 
-        var kIR = getColumnName(currentData[0], ['ir_temp', 'IR_Temp', 'ir']);
-        var kTC = getColumnName(currentData[0], ['tc_temp', 'TC_Temp', 'tc']);
-        var kCyc = getColumnName(currentData[0], ['cycle_num', 'Cycle', 'cycle']);
-        var kTime = getColumnName(currentData[0], ['total_time', 'TotalTime', 'time']);
-        var kState = getColumnName(currentData[0], ['state_label', 'State', 'state']);
+        var activeRows = getActiveCycleRows(currentData);
+        if (!activeRows.length) {
+            notify('All cycles are currently excluded. Re-enable at least one cycle.');
+            return;
+        }
 
+        var kIR = getColumnName(activeRows[0], ['ir_temp', 'IR_Temp', 'ir']);
+        var kTC = getColumnName(activeRows[0], ['tc_temp', 'TC_Temp', 'tc']);
+        var kCyc = getColumnName(activeRows[0], ['cycle_num', 'Cycle', 'cycle']);
+        var kTime = getColumnName(activeRows[0], ['total_time', 'TotalTime', 'time']);
+        var kState = getColumnName(activeRows[0], ['state_label', 'State', 'state']);
+
+        var isDelta = (tempDisplayMode === 'delta');
+        var yLabel = isDelta ? 'ΔTemperature (°C)' : 'Temperature (°C)';
         var ds = [];
         var xLabel = 'Elapsed Time (s)';
         var title = '';
+        var extraOpts = {};
 
         if (mode === 'expanded') {
-            var irData = currentData.map(function (d) { return { x: d[kTime], y: parseFloat(d[kIR]) }; });
-            var tcData = currentData.map(function (d) { return { x: d[kTime], y: parseFloat(d[kTC]) }; });
-            ds.push({ label: 'IR Temp', data: irData, ptChannel: 'ir', pointRadius: 0, tension: 0.3 });
-            ds.push({ label: 'TC Temp', data: tcData, ptChannel: 'tc', borderDash: [5, 5], pointRadius: 0, tension: 0.3 });
-            title = 'Expanded: ' + currentExpName;
+            var irBase = isDelta ? computeBaselineTemp(activeRows, kIR, kState) : 0;
+            var tcBase = isDelta ? computeBaselineTemp(activeRows, kTC, kState) : 0;
+            if (!Number.isFinite(irBase)) irBase = 0;
+            if (!Number.isFinite(tcBase)) tcBase = 0;
+            var irData = activeRows.map(function (d) { return { x: d[kTime], y: parseFloat(d[kIR]) - irBase }; });
+            var tcData = activeRows.map(function (d) { return { x: d[kTime], y: parseFloat(d[kTC]) - tcBase }; });
+            var irDs = { label: 'IR Temp', data: irData, ptChannel: 'ir', pointRadius: 0, tension: 0.3 };
+            var tcDs = { label: 'TC Temp', data: tcData, ptChannel: 'tc', borderDash: [5, 5], pointRadius: 0, tension: 0.3 };
+            if (isDelta) { irDs.label = 'IR ΔTemp'; tcDs.label = 'TC ΔTemp'; }
+            ds.push(irDs);
+            ds.push(tcDs);
+            title = (isDelta ? 'Expanded (ΔT): ' : 'Expanded: ') + currentExpName;
+            extraOpts.phaseRegions = showPhaseBands ? computePhaseRegions(activeRows, kTime, kState) : [];
         } else if (mode === 'overlay') {
-            var cycles = PTStats.groupDataByCycle(currentData, kCyc);
+            var cycles = PTStats.groupDataByCycle(activeRows, kCyc);
             xLabel = 'Relative Time (s)';
-            title = 'Overlay: ' + Object.keys(cycles).length + ' Cycles';
+            title = (isDelta ? 'Overlay (ΔT): ' : 'Overlay: ') + Object.keys(cycles).length + ' Cycles';
             Object.keys(cycles).forEach(function (cNum) {
                 var cData = cycles[cNum];
                 // EXCLUDE PRE_HEAT: Only stack HEATING, COOLING, STABILIZING (see PTStats.isPlottableRow)
                 var filteredData = PTStats.filterPlottable(cData, kState);
                 if (filteredData.length === 0) return;
                 var startT = filteredData[0][kTime];
-                ds.push({ label: 'C' + cNum + ' IR', data: filteredData.map(function (d) { return { x: d[kTime] - startT, y: parseFloat(d[kIR]) }; }), ptChannel: 'ir', ptCycle: true, borderWidth: 1.5, pointRadius: 0, tension: 0.3 });
-                ds.push({ label: 'C' + cNum + ' TC', data: filteredData.map(function (d) { return { x: d[kTime] - startT, y: parseFloat(d[kTC]) }; }), ptChannel: 'tc', ptCycle: true, borderWidth: 1.5, borderDash: [2, 2], pointRadius: 0, tension: 0.3 });
+                var cBaseIr = isDelta ? computeBaselineTemp(cData, kIR, kState) : 0;
+                var cBaseTc = isDelta ? computeBaselineTemp(cData, kTC, kState) : 0;
+                if (!Number.isFinite(cBaseIr)) cBaseIr = 0;
+                if (!Number.isFinite(cBaseTc)) cBaseTc = 0;
+                ds.push({ label: 'C' + cNum + ' IR', data: filteredData.map(function (d) { return { x: d[kTime] - startT, y: parseFloat(d[kIR]) - cBaseIr }; }), ptChannel: 'ir', ptCycle: true, borderWidth: 1.5, pointRadius: 0, tension: 0.3 });
+                ds.push({ label: 'C' + cNum + ' TC', data: filteredData.map(function (d) { return { x: d[kTime] - startT, y: parseFloat(d[kTC]) - cBaseTc }; }), ptChannel: 'tc', ptCycle: true, borderWidth: 1.5, borderDash: [2, 2], pointRadius: 0, tension: 0.3 });
             });
         } else if (mode === 'advanced') {
             xLabel = 'Relative Time (s)';
-            title = 'Statistics & Regression Model (Heating Phase)';
-            var stats = PTStats.calculateStatistics(currentData, kCyc, kTime, kIR, kTC, kState);
+            title = isDelta ? 'Statistics & Regression Model (ΔT, Heating Phase)' : 'Statistics & Regression Model (Heating Phase)';
+            var stats = PTStats.calculateStatistics(activeRows, kCyc, kTime, kIR, kTC, kState);
+            var irShift = (isDelta && stats.ir.mean.length) ? stats.ir.mean[0].y : 0;
+            var tcShift = (isDelta && stats.tc.mean.length) ? stats.tc.mean[0].y : 0;
+            var shiftPts = function (pts, off) { return off ? pts.map(function (p) { return { x: p.x, y: p.y - off }; }) : pts; };
 
-            ds.push({ label: 'IR Low', data: stats.ir.lower, borderColor: 'transparent', pointRadius: 0, fill: false });
-            ds.push({ label: 'IR High', data: stats.ir.upper, ptChannel: 'ir', ptBand: true, pointRadius: 0, fill: '-1' });
-            ds.push({ label: 'IR Mean', data: stats.ir.mean, ptChannel: 'ir', borderWidth: 2.5, pointRadius: 0, tension: 0.3 });
+            ds.push({ label: 'IR Low', data: shiftPts(stats.ir.lower, irShift), borderColor: 'transparent', pointRadius: 0, fill: false });
+            ds.push({ label: 'IR High', data: shiftPts(stats.ir.upper, irShift), ptChannel: 'ir', ptBand: true, pointRadius: 0, fill: '-1' });
+            ds.push({ label: 'IR Mean', data: shiftPts(stats.ir.mean, irShift), ptChannel: 'ir', borderWidth: 2.5, pointRadius: 0, tension: 0.3 });
 
-            ds.push({ label: 'TC Low', data: stats.tc.lower, borderColor: 'transparent', pointRadius: 0, fill: false });
-            ds.push({ label: 'TC High', data: stats.tc.upper, ptChannel: 'tc', ptBand: true, pointRadius: 0, fill: '-1' });
-            ds.push({ label: 'TC Mean', data: stats.tc.mean, ptChannel: 'tc', borderWidth: 2.5, borderDash: [5, 5], pointRadius: 0, tension: 0.3 });
+            ds.push({ label: 'TC Low', data: shiftPts(stats.tc.lower, tcShift), borderColor: 'transparent', pointRadius: 0, fill: false });
+            ds.push({ label: 'TC High', data: shiftPts(stats.tc.upper, tcShift), ptChannel: 'tc', ptBand: true, pointRadius: 0, fill: '-1' });
+            ds.push({ label: 'TC Mean', data: shiftPts(stats.tc.mean, tcShift), ptChannel: 'tc', borderWidth: 2.5, borderDash: [5, 5], pointRadius: 0, tension: 0.3 });
 
-            var statsIR = PTStats.calculateSlopeStats(currentData, kCyc, kState, kTime, kIR);
-            var statsTC = PTStats.calculateSlopeStats(currentData, kCyc, kState, kTime, kTC);
-            var regIR = PTStats.calculateLinearRegression(currentData, kCyc, kState, kTime, kIR);
-            var regTC = PTStats.calculateLinearRegression(currentData, kCyc, kState, kTime, kTC);
+            var statsIR = PTStats.calculateSlopeStats(activeRows, kCyc, kState, kTime, kIR);
+            var statsTC = PTStats.calculateSlopeStats(activeRows, kCyc, kState, kTime, kTC);
+            var regIR = PTStats.calculateLinearRegression(activeRows, kCyc, kState, kTime, kIR);
+            var regTC = PTStats.calculateLinearRegression(activeRows, kCyc, kState, kTime, kTC);
 
             if (regIR.points.length > 0 && regIR.points.every(function (p) { return Number.isFinite(p.x) && Number.isFinite(p.y); })) {
-                ds.push({ label: 'Reg IR', data: regIR.points, ptChannel: 'ir', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
+                ds.push({ label: 'Reg IR', data: shiftPts(regIR.points, irShift), ptChannel: 'ir', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
             }
             if (regTC.points.length > 0 && regTC.points.every(function (p) { return Number.isFinite(p.x) && Number.isFinite(p.y); })) {
-                ds.push({ label: 'Reg TC', data: regTC.points, ptChannel: 'tc', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
+                ds.push({ label: 'Reg TC', data: shiftPts(regTC.points, tcShift), ptChannel: 'tc', borderWidth: 2, borderDash: [2, 4], pointRadius: 0, showLine: true });
             }
 
             var tInv = (typeof jStat !== 'undefined' && jStat.studentt && jStat.studentt.inv) ? jStat.studentt.inv : undefined;
@@ -918,7 +1550,7 @@ function switchView(mode) {
             };
             renderAdvancedStatsBox(lastAdvancedSummary);
         }
-        drawChart(ds, title, xLabel);
+        drawChart(ds, title, xLabel, yLabel, extraOpts);
     } catch (err) {
         log('Error: ' + err.message);
     }
@@ -1045,6 +1677,47 @@ function renderCompareStatsBox(summary) {
     box.style.display = 'block';
 }
 
+function renderCompareChartFromCache() {
+    var ds = [];
+    var isDelta = (tempDisplayMode === 'delta') && (compareChannel !== 'lux');
+    var chTag = compareChannel === 'tc' ? 'TC' : compareChannel === 'lux' ? 'Lux' : 'IR';
+    var yLabel = compareChannel === 'lux'
+        ? 'Illuminance (lx)'
+        : (isDelta ? 'ΔTemperature (°C)' : 'Temperature (°C)');
+    var title = 'Compare Samples' + (compareChannel !== 'ir' ? ' (' + chTag + ')' : '') + (isDelta ? ' — ΔT' : '');
+
+    lastCompareRawRuns.forEach(function (entry, idx) {
+        var data = entry.rows;
+        if (!data || !data.length) return;
+        var kTime = getColumnName(data[0], ['total_time', 'TotalTime', 'time']);
+        var kState = getColumnName(data[0], ['state_label', 'State', 'state']);
+        var kVal = compareChannel === 'tc'
+            ? getColumnName(data[0], ['tc_temp', 'TC_Temp', 'tc'])
+            : compareChannel === 'lux'
+                ? getColumnName(data[0], ['current_lux', 'lux', 'Lux'])
+                : getColumnName(data[0], ['ir_temp', 'IR_Temp', 'ir']);
+        var t0 = data.length ? data[0][kTime] : 0;
+        var baseVal = (isDelta && kVal) ? computeBaselineTemp(data, kVal, kState) : 0;
+        if (!Number.isFinite(baseVal)) baseVal = 0;
+        var pts = [];
+        data.forEach(function (d) {
+            var raw = kVal ? d[kVal] : null;
+            if (raw === undefined || raw === null || raw === '') return;
+            var y = parseFloat(raw) - baseVal;
+            var x = d[kTime] - t0;
+            if (Number.isFinite(x) && Number.isFinite(y)) pts.push({ x: x, y: y });
+        });
+        ds.push({
+            label: entry.name + ' (' + chTag + (isDelta ? ' ΔT' : '') + ')',
+            ptSample: idx,
+            data: pts,
+            pointRadius: 0,
+            tension: 0.3
+        });
+    });
+    drawChart(ds, title, 'Relative Time (s)', yLabel);
+}
+
 function loadCompare() {
     var sel = getSelected();
     if (sel.length < 1) return notify('Select at least 1 sample to compare.');
@@ -1052,17 +1725,22 @@ function loadCompare() {
     showAnalysisWorkspace();
     var ws = document.getElementById('analysisWorkspace');
     if (ws) ws.dataset.analysisMode = 'compare';
+    var cmpTitle = sel.length === 1
+        ? (sel[0].name || ('Run #' + sel[0].id))
+        : ('Comparing ' + sel.length + ' experiments');
     var titleEl = document.getElementById('mobileDetailTitle');
-    if (titleEl) {
-        titleEl.textContent = sel.length === 1
-            ? (sel[0].name || ('Run #' + sel[0].id))
-            : ('Comparing ' + sel.length + ' experiments');
-    }
+    if (titleEl) titleEl.textContent = cmpTitle;
+    renderInspectorHeader(null, cmpTitle, true);
     setMobileArchiveView('detail');
     document.getElementById('analysisTools').style.display = 'none';
+    var cmpBar = document.getElementById('compareToolbar');
+    if (cmpBar) cmpBar.style.display = 'flex';
+    syncModeControlButtons();
     document.getElementById('statsBox').style.display = 'none';
     document.getElementById('modeSummary').style.display = 'none';
     document.getElementById('compareStatsBox').style.display = 'none';
+    var cp = document.getElementById('cycleBreakdownPanel');
+    if (cp) cp.style.display = 'none';
     ['extraViews', 'dataQualityBox', 'batchStatsBox'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.style.display = 'none';
@@ -1077,27 +1755,20 @@ function loadCompare() {
     })).then(function (results) {
         if (seq !== analysisFetchSeq) return;
         document.getElementById('loading').style.display = 'none';
-        var ds = [];
         var compareData = [];
+        lastCompareRawRuns = [];
         results.forEach(function (raw, idx) {
             var data = Array.isArray(raw) ? raw : (raw && (raw.data || raw.readings)) || [];
             if (!data.length) return;
+            experimentTraceCache.set(String(sel[idx].id), data);
             var kIR = getColumnName(data[0], ['ir_temp', 'IR_Temp', 'ir']);
             var kCyc = getColumnName(data[0], ['cycle_num', 'Cycle', 'cycle']);
             var kState = getColumnName(data[0], ['state_label', 'State', 'state']);
             var kTime = getColumnName(data[0], ['total_time', 'TotalTime', 'time']);
-            // Use elapsed time (relative to this experiment's own start) rather than row index,
-            // so experiments with different sampling intervals aren't distorted on the x-axis.
-            var t0 = data.length ? data[0][kTime] : 0;
-            ds.push({
-                label: (sel[idx].name || ('Run #' + sel[idx].id)) + ' (IR)',
-                ptSample: idx,
-                data: data.map(function (d) { return { x: d[kTime] - t0, y: parseFloat(d[kIR]) }; }),
-                pointRadius: 0,
-                tension: 0.3
-            });
+            var runName = sel[idx].name || ('Run #' + sel[idx].id);
+            lastCompareRawRuns.push({ id: sel[idx].id, name: runName, rows: data });
             var stats = PTStats.calculateSlopeStats(data, kCyc, kState, kTime, kIR);
-            compareData.push({ id: sel[idx].id, name: sel[idx].name || ('Run #' + sel[idx].id), stats: stats });
+            compareData.push({ id: sel[idx].id, name: runName, stats: stats });
         });
         if (ws) ws.dataset.activeExpIds = sel.map(function (s) { return String(s.id); }).join(',');
 
@@ -1124,7 +1795,7 @@ function loadCompare() {
         } else {
             notify('Selected experiments contain no plottable rows.');
         }
-        drawChart(ds, 'Compare Samples', 'Relative Time (s)');
+        renderCompareChartFromCache();
     }).catch(function (e) {
         if (seq !== analysisFetchSeq) return;
         document.getElementById('loading').style.display = 'none';
@@ -1210,6 +1881,85 @@ function exportCompareSummary() {
     downloadTextFile('pt-kit_comparison_summary.csv', csv);
 }
 
+// --- High-res PNG export & one-click clipboard stats summary ---
+function exportChartPng() {
+    var srcCanvas = document.getElementById('analysisChart');
+    if (!srcCanvas || !chartInstance) return notify('Open a chart first to save PNG.');
+    try {
+        var scale = 2;
+        var w = srcCanvas.width || 900;
+        var h = srcCanvas.height || 420;
+        var outCanvas = document.createElement('canvas');
+        outCanvas.width = w * scale;
+        outCanvas.height = h * scale;
+        var ctx = outCanvas.getContext('2d');
+        var bg = readToken('--pt-surface') || readToken('--pt-canvas');
+        if (bg) {
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+        }
+        ctx.drawImage(srcCanvas, 0, 0, outCanvas.width, outCanvas.height);
+        var url = outCanvas.toDataURL('image/png');
+        var ws = document.getElementById('analysisWorkspace');
+        var isCmp = ws && ws.dataset.analysisMode === 'compare';
+        var slug = isCmp
+            ? ('compare_' + compareChannel)
+            : ((currentExpName || 'experiment').replace(/[^a-z0-9_-]+/gi, '_') + '_' + (currentViewMode || 'expanded'));
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'pt-kit_chart_' + slug + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        notify('Saved high-resolution chart PNG.');
+    } catch (e) {
+        notify('Could not export chart PNG.');
+        log('PNG export error: ' + e);
+    }
+}
+
+function buildCopyStatsText() {
+    var ws = document.getElementById('analysisWorkspace');
+    if (ws && ws.dataset.analysisMode === 'compare' && lastCompareSummary && lastCompareSummary.compareData) {
+        var lines = ['Experiment\tSample\tn_cycles\tIR Slope Mean (°C/s)\tIR Slope SD (°C/s)'];
+        lastCompareSummary.compareData.forEach(function (c) {
+            lines.push(['#' + c.id, c.name, c.stats.n, formatFinite(c.stats.mean, 4), formatFinite(c.stats.sd, 4)].join('\t'));
+        });
+        if (lastCompareSummary.result && lastCompareSummary.result.p !== null) {
+            lines.push('Two-sided Welch t=' + lastCompareSummary.result.t.toFixed(4) + '\tdf=' + lastCompareSummary.result.df.toFixed(2) + '\tp=' + lastCompareSummary.result.p.toFixed(4));
+        }
+        return lines.join('\n');
+    }
+    if (!currentData || !currentData.length) return '';
+    var activeRows = getActiveCycleRows(currentData);
+    var kms = computeQuickMetricsList(activeRows);
+    var header = ['PT-Kit Archive Summary — #' + currentExpId + ' ' + currentExpName];
+    header.push(kms.map(function (m) { return m.label + ': ' + m.value; }).join(' | '));
+    var cm = computeCycleMetrics(activeRows);
+    if (cm.length) {
+        header.push('');
+        header.push('Cycle\tT0_IR_C\tPeak_IR_C\tDeltaT_IR_C\tIR_Slope_C_per_s\tIR_R2\tMean_Lux');
+        cm.forEach(function (m) {
+            header.push(['C' + m.cycle, formatFinite(m.tStartIr, 1), formatFinite(m.tPeakIr, 1), formatFinite(m.deltaIr, 1), formatFinite(m.irSlope, 4), formatFinite(m.irR2, 4), Number.isFinite(m.meanLux) ? Math.round(m.meanLux) : ''].join('\t'));
+        });
+    }
+    return header.join('\n');
+}
+
+function copyStatsToClipboard() {
+    var text = buildCopyStatsText();
+    if (!text) return notify('Open an experiment or comparison first.');
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(text).then(function () {
+            notify('Stats summary copied to clipboard.');
+        }).catch(function () {
+            notify('Clipboard access unavailable — use CSV export instead.');
+        });
+    }
+    notify('Stats summary ready (clipboard API unavailable in this browser).');
+    return text;
+}
+
 function syncChartPointColors(chart) {
     if (!chart || !chart.data || !Array.isArray(chart.data.datasets)) return;
     var hasPoints = false;
@@ -1257,9 +2007,12 @@ function drawChart(ds, t, xl, yl, extraOpts) {
     if (extraOpts && typeof extraOpts.xTickFormatter === 'function') {
         xScale.ticks = { callback: extraOpts.xTickFormatter };
     }
-    chartInstance = new Chart(ctx, {
+    var phaseRegions = (extraOpts && Array.isArray(extraOpts.phaseRegions)) ? extraOpts.phaseRegions : [];
+    var chartPlugins = phaseRegions.length ? [archivePhaseBandPlugin] : [];
+    var cfg = {
         type: 'line',
         data: { datasets: ds },
+        plugins: chartPlugins,
         options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1270,6 +2023,7 @@ function drawChart(ds, t, xl, yl, extraOpts) {
             },
             plugins: {
                 colors: false,
+                archivePhaseBands: { enabled: phaseRegions.length > 0, regions: phaseRegions },
                 title: { display: true, text: t, font: { size: 15 } },
                 zoom: {
                     pan: { enabled: true, mode: 'xy' },
@@ -1282,7 +2036,11 @@ function drawChart(ds, t, xl, yl, extraOpts) {
                 }
             }
         }
-    });
+    };
+    if (extraOpts && typeof extraOpts.onPointClick === 'function') {
+        cfg.options.onClick = extraOpts.onPointClick;
+    }
+    chartInstance = new Chart(ctx, cfg);
     PTShell.paint(chartInstance);
     syncChartPointColors(chartInstance);
 }
@@ -1294,6 +2052,16 @@ if (typeof MutationObserver === 'function' && document.documentElement) {
 if (typeof window.addEventListener === 'function') {
     window.addEventListener('pt-themechange', function () {
         if (chartInstance) syncChartPointColors(chartInstance);
+    });
+    window.addEventListener('keydown', function (ev) {
+        if (!ev || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+        var active = document.activeElement;
+        var tag = active && active.tagName ? active.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        if (!filteredExperiments.length || currentExpId === null) return;
+        ev.preventDefault();
+        stepInspectRun(ev.key === 'ArrowDown' ? 1 : -1);
     });
 }
 if (window.PTShell && typeof window.PTShell.toggle === 'function' && !window.PTShell._ptPointSyncWrapped) {
@@ -1309,7 +2077,21 @@ function resetZoom() { if (chartInstance) chartInstance.resetZoom(); }
 function downloadSelected() {
     var s = getSelected();
     if (s.length === 0) return notify('Select at least 1 sample to download.');
-    s.forEach(function (i) { window.open('/api/export/' + i.id); });
+    if (s.length === 1) {
+        window.open('/api/export/' + s[0].id);
+        return;
+    }
+    // Sequential anchor downloads avoid browser popup blockers when exporting multiple CSVs
+    s.forEach(function (item, idx) {
+        setTimeout(function () {
+            var a = document.createElement('a');
+            a.href = '/api/export/' + item.id;
+            a.download = '';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }, idx * 250);
+    });
 }
 
 loadExperiments();
