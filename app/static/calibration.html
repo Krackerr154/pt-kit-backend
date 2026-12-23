@@ -6,67 +6,10 @@
   <script src="/static/pt-shell.js"></script>
   <link rel="stylesheet" href="/static/pt-tokens.css">
   <title>Lux Calibration - PT Kit</title>
-  
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  
-  <style>
-    body { font-family: var(--pt-font-ui); background: var(--pt-canvas); margin: 0; padding: 20px; color: var(--pt-ink); }
-    .container { max-width: 900px; margin: auto; }
-    .card { background: var(--pt-surface); padding: clamp(16px, 4vw, 30px); border-radius: var(--pt-radius-card); border: 1px solid var(--line); margin-bottom: 20px; }
-    h1 { margin-top: 0; text-align: center; }
-
-    /* Step Indicator */
-    .step-indicator { display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
-    .step-circle { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; transition: all 0.3s; }
-    .step-circle.pending { background: var(--pt-inset); color: var(--pt-subtle); }
-    .step-circle.active { background: var(--pt-action-primary-bg); color: var(--pt-action-primary-ink); }
-    .step-circle.done { background: var(--pt-ok-bg); color: var(--pt-ok-ink); }
-    .step-line { width: 60px; height: 3px; background: var(--pt-inset); margin: 0 8px; transition: background 0.3s; }
-    .step-line.done { background: var(--pt-ok-ink); }
-    .step-label { text-align: center; font-size: 0.75rem; color: var(--pt-subtle); margin-top: 5px; }
-    .step-group { display: flex; flex-direction: column; align-items: center; }
-
-    /* Buttons */
-    .btn { border: none; padding: 15px 30px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.3s; display: inline-block; margin-top: 15px; }
-    .btn:disabled { background: var(--pt-inset) !important; color: var(--pt-subtle) !important; cursor: not-allowed; box-shadow: none !important; }
-    .btn-primary, .btn-next, .btn-success { background: var(--pt-action-primary-bg); color: var(--pt-action-primary-ink); }
-    .btn-reset { background: var(--pt-inset); color: var(--pt-ink); }
-    .btn:hover:not(:disabled) { background: var(--pt-ink-secondary); color: var(--pt-action-primary-ink); }
-    .btn-group { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
-    .btn-group .btn { min-height:44px; max-width:100%; box-sizing:border-box; }
-    @media (max-width: 600px) {
-        .container h1 { font-size:var(--pt-size-title); }
-        .btn-group .btn { padding:12px; margin:0; font-size:1rem; }
-        .step-line { margin-inline:4px; }
-    }
-
-    /* Phase Panel */
-    .phase-panel { display: none; }
-    .phase-panel.active { display: block; }
-    .phase-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; color: var(--pt-ink); }
-    .phase-desc { color: var(--pt-subtle); margin-bottom: 15px; line-height: 1.6; }
-    .instruction-box { color: var(--pt-warn-ink); background: var(--pt-warn-bg); border: 1px solid var(--pt-ch-lux); border-radius: 8px; padding: 15px; margin: 15px 0; font-weight: 500; }
-
-    /* Live Display */
-    .lux-display { font-size: 2.5rem; font-weight: bold; color: var(--pt-ch-lux); text-align: center; margin: 15px 0; }
-    .lux-display small { font-size: 1rem; color: var(--pt-subtle); }
-    .chart-container { position: relative; height: 300px; width: 100%; margin-top: 20px; }
-    .status-text { text-align: center; font-style: italic; color: var(--pt-subtle); margin-top: 10px; }
-
-    /* Results */
-    .results-card { background: var(--pt-ok-bg); border: 2px solid var(--pt-ok-ink); border-radius: 12px; padding: 25px; margin-top: 20px; }
-    .results-card h3 { color: var(--pt-ok-ink); margin-top: 0; text-align: center; }
-    .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--pt-inset); }
-    .result-row:last-child { border-bottom: none; }
-    .result-label { color: var(--pt-subtle); }
-    .result-value { font-weight: bold; color: var(--pt-ink); }
-    .factor-highlight { font-size: 1.5rem; color: var(--pt-ch-lux); font-weight: bold; text-align: center; margin: 10px 0; }
-
-    .btn-group { text-align: center; margin-top: 20px; }
-    .last-calibrated { text-align: center; font-size: .85rem; color: var(--pt-subtle); margin-top: 12px; }
-    .last-calibrated.uncalibrated { color: var(--pt-warn-ink); font-weight: 500; }
-  </style>
+  <style>/* Route rules live in /static/pt-calibration.css after /static/pt-shell.css. */</style>
   <link rel="stylesheet" href="/static/pt-shell.css">
+  <link rel="stylesheet" href="/static/pt-calibration.css">
 </head>
 <body class="pt-calibration">
 
@@ -93,198 +36,802 @@
     </div>
 </header>
 
-<div class="container">
-    
-    <div class="card">
-        <h1>Lux Calibration — Teflon Tape Method</h1>
-        <p style="text-align:center; color:var(--pt-subtle);">Calibrate the BH1750 sensor to extend its measurement range using teflon tape as a physical attenuator.</p>
-        <div id="lastCalibrated" class="last-calibrated">Checking calibration record…</div>
-        
-        <!-- Step Indicator -->
-        <div class="step-indicator">
-            <div class="step-group">
-                <div class="step-circle active" id="stepCircle1">1</div>
-                <div class="step-label">Bare</div>
-            </div>
-            <div class="step-line" id="stepLine1"></div>
-            <div class="step-group">
-                <div class="step-circle pending" id="stepCircle2">2</div>
-                <div class="step-label">Tape</div>
-            </div>
-            <div class="step-line" id="stepLine2"></div>
-            <div class="step-group">
-                <div class="step-circle pending" id="stepCircle3">3</div>
-                <div class="step-label">Full Power</div>
-            </div>
-        </div>
+<main class="cal-shell">
+    <div class="cal-workspace" id="calWorkspace">
+        <!-- Left Column: Calibration Bench (960px at 1440px) -->
+        <section class="cal-bench" id="calBench" aria-label="Optical-tape calibration bench">
+            <div class="cal-card cal-bench-header">
+                <div class="cal-header-row">
+                    <h1>Lux Calibration — Teflon Tape Method</h1>
+                    <span class="cal-phase-badge" id="calPhaseBadge" data-state="ready" aria-live="polite">Step 1 of 4 · Bare</span>
+                </div>
+                <p class="cal-subtitle">Calibrate the BH1750 sensor to extend its measurement range using teflon tape as a physical optical attenuator.</p>
 
-        <!-- Live Lux Display -->
-        <div class="lux-display" id="luxVal">-- <small>lx</small></div>
-        <div id="statusMsg" class="status-text">Ready. Follow the steps below.</div>
+                <div id="calGateNotice" class="cal-notice" data-severity="info" role="alert" hidden>
+                    <svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#warning"></use></svg>
+                    <span id="calGateNoticeText"></span>
+                </div>
 
-        <!-- Chart -->
-        <div class="chart-container">
-            <canvas id="calibChart"></canvas>
-        </div>
+                <!-- v07 Gliding 4-Step Stepper -->
+                <div class="cal-stepper" id="calStepper" data-step="1" style="--cal-step-index: 0;">
+                    <div class="cal-progress-track" aria-hidden="true">
+                        <div class="cal-progress-fill" id="calProgressFill"></div>
+                    </div>
+                    <div class="cal-stepper-rail" role="list" aria-label="Calibration steps">
+                        <div class="cal-active-thumb" id="calActiveThumb" aria-hidden="true"></div>
+                        <div class="cal-step-item is-active" id="calStepItem1" data-step="1" role="listitem" aria-current="step">
+                            <span class="step-circle active" id="stepCircle1">1</span>
+                            <span class="step-text"><span class="step-name">Bare</span><span class="step-meta">50% PWM</span></span>
+                        </div>
+                        <div class="cal-step-item" id="calStepItem2" data-step="2" role="listitem">
+                            <span class="step-circle pending" id="stepCircle2">2</span>
+                            <span class="step-text"><span class="step-name">Taped</span><span class="step-meta">50% PWM</span></span>
+                        </div>
+                        <div class="cal-step-item" id="calStepItem3" data-step="3" role="listitem">
+                            <span class="step-circle pending" id="stepCircle3">3</span>
+                            <span class="step-text"><span class="step-name">Full<span class="cal-step-long"> Power</span></span><span class="step-meta">100% PWM</span></span>
+                        </div>
+                        <div class="cal-step-item" id="calStepItem4" data-step="4" role="listitem">
+                            <span class="step-circle pending" id="stepCircle4">4</span>
+                            <span class="step-text"><span class="step-name">Saved</span><span class="step-meta">Config</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Semantic-Token Inline SVG Optical-Tape Bench Schematic -->
+                <div class="cal-schematic-wrap">
+                    <svg class="cal-schematic-svg" id="opticalBenchSvg" data-step="1" viewBox="0 0 640 148" role="img" aria-label="Optical bench schematic showing halogen lamp, optical path, teflon tape attenuator slot, and BH1750 lux sensor">
+                        <!-- Optical bench rail -->
+                        <line class="sch-rail" x1="16" y1="126" x2="624" y2="126" />
+
+                        <!-- Halogen Lamp Assembly -->
+                        <rect class="sch-housing" x="16" y="28" width="146" height="84" rx="8" />
+                        <circle class="sch-lamp-core" cx="144" cy="70" r="11" />
+                        <text class="sch-title" x="26" y="50">Halogen Lamp</text>
+                        <text class="sch-sub" x="26" y="66">Reference source</text>
+                        <rect class="sch-pill-bg" x="26" y="79" width="76" height="22" rx="11" />
+                        <text class="sch-pill-txt" id="schematicPwmBadge" x="64" y="94" text-anchor="middle">50% PWM</text>
+
+                        <!-- Incident Beam (Lamp -> Tape Slot) -->
+                        <polygon class="sch-beam-in" points="162,56 322,42 322,98 162,84" />
+
+                        <!-- Optical Attenuator Slot (Bare vs Teflon Tape) -->
+                        <g class="sch-tape-group" id="schematicTapeLayer" data-present="false">
+                            <g class="sch-tape-empty">
+                                <rect class="sch-tape-slot" x="326" y="30" width="44" height="80" rx="6" />
+                                <text class="sch-tape-lbl-empty" x="348" y="21" text-anchor="middle">NO TAPE (BARE)</text>
+                                <text class="sch-sub" x="348" y="74" text-anchor="middle">1.0×</text>
+                            </g>
+                            <g class="sch-tape-active">
+                                <rect class="sch-tape-body" x="326" y="30" width="44" height="80" rx="6" />
+                                <line class="sch-tape-layer" x1="336" y1="34" x2="336" y2="106" />
+                                <line class="sch-tape-layer" x1="348" y1="34" x2="348" y2="106" />
+                                <line class="sch-tape-layer" x1="360" y1="34" x2="360" y2="106" />
+                                <text class="sch-tape-lbl-active" x="348" y="21" text-anchor="middle">TEFLON TAPE</text>
+                            </g>
+                        </g>
+
+                        <!-- Transmitted Beam (Tape Slot -> Sensor) -->
+                        <polygon class="sch-beam-out" id="schematicTransmittedBeam" points="374,48 492,58 492,82 374,92" />
+
+                        <!-- BH1750 Sensor Module -->
+                        <rect class="sch-sensor" x="496" y="28" width="128" height="84" rx="8" />
+                        <rect class="sch-aperture" x="496" y="54" width="12" height="32" rx="3" />
+                        <text class="sch-title" x="518" y="50">BH1750</text>
+                        <text class="sch-sub" x="518" y="66">Lux sensor</text>
+                        <text class="sch-sub" id="schematicSensorLabel" x="518" y="92">Bare 50% ref</text>
+
+                        <!-- Step Schematic Caption -->
+                        <text class="sch-caption" id="schematicCaption" x="320" y="142" text-anchor="middle">Step 1: Uncovered sensor at 50% PWM establishes the bare reference illuminance.</text>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Active Step Controls & Live Stabilization Chart -->
+            <div class="cal-card cal-bench-stage">
+                <div class="cal-live-strip" id="calLiveStrip" data-freshness="unknown">
+                    <div class="cal-live-kpi">
+                        <span class="cal-live-label" id="calLiveLabel">Live Lux</span>
+                        <div class="lux-display" id="luxVal">-- <small>lx</small></div>
+                    </div>
+                    <div id="statusMsg" class="status-text" aria-live="polite">Ready. Follow the steps below.</div>
+                </div>
+
+                <!-- Phase 1: Bare Sensor -->
+                <div class="phase-panel active" id="phase1">
+                    <div class="phase-head">
+                        <h2 class="phase-title">1. Bare Sensor Measurement</h2>
+                        <span class="phase-pwm-pill">50% PWM Reference</span>
+                    </div>
+                    <p class="phase-desc">
+                        The lamp will turn on at <b>50% PWM</b> (reference level) while waiting for the lux reading to stabilize.
+                        <b>Make sure:</b> no teflon tape is on the BH1750 sensor — leave it bare and uncovered.
+                    </p>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary" id="btnBare" onclick="startPhase('bare')" disabled><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> START BARE MEASUREMENT</button>
+                    </div>
+                </div>
+
+                <!-- Phase 2: Taped Sensor -->
+                <div class="phase-panel" id="phase2">
+                    <div class="phase-head">
+                        <h2 class="phase-title">2. Taped Sensor Measurement</h2>
+                        <span class="phase-pwm-pill">50% PWM Reference</span>
+                    </div>
+                    <div class="instruction-box">
+                        Apply teflon tape layers on the BH1750 sensor now without moving the optical bench. Press the button below when ready.
+                    </div>
+                    <div class="step-carryover">Bare reference recorded: <strong id="step2BareRef">—</strong></div>
+                    <p class="phase-desc">
+                        The lamp will turn on at the same <b>50% PWM</b> reference level to measure the attenuated reading and compute the correction factor.
+                    </p>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary" id="btnTape" onclick="startPhase('tape')" disabled><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> MEASURE WITH TAPE</button>
+                        <button type="button" class="btn btn-reset" id="btnResetStep2" onclick="resetWizard()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> Restart</button>
+                    </div>
+                </div>
+
+                <!-- Phase 3: Full Power -->
+                <div class="phase-panel" id="phase3">
+                    <div class="phase-head">
+                        <h2 class="phase-title">3. Full Power Verification</h2>
+                        <span class="phase-pwm-pill is-full">100% PWM Full Power</span>
+                    </div>
+                    <p class="phase-desc">
+                        The lamp will ramp to <b>100% PWM</b> with the teflon tape still in place. The instrument applies the attenuation factor to establish and store the true maximum lux output.
+                    </p>
+                    <div id="factorPreview" style="display:none;">
+                        <div class="factor-highlight">Attenuation Factor: <span id="previewFactor">--</span>×</div>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-success" id="btnFull" onclick="startPhase('full')" disabled><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> FULL POWER TEST</button>
+                        <button type="button" class="btn btn-reset" id="btnResetStep3" onclick="resetWizard()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> Restart</button>
+                    </div>
+                </div>
+
+                <!-- Phase 4: Saved Results (Server Truth — no extra Save POST) -->
+                <div class="phase-panel" id="phaseResults">
+                    <div class="results-card">
+                        <h3><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#check"></use></svg> Calibration Saved</h3>
+                        <div class="result-row">
+                            <span class="result-label">Bare Reference (50% PWM)</span>
+                            <span class="result-value" id="resBare">—</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="result-label">Taped Reading (50% PWM)</span>
+                            <span class="result-value" id="resTaped">—</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="result-label">Attenuation Factor</span>
+                            <span class="result-value is-lux" id="resFactor">—</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="result-label">Corrected Max Lux</span>
+                            <span class="result-value is-max" id="resMax">—</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="result-label">Server Saved Timestamp</span>
+                            <span class="result-value" id="resTimestamp">—</span>
+                        </div>
+                        <p class="results-server-note" id="resServerNote">Confirmed from stored server device configuration — no additional save request is required.</p>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary" id="btnRecalibrate" onclick="resetWizard()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> RECALIBRATE</button>
+                        <a href="/" class="btn btn-next">← Live Monitor</a>
+                    </div>
+                </div>
+
+                <div class="cal-chart-head">
+                    <span class="cal-chart-title">Live Stabilization Trace (Lux)</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="calibChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Stored Server Configuration Reference Panel (424px at 1440px, ALWAYS viewable) -->
+        <aside class="cal-reference" id="calReferencePanel" aria-label="Stored calibration configuration">
+            <section class="cal-card cal-ref-card" id="storedConfigPanel">
+                <div class="cal-ref-head">
+                    <h2>Stored Calibration Record</h2>
+                    <span class="ref-status-pill" id="refCalStatus" data-status="uncalibrated">Checking</span>
+                </div>
+                <div id="lastCalibrated" class="last-calibrated">Checking calibration record…</div>
+
+                <div class="ref-kpi-grid">
+                    <div class="ref-kpi" data-role="factor">
+                        <span class="ref-kpi-label">Attenuation Factor</span>
+                        <span class="ref-kpi-val" id="refFactor">—</span>
+                    </div>
+                    <div class="ref-kpi" data-role="max">
+                        <span class="ref-kpi-label">Corrected Max Lux</span>
+                        <span class="ref-kpi-val" id="refMaxLux">—</span>
+                    </div>
+                    <div class="ref-kpi" data-role="bare">
+                        <span class="ref-kpi-label">Bare Ref (50% PWM)</span>
+                        <span class="ref-kpi-val" id="refBareLux">—</span>
+                    </div>
+                    <div class="ref-kpi" data-role="taped">
+                        <span class="ref-kpi-label">Taped Ref (50% PWM)</span>
+                        <span class="ref-kpi-val" id="refTapedLux">—</span>
+                    </div>
+                </div>
+
+                <dl class="ref-meta-list">
+                    <div class="ref-meta-row">
+                        <dt>Saved timestamp</dt>
+                        <dd id="refTimestamp">—</dd>
+                    </div>
+                    <div class="ref-meta-row">
+                        <dt>Instrument gate</dt>
+                        <dd id="refDeviceGate">Checking…</dd>
+                    </div>
+                </dl>
+
+                <p class="ref-note is-warn" id="refEmptyNote" hidden>No calibration record is stored on the server yet. Connect the instrument and run Steps 1–3 to calibrate.</p>
+                <p class="ref-note" id="refOfflineNote" hidden>Stored server calibration values remain viewable while the instrument is unavailable. Reconnect with fresh telemetry (&lt;4 s) to start a calibration phase.</p>
+            </section>
+
+            <section class="cal-card cal-notes-card">
+                <h2>Optical-Tape Procedure</h2>
+                <ol class="cal-protocol-list">
+                    <li><strong>Bare (50% PWM):</strong> Measure uncovered BH1750 reference illuminance.</li>
+                    <li><strong>Taped (50% PWM):</strong> Apply teflon tape and measure attenuated lux at the identical 50% PWM level.</li>
+                    <li><strong>Full Power (100% PWM):</strong> Verify full-power output with tape installed; firmware stores the factor and corrected maximum automatically.</li>
+                </ol>
+                <p class="cal-safety-note" id="calActiveSafetyNote">Calibration commands execute on the instrument firmware. Leaving, refreshing, or restarting this page stops browser polling but does not cancel active hardware activity.</p>
+            </section>
+        </aside>
     </div>
-
-    <!-- Phase 1: Bare Sensor -->
-    <div class="card phase-panel active" id="phase1">
-        <div class="phase-title">1. Bare Sensor Measurement</div>
-        <div class="phase-desc">
-            The lamp will turn on at <b>50% PWM</b> (reference level). The system will wait for the lux reading to stabilize.
-            <br><b>Make sure:</b> No teflon tape is on the sensor. The sensor should be bare/uncovered.
-        </div>
-        <div class="btn-group">
-            <button class="btn btn-primary" id="btnBare" onclick="startPhase('bare')"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> START BARE MEASUREMENT</button>
-        </div>
-    </div>
-
-    <!-- Phase 2: Taped Sensor -->
-    <div class="card phase-panel" id="phase2">
-        <div class="phase-title">2. Taped Sensor Measurement</div>
-        <div class="instruction-box">
-            Apply teflon tape layers on the BH1750 sensor now. Press the button below when ready.
-        </div>
-        <div class="phase-desc">
-            The lamp will turn on at the same <b>50% PWM</b>. The system will measure the attenuated reading and compute the correction factor.
-        </div>
-        <div class="btn-group">
-            <button class="btn btn-primary" id="btnTape" onclick="startPhase('tape')"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> MEASURE WITH TAPE</button>
-        </div>
-    </div>
-
-    <!-- Phase 3: Full Power -->
-    <div class="card phase-panel" id="phase3">
-        <div class="phase-title">3. Full Power Verification</div>
-        <div class="phase-desc">
-            The lamp will ramp to <b>100% PWM</b> with the tape still on the sensor. The system will apply the correction factor and determine the true maximum lux output.
-        </div>
-        <div id="factorPreview" style="display:none;">
-            <div class="factor-highlight">Attenuation Factor: <span id="previewFactor">--</span>×</div>
-        </div>
-        <div class="btn-group">
-            <button class="btn btn-success" id="btnFull" onclick="startPhase('full')"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#start"></use></svg> FULL POWER TEST</button>
-        </div>
-    </div>
-
-    <!-- Results Panel -->
-    <div class="card phase-panel" id="phaseResults">
-        <div class="results-card">
-            <h3><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#check"></use></svg> Calibration Complete!</h3>
-            <div class="result-row">
-                <span class="result-label">Bare Reference (50% PWM)</span>
-                <span class="result-value" id="resBare">--</span>
-            </div>
-            <div class="result-row">
-                <span class="result-label">Taped Reading (50% PWM)</span>
-                <span class="result-value" id="resTaped">--</span>
-            </div>
-            <div class="result-row">
-                <span class="result-label">Attenuation Factor</span>
-                <span class="result-value" id="resFactor" style="color:var(--pt-ch-lux); font-size:1.2rem;">--</span>
-            </div>
-            <div class="result-row">
-                <span class="result-label">Corrected Max Lux</span>
-                <span class="result-value" id="resMax" style="color:var(--pt-ok-ink); font-size:1.2rem;">--</span>
-            </div>
-        </div>
-        <div class="btn-group">
-            <button class="btn btn-primary" onclick="resetWizard()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> RECALIBRATE</button>
-            <a href="/" class="btn btn-next" style="text-decoration:none;">← Dashboard</a>
-        </div>
-    </div>
-</div>
+</main>
 
 <script>
-var chart;
+var CAL_REQUEST_TIMEOUT_MS = 15000;
+var chart = null;
 var pollInterval = null;
 var calStatusInterval = null;
+var idlePoll = null;
+var postStepRefreshTimer = null;
+var activeRequestController = null;
+var activeRequestTimer = null;
 var startTime = 0;
 var currentPhase = 'idle';
+var currentStep = 1;
+var requestInFlight = false;
+var reconciling = false;
+var calGeneration = 0;
+var calStatusSeq = 0;
+var calStatusAppliedSeq = 0;
 
-// Stored results
+// Session readings & stored server baseline
 var bareLux = null;
 var tapedLux = null;
 var factor = null;
 var correctedMax = null;
+var storedConfig = null;
+var baselineCalTimestamp = null;
+var phaseSession = null;
+var actionNotice = null;
+var deviceGate = {
+    backendOnline: false,
+    connected: false,
+    ageSeconds: null,
+    state: 'unknown',
+    experimentActive: false,
+    ready: false,
+    reason: 'Checking instrument connection…'
+};
+
+var PHASE_LABELS = { bare: 'Bare Sensor', tape: 'Taped Sensor', full: 'Full Power' };
+
+function parseFiniteNumber(val) {
+    if (val === null || val === undefined || val === '' || typeof val === 'boolean') return null;
+    var n = Number(val);
+    return Number.isFinite(n) ? n : null;
+}
+
+function formatLuxDisplay(val) {
+    var n = parseFiniteNumber(val);
+    return n !== null ? n.toFixed(0) : '--';
+}
+
+function formatLuxMetric(val) {
+    var n = parseFiniteNumber(val);
+    return n !== null ? n.toFixed(0) + ' lx' : '—';
+}
+
+function formatFactorMetric(val) {
+    var n = parseFiniteNumber(val);
+    return n !== null ? n.toFixed(3) + '×' : '—';
+}
+
+function formatTimestampText(tsVal) {
+    var ts = parseFiniteNumber(tsVal);
+    if (ts === null || ts <= 0) return 'Not calibrated';
+    var d = new Date(ts * 1000);
+    if (isNaN(d.getTime())) return 'Not calibrated';
+    return d.toLocaleString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function setTextSafe(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
+
+function evaluateDeviceGate(data) {
+    if (!data || typeof data !== 'object') {
+        return {
+            backendOnline: false,
+            connected: false,
+            ageSeconds: null,
+            state: 'offline',
+            experimentActive: false,
+            ready: false,
+            reason: 'Backend unavailable — calibration controls are locked until connection recovers.'
+        };
+    }
+    var device = data.device;
+    var rawAge = device ? device.age_seconds : null;
+    var age = (typeof rawAge === 'number' && Number.isFinite(rawAge) && rawAge >= 0) ? rawAge : null;
+    var deviceConnected = !!(device && device.connected === true && age !== null);
+    var expActive = data.active_experiment !== null && data.active_experiment !== undefined;
+    var state;
+    if (!deviceConnected || age >= 10) state = 'disconnected';
+    else if (age >= 4) state = 'stale';
+    else state = 'connected';
+    var ready = state === 'connected' && !expActive;
+    var reason = '';
+    if (expActive) {
+        reason = 'An experiment is currently active. Calibration is locked until the run completes or stops.';
+    } else if (state === 'disconnected') {
+        reason = 'ESP32 disconnected — reconnect with fresh telemetry (<4 s) to start calibration.';
+    } else if (state === 'stale') {
+        reason = 'ESP32 telemetry is stale (' + Math.floor(age) + ' s old). Waiting for fresh telemetry (<4 s) before starting calibration.';
+    }
+    return {
+        backendOnline: true,
+        connected: state === 'connected',
+        ageSeconds: age,
+        state: state,
+        experimentActive: expActive,
+        ready: ready,
+        reason: reason
+    };
+}
+
+function isPhaseBusy() {
+    return !!(requestInFlight || reconciling || currentPhase === 'bare' || currentPhase === 'tape' || currentPhase === 'full');
+}
+
+function canStartCalibrationPhase() {
+    return !!(deviceGate && deviceGate.ready && !isPhaseBusy());
+}
+
+function setActionNotice(severity, text) {
+    actionNotice = text ? { severity: severity || 'info', text: text } : null;
+    updateControlStates();
+}
+
+function updateControlStates() {
+    var canStart = canStartCalibrationPhase();
+    ['btnBare', 'btnTape', 'btnFull'].forEach(function(id) {
+        var btn = document.getElementById(id);
+        if (btn) btn.disabled = !canStart;
+    });
+
+    var gateLabel = 'Checking…';
+    if (deviceGate.experimentActive) gateLabel = 'Locked (experiment active)';
+    else if (deviceGate.state === 'connected') gateLabel = 'Ready (' + Math.floor(deviceGate.ageSeconds || 0) + ' s)';
+    else if (deviceGate.state === 'stale') gateLabel = 'Stale (' + Math.floor(deviceGate.ageSeconds || 0) + ' s)';
+    else if (deviceGate.state === 'disconnected') gateLabel = 'Disconnected';
+    else if (deviceGate.state === 'offline') gateLabel = 'Backend offline';
+    setTextSafe('refDeviceGate', gateLabel);
+
+    var offlineNote = document.getElementById('refOfflineNote');
+    if (offlineNote) {
+        offlineNote.hidden = deviceGate.state === 'unknown' || (deviceGate.state === 'connected' && !deviceGate.experimentActive);
+    }
+
+    var liveStrip = document.getElementById('calLiveStrip');
+    var liveLabel = document.getElementById('calLiveLabel');
+    var freshnessMode = deviceGate.state === 'connected' ? 'connected'
+        : deviceGate.state === 'stale' ? 'stale'
+        : (deviceGate.state === 'disconnected' || deviceGate.state === 'offline') ? 'offline'
+        : 'unknown';
+    if (liveStrip && typeof liveStrip.setAttribute === 'function') {
+        liveStrip.setAttribute('data-freshness', freshnessMode);
+    }
+    if (liveLabel) {
+        liveLabel.textContent = deviceGate.state === 'stale' ? 'Lux (Stale)'
+            : deviceGate.state === 'offline' ? 'Lux (Offline)'
+            : deviceGate.state === 'disconnected' ? 'Lux (Disconnected)'
+            : 'Live Lux';
+    }
+
+    var badge = document.getElementById('calPhaseBadge');
+    if (badge) {
+        if (reconciling) {
+            badge.textContent = 'Reconciling status…';
+            badge.setAttribute('data-state', 'measuring');
+        } else if (requestInFlight || currentPhase === 'bare' || currentPhase === 'tape' || currentPhase === 'full') {
+            badge.textContent = 'Measuring · ' + (PHASE_LABELS[phaseSession ? phaseSession.phase : currentPhase] || 'Active');
+            badge.setAttribute('data-state', 'measuring');
+        } else if (currentStep === 4) {
+            badge.textContent = 'Step 4 of 4 · Saved';
+            badge.setAttribute('data-state', 'saved');
+        } else if (!deviceGate.ready && deviceGate.state !== 'unknown') {
+            badge.textContent = deviceGate.experimentActive ? 'Locked · Run Active' : 'Locked · ' + gateLabel;
+            badge.setAttribute('data-state', 'blocked');
+        } else {
+            var stepNames = ['Bare', 'Taped', 'Full Power', 'Saved'];
+            badge.textContent = 'Step ' + currentStep + ' of 4 · ' + (stepNames[currentStep - 1] || 'Bare');
+            badge.setAttribute('data-state', 'ready');
+        }
+    }
+
+    var noticeEl = document.getElementById('calGateNotice');
+    var noticeText = document.getElementById('calGateNoticeText');
+    if (noticeEl && noticeText) {
+        if (actionNotice && actionNotice.text) {
+            noticeEl.hidden = false;
+            noticeEl.setAttribute('data-severity', actionNotice.severity || 'info');
+            noticeText.textContent = actionNotice.text;
+        } else if (!deviceGate.ready && deviceGate.state !== 'unknown' && deviceGate.reason) {
+            noticeEl.hidden = false;
+            noticeEl.setAttribute('data-severity', (deviceGate.state === 'disconnected' || deviceGate.state === 'offline') ? 'error' : 'warn');
+            noticeText.textContent = deviceGate.reason;
+        } else {
+            noticeEl.hidden = true;
+            noticeText.textContent = '';
+        }
+    }
+}
 
 function initChart() {
     if (chart) chart.destroy();
-    var ctx = document.getElementById('calibChart').getContext('2d');
+    var canvas = document.getElementById('calibChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    var ctx = canvas.getContext('2d');
     chart = new Chart(ctx, {
-        type: 'line', 
+        type: 'line',
         data: {
             labels: [],
-            datasets: [{ 
-                label: 'Light Intensity (Lux)', 
+            datasets: [{
+                label: 'Light Intensity (Lux)',
                 ptChannel: 'lux',
-                borderWidth: 3, 
-                data: [], 
+                borderWidth: 3,
+                data: [],
                 fill: true,
                 tension: 0.2,
                 pointRadius: 0
             }]
         },
         options: {
-            responsive: true, maintainAspectRatio: false, animation: false, 
-            scales: { 
-                x: { title: { display: true, text: 'Time (s)' } }, 
-                y: { title: { display: true, text: 'Lux (lx)' }, suggestedMin: 0 } 
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            scales: {
+                x: { title: { display: true, text: 'Time (s)' } },
+                y: { title: { display: true, text: 'Lux (lx)' }, min: 0, beginAtZero: true, suggestedMax: 1000 }
             }
         }
     });
     PTShell.paint(chart);
 }
 
-function setStep(stepNum) {
-    // Update step circles
-    for (var i = 1; i <= 3; i++) {
-        var circle = document.getElementById('stepCircle' + i);
-        circle.className = 'step-circle ' + (i < stepNum ? 'done' : (i === stepNum ? 'active' : 'pending'));
-        if (i < stepNum) circle.innerText = '✓';
+function updateSchematic(stepNum) {
+    var svg = document.getElementById('opticalBenchSvg');
+    if (svg && typeof svg.setAttribute === 'function') {
+        svg.setAttribute('data-step', String(stepNum));
     }
-    // Update step lines
-    document.getElementById('stepLine1').className = 'step-line' + (stepNum > 1 ? ' done' : '');
-    document.getElementById('stepLine2').className = 'step-line' + (stepNum > 2 ? ' done' : '');
+    var tape = document.getElementById('schematicTapeLayer');
+    if (tape && typeof tape.setAttribute === 'function') {
+        tape.setAttribute('data-present', stepNum >= 2 ? 'true' : 'false');
+    }
+    var pwmLabels = ['50% PWM', '50% PWM', '100% PWM', 'SAVED'];
+    var sensorLabels = ['Bare 50% ref', 'Taped 50% ref', '100% verified', 'Config saved'];
+    var captions = [
+        'Step 1: Uncovered sensor at 50% PWM establishes the bare reference illuminance.',
+        'Step 2: Teflon tape attenuates the same 50% PWM beam to compute the correction factor.',
+        'Step 3: 100% PWM with tape installed verifies full-power output and computes max lux.',
+        'Step 4: Calibration factor and corrected maximum lux confirmed from server configuration.'
+    ];
+    setTextSafe('schematicPwmBadge', pwmLabels[stepNum - 1] || '50% PWM');
+    setTextSafe('schematicSensorLabel', sensorLabels[stepNum - 1] || 'Bare 50% ref');
+    setTextSafe('schematicCaption', captions[stepNum - 1] || captions[0]);
+}
+
+function setStep(stepNum) {
+    var clamped = Math.max(1, Math.min(4, Number(stepNum) || 1));
+    currentStep = clamped;
+    var stepper = document.getElementById('calStepper');
+    if (stepper) {
+        if (typeof stepper.setAttribute === 'function') stepper.setAttribute('data-step', String(clamped));
+        if (stepper.style && typeof stepper.style.setProperty === 'function') {
+            stepper.style.setProperty('--cal-step-index', String(clamped - 1));
+        }
+    }
+    var fill = document.getElementById('calProgressFill');
+    if (fill && fill.style) {
+        fill.style.width = (clamped * 25) + '%';
+    }
+    for (var i = 1; i <= 4; i++) {
+        var circle = document.getElementById('stepCircle' + i);
+        var stateClass = i < clamped ? 'done' : (i === clamped ? (clamped === 4 ? 'done' : 'active') : 'pending');
+        if (circle) {
+            circle.className = 'step-circle ' + stateClass;
+            circle.textContent = (i < clamped || (clamped === 4 && i === 4)) ? '✓' : String(i);
+        }
+        var item = document.getElementById('calStepItem' + i);
+        if (item) {
+            if (item.classList && typeof item.classList.toggle === 'function') {
+                item.classList.toggle('is-active', i === clamped);
+                item.classList.toggle('is-done', i < clamped || (clamped === 4 && i === 4));
+            }
+            if (typeof item.setAttribute === 'function' && typeof item.removeAttribute === 'function') {
+                if (i === clamped) item.setAttribute('aria-current', 'step');
+                else item.removeAttribute('aria-current');
+            }
+        }
+    }
+    updateSchematic(clamped);
+    updateControlStates();
 }
 
 function showPhase(phaseId) {
     clearLiveStatus();
-    document.querySelectorAll('.phase-panel').forEach(function(p) { p.classList.remove('active'); });
-    document.getElementById(phaseId).classList.add('active');
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('.phase-panel').forEach(function(p) {
+            if (p && p.classList) p.classList.remove('active');
+        });
+    }
+    var target = document.getElementById(phaseId);
+    if (target && target.classList) target.classList.add('active');
 }
 
-function startPhase(phase) {
-    clearLiveStatus();
+function stopActivePolls() {
+    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+    if (calStatusInterval) { clearInterval(calStatusInterval); calStatusInterval = null; }
+    if (activeRequestTimer) { clearTimeout(activeRequestTimer); activeRequestTimer = null; }
+    if (activeRequestController) {
+        try { activeRequestController.abort(); } catch (_) {}
+        activeRequestController = null;
+    }
+}
+
+function teardownCalibrationTimers() {
+    calGeneration++;
+    stopActivePolls();
+    if (idlePoll) { clearInterval(idlePoll); idlePoll = null; }
+    if (postStepRefreshTimer) { clearTimeout(postStepRefreshTimer); postStepRefreshTimer = null; }
+    requestInFlight = false;
+    reconciling = false;
+    phaseSession = null;
+}
+
+function schedulePostStepStatusRefresh() {
+    if (!idlePoll || typeof setTimeout !== 'function') return;
+    if (postStepRefreshTimer) clearTimeout(postStepRefreshTimer);
+    postStepRefreshTimer = setTimeout(function() {
+        postStepRefreshTimer = null;
+        if (!pollInterval && idlePoll) refreshLux(false);
+    }, 50);
+}
+
+function stepToIdlePhase(stepNum) {
+    if (stepNum === 2) return 'bare_complete';
+    if (stepNum === 3) return 'tape_complete';
+    if (stepNum === 4) return 'done_detected';
+    return 'idle';
+}
+
+async function readErrorDetail(resp) {
+    if (!resp) return '';
+    try {
+        var ct = resp.headers && typeof resp.headers.get === 'function' ? (resp.headers.get('content-type') || '') : '';
+        if (ct.indexOf('application/json') !== -1 || (!ct && typeof resp.json === 'function')) {
+            var body = await resp.json();
+            if (body && (body.detail || body.message)) return String(body.detail || body.message);
+            return '';
+        }
+        if (typeof resp.text === 'function') {
+            var txt = await resp.text();
+            var clean = String(txt || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            return clean.slice(0, 120);
+        }
+    } catch (_) {
+        return '';
+    }
+    return '';
+}
+
+async function reconcileCalibrationTimeout(phase, gen) {
+    if (gen !== calGeneration) return false;
+    reconciling = true;
+    setActionNotice('warn', 'Calibration request timed out — reconciling server status (read-only). No automatic retry was sent.');
+    setTextSafe('statusMsg', 'Request timed out — checking instrument status without resending command…');
+    updateControlStates();
+
+    var statusData = null;
+    try {
+        var r = await fetch('/api/calibration_status');
+        if (r && r.ok) statusData = await r.json();
+    } catch (_) {
+        statusData = null;
+    }
+
+    if (gen !== calGeneration) return false;
+    await refreshLux(false);
+    if (gen !== calGeneration) return false;
+
+    var st = statusData && statusData.state ? statusData.state : null;
+    var conf = statusData && statusData.config ? statusData.config : null;
+    if (conf && typeof conf === 'object') {
+        storedConfig = Object.assign({}, storedConfig || {}, conf);
+        renderStoredConfig(storedConfig);
+    }
+
+    if (st && st.phase === phase + '_running') {
+        reconciling = false;
+        currentPhase = phase;
+        phaseSession = {
+            phase: phase,
+            gen: gen,
+            startedAt: Date.now(),
+            sawRunning: true,
+            accepted: true,
+            baselineCalTimestamp: baselineCalTimestamp
+        };
+        setActionNotice('info', 'Request timed out, but server confirmed ' + PHASE_LABELS[phase] + ' is running. Monitoring progress without resending.');
+        setTextSafe('statusMsg', 'Server confirmed ' + PHASE_LABELS[phase] + ' is running — monitoring stabilization.');
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = setInterval(pollLiveData, 1000);
+        if (calStatusInterval) clearInterval(calStatusInterval);
+        calStatusInterval = setInterval(pollCalStatus, 1500);
+        updateControlStates();
+        return true;
+    }
+
+    reconciling = false;
+    phaseSession = null;
+    currentPhase = stepToIdlePhase(currentStep);
+    var reported = st && st.phase ? st.phase : 'unavailable';
+    setActionNotice('warn', 'Request timed out — read-only status check reports "' + reported + '". No automatic retry was sent; verify instrument state before trying again.');
+    setTextSafe('statusMsg', 'Request timed out (reconciled: ' + reported + '). Verify instrument state before retrying.');
+    updateControlStates();
+    return false;
+}
+
+async function startPhase(phase) {
+    if (!Object.prototype.hasOwnProperty.call(PHASE_LABELS, phase)) return false;
+    if (!canStartCalibrationPhase()) {
+        if (!isPhaseBusy() && deviceGate && deviceGate.reason) {
+            setActionNotice(deviceGate.state === 'stale' || deviceGate.experimentActive ? 'warn' : 'error', deviceGate.reason);
+        }
+        return false;
+    }
+
+    actionNotice = null;
+    requestInFlight = true;
+    reconciling = false;
+    var gen = ++calGeneration;
+    stopActivePolls();
+
+    var currentTs = storedConfig ? parseFiniteNumber(storedConfig.cal_timestamp) : null;
+    if (currentTs !== null && currentTs > 0) baselineCalTimestamp = currentTs;
+
+    phaseSession = {
+        phase: phase,
+        gen: gen,
+        startedAt: Date.now(),
+        sawRunning: false,
+        accepted: false,
+        baselineCalTimestamp: baselineCalTimestamp
+    };
+
+    if (chart && chart.data && chart.data.datasets && chart.data.datasets[0]) {
+        chart.data.labels = [];
+        chart.data.datasets[0].data = [];
+        chart.update('none');
+    }
+
+    setTextSafe('statusMsg', 'Sending ' + PHASE_LABELS[phase] + ' command…');
+    updateControlStates();
+
+    var timedOut = false;
+    var controller = null;
+    var fetchOpts = { method: 'POST' };
+    if (typeof AbortController === 'function' && typeof setTimeout === 'function' && typeof clearTimeout === 'function') {
+        controller = new AbortController();
+        activeRequestController = controller;
+        fetchOpts.signal = controller.signal;
+        var armed = false;
+        var firedSync = false;
+        activeRequestTimer = setTimeout(function() {
+            if (!armed) { firedSync = true; return; }
+            timedOut = true;
+            try { controller.abort(); } catch (_) {}
+        }, CAL_REQUEST_TIMEOUT_MS);
+        armed = true;
+        if (firedSync) activeRequestTimer = null;
+    }
+
+    var resp;
+    try {
+        resp = await fetch('/api/calibrate_tape?phase=' + encodeURIComponent(phase), fetchOpts);
+    } catch (err) {
+        if (activeRequestTimer) { clearTimeout(activeRequestTimer); activeRequestTimer = null; }
+        if (activeRequestController === controller) activeRequestController = null;
+        if (gen !== calGeneration) return false;
+        requestInFlight = false;
+        if (timedOut || (err && err.name === 'AbortError')) {
+            return reconcileCalibrationTimeout(phase, gen);
+        }
+        phaseSession = null;
+        currentPhase = stepToIdlePhase(currentStep);
+        setActionNotice('error', 'Could not reach the instrument to start ' + PHASE_LABELS[phase] + '. No phase was started.');
+        setTextSafe('statusMsg', 'Could not reach the instrument. Check connection and try again.');
+        updateControlStates();
+        return false;
+    }
+
+    if (activeRequestTimer) { clearTimeout(activeRequestTimer); activeRequestTimer = null; }
+    if (activeRequestController === controller) activeRequestController = null;
+    if (gen !== calGeneration) return false;
+
+    if (!resp || !resp.ok) {
+        var detail = await readErrorDetail(resp);
+        if (gen !== calGeneration) return false;
+        requestInFlight = false;
+        phaseSession = null;
+        currentPhase = stepToIdlePhase(currentStep);
+        var httpCode = resp && resp.status ? 'HTTP ' + resp.status : 'error';
+        var rejectMsg = 'Calibration request rejected (' + httpCode + ')' + (detail ? ': ' + detail : '.');
+        setActionNotice(resp && resp.status === 409 ? 'warn' : 'error', rejectMsg);
+        setTextSafe('statusMsg', rejectMsg);
+        updateControlStates();
+        return false;
+    }
+
+    var payload = null;
+    try {
+        payload = await resp.json();
+    } catch (_) {
+        payload = null;
+    }
+    if (gen !== calGeneration) return false;
+
+    if (!payload || payload.status !== 'calibrating' || payload.phase !== phase) {
+        requestInFlight = false;
+        phaseSession = null;
+        currentPhase = stepToIdlePhase(currentStep);
+        var contractMsg = 'Server returned an unexpected calibration response (expected calibrating/' + phase + '). Phase was not started.';
+        setActionNotice('error', contractMsg);
+        setTextSafe('statusMsg', contractMsg);
+        updateControlStates();
+        return false;
+    }
+
+    requestInFlight = false;
     currentPhase = phase;
-    
-    // Disable the button that was clicked
-    if (phase === 'bare') document.getElementById('btnBare').disabled = true;
-    if (phase === 'tape') document.getElementById('btnTape').disabled = true;
-    if (phase === 'full') document.getElementById('btnFull').disabled = true;
-    
-    // Reset chart for this phase
-    chart.data.labels = [];
-    chart.data.datasets[0].data = [];
-    chart.update();
+    phaseSession.accepted = true;
     startTime = Date.now();
-    
-    var phaseLabels = { 'bare': 'Bare Sensor', 'tape': 'Taped Sensor', 'full': 'Full Power' };
-    document.getElementById('statusMsg').innerText = 'Starting ' + phaseLabels[phase] + ' measurement... Waiting for stabilization.';
-    
-    // Send command to server
-    fetch('/api/calibrate_tape?phase=' + phase, { method: 'POST' })
-        .then(function(r) { return r.json(); })
-        .then(function(d) {
-            // Start polling live data
-            if (pollInterval) clearInterval(pollInterval);
-            pollInterval = setInterval(pollLiveData, 1000);
-            
-            // Start polling calibration status
-            if (calStatusInterval) clearInterval(calStatusInterval);
-            calStatusInterval = setInterval(pollCalStatus, 1500);
-        });
+    setTextSafe('statusMsg', 'Accepted — measuring ' + PHASE_LABELS[phase] + '… Waiting for stabilization.');
+    updateControlStates();
+
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(pollLiveData, 1000);
+    if (calStatusInterval) clearInterval(calStatusInterval);
+    calStatusInterval = setInterval(pollCalStatus, 1500);
+    pollCalStatus();
+    return true;
 }
 
 let lastStatusRead = 0, lastStatusApplied = 0;
@@ -292,8 +839,10 @@ function clearLiveStatus() {
     // At a step boundary, invalidate even responses from a previous visit to this step.
     lastStatusApplied = ++lastStatusRead;
     PTShell.calibrationStatus();
-    document.getElementById('luxVal').innerHTML = '-- <small>lx</small>';
+    var luxEl = document.getElementById('luxVal');
+    if (luxEl) luxEl.innerHTML = '-- <small>lx</small>';
 }
+
 async function refreshLux(collect) {
     const request = ++lastStatusRead;
     const phase = currentPhase;
@@ -301,7 +850,7 @@ async function refreshLux(collect) {
     const timeout = setTimeout(() => controller.abort(), 4000);
     let data;
     try {
-        const response = await fetch('/api/current_status', {signal: controller.signal});
+        const response = await fetch('/api/current_status', { signal: controller.signal });
         if (!response.ok) throw new Error('Status unavailable');
         data = await response.json();
         if (!Array.isArray(data?.recent_data)) throw new Error('Invalid status');
@@ -314,91 +863,168 @@ async function refreshLux(collect) {
     if (request <= lastStatusApplied || phase !== currentPhase) return;
     lastStatusApplied = request;
     PTShell.calibrationStatus(data);
-    const lux = data?.recent_data.at(-1)?.current_lux;
-    const valid = Number.isFinite(lux);
-    document.getElementById('luxVal').innerHTML = (valid ? lux.toFixed(0) : '--') + ' <small>lx</small>';
-    if (collect && valid) {
+    deviceGate = evaluateDeviceGate(data);
+    updateControlStates();
+    const isFresh = deviceGate.state === 'connected';
+    const rawLux = isFresh ? data?.recent_data.at(-1)?.current_lux : null;
+    const lux = parseFiniteNumber(rawLux);
+    const valid = isFresh && lux !== null;
+    const luxEl = document.getElementById('luxVal');
+    if (luxEl) luxEl.innerHTML = (valid ? lux.toFixed(0) : '--') + ' <small>lx</small>';
+    if (collect && valid && chart && chart.data && chart.data.datasets && chart.data.datasets[0]) {
         chart.data.labels.push(Math.floor((Date.now() - startTime) / 1000));
         chart.data.datasets[0].data.push(lux);
         chart.update('none');
     }
 }
+
 function pollLiveData() { return refreshLux(true); }
 
-function pollCalStatus() {
-    fetch('/api/calibration_status')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            var state = data.state;
-            
-            if (currentPhase === 'bare' && state.phase === 'bare_done') {
-                onBareDone(state.bare_lux);
-            }
-            else if (currentPhase === 'tape' && state.phase === 'tape_done') {
-                onTapeDone(state.taped_lux, state.factor);
-            }
-            else if (currentPhase === 'done') {
-                onCalComplete(data.config);
-            }
-            
-            // Also check for "done" phase from CALRESULT
-            if (state.phase === 'done' && currentPhase === 'full') {
-                currentPhase = 'done_detected';
-                onCalComplete(data.config);
-            }
-        });
+async function pollCalStatus() {
+    if (!phaseSession || !phaseSession.accepted) return;
+    var gen = phaseSession.gen;
+    var activePhase = phaseSession.phase;
+    var seq = ++calStatusSeq;
+
+    var data = null;
+    try {
+        var r = await fetch('/api/calibration_status');
+        if (!r || !r.ok) return;
+        data = await r.json();
+    } catch (_) {
+        return;
+    }
+
+    if (gen !== calGeneration || !phaseSession || phaseSession.gen !== gen || seq < calStatusAppliedSeq) return;
+    calStatusAppliedSeq = seq;
+
+    var state = (data && data.state && typeof data.state === 'object') ? data.state : {};
+    var conf = (data && data.config && typeof data.config === 'object') ? data.config : {};
+    if (Object.keys(conf).length > 0) {
+        storedConfig = Object.assign({}, storedConfig || {}, conf);
+        renderStoredConfig(storedConfig);
+    }
+
+    if (state.phase === activePhase + '_running') {
+        phaseSession.sawRunning = true;
+        setTextSafe('statusMsg', 'Measuring ' + PHASE_LABELS[activePhase] + '… waiting for stabilization.');
+        return;
+    }
+
+    // Never allow a stale prior-session *_done/done response to advance before this run is confirmed running.
+    if (!phaseSession.sawRunning) {
+        return;
+    }
+
+    if (activePhase === 'bare' && state.phase === 'bare_done') {
+        var bareVal = parseFiniteNumber(state.bare_lux);
+        if (bareVal === null || bareVal < 0) {
+            setTextSafe('statusMsg', 'Bare phase completed without a valid numeric lux reading — waiting for valid data.');
+            return;
+        }
+        onBareDone(bareVal);
+    } else if (activePhase === 'tape' && state.phase === 'tape_done') {
+        var tapedVal = parseFiniteNumber(state.taped_lux);
+        var factorVal = parseFiniteNumber(state.factor);
+        if (tapedVal === null || tapedVal < 0 || factorVal === null || factorVal <= 0) {
+            setTextSafe('statusMsg', 'Taped phase completed without valid numeric readings — waiting for valid data.');
+            return;
+        }
+        onTapeDone(tapedVal, factorVal);
+    } else if (activePhase === 'full' && state.phase === 'done') {
+        var maxVal = parseFiniteNumber(conf.max_hardware_lux);
+        var returnedTs = parseFiniteNumber(conf.cal_timestamp);
+        if (phaseSession.baselineCalTimestamp !== null && returnedTs !== null && returnedTs <= phaseSession.baselineCalTimestamp) {
+            return;
+        }
+        if (maxVal === null || maxVal < 0) {
+            setTextSafe('statusMsg', 'Full-power verification finished without a valid corrected max lux — waiting for server config.');
+            return;
+        }
+        currentPhase = 'done_detected';
+        onCalComplete(conf);
+    }
 }
 
 function onBareDone(bare) {
-    bareLux = bare;
+    var bareNum = parseFiniteNumber(bare);
+    if (bareNum === null || bareNum < 0) return;
+    bareLux = bareNum;
     currentPhase = 'bare_complete';
-    
-    // Stop polling
-    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
-    if (calStatusInterval) { clearInterval(calStatusInterval); calStatusInterval = null; }
-    
-    document.getElementById('statusMsg').innerText = 'Bare sensor stabilized at ' + bare.toFixed(0) + ' lx. Apply teflon tape and proceed.';
-    
-    // Advance to step 2
+    phaseSession = null;
+    requestInFlight = false;
+    reconciling = false;
+    actionNotice = null;
+    calGeneration++;
+
+    stopActivePolls();
+
+    setTextSafe('step2BareRef', bareNum.toFixed(0) + ' lx');
+    setTextSafe('statusMsg', 'Bare sensor stabilized at ' + bareNum.toFixed(0) + ' lx. Apply teflon tape and proceed.');
+
     setStep(2);
     showPhase('phase2');
+    schedulePostStepStatusRefresh();
 }
 
 function onTapeDone(taped, f) {
-    tapedLux = taped;
-    factor = f;
+    var tapedNum = parseFiniteNumber(taped);
+    var factorNum = parseFiniteNumber(f);
+    if (tapedNum === null || tapedNum < 0 || factorNum === null || factorNum <= 0) return;
+    tapedLux = tapedNum;
+    factor = factorNum;
     currentPhase = 'tape_complete';
-    
-    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
-    if (calStatusInterval) { clearInterval(calStatusInterval); calStatusInterval = null; }
-    
-    document.getElementById('statusMsg').innerText = 'Taped reading: ' + taped.toFixed(0) + ' lx. Factor: ' + f.toFixed(3) + '×. Ready for full power test.';
-    
-    // Show factor preview
-    document.getElementById('previewFactor').innerText = f.toFixed(3);
-    document.getElementById('factorPreview').style.display = 'block';
-    
-    // Advance to step 3
+    phaseSession = null;
+    requestInFlight = false;
+    reconciling = false;
+    actionNotice = null;
+    calGeneration++;
+
+    stopActivePolls();
+
+    setTextSafe('statusMsg', 'Taped reading: ' + tapedNum.toFixed(0) + ' lx. Factor: ' + factorNum.toFixed(3) + '×. Ready for full power test.');
+    setTextSafe('previewFactor', factorNum.toFixed(3));
+    var fp = document.getElementById('factorPreview');
+    if (fp && fp.style) fp.style.display = 'block';
+
     setStep(3);
     showPhase('phase3');
+    schedulePostStepStatusRefresh();
 }
 
 function onCalComplete(config) {
-    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
-    if (calStatusInterval) { clearInterval(calStatusInterval); calStatusInterval = null; }
-    
+    var conf = (config && typeof config === 'object') ? config : {};
+    currentPhase = 'done_detected';
+    phaseSession = null;
+    requestInFlight = false;
+    reconciling = false;
+    actionNotice = null;
+    calGeneration++;
+
+    stopActivePolls();
+
+    storedConfig = Object.assign({}, storedConfig || {}, conf);
+    var savedTs = parseFiniteNumber(conf.cal_timestamp);
+    if (savedTs !== null && savedTs > 0) baselineCalTimestamp = savedTs;
+
     renderLastCalibrated(config);
-    // Fill results
-    document.getElementById('resBare').innerText = (config.cal_bare_lux || '--') + ' lx';
-    document.getElementById('resTaped').innerText = (config.cal_taped_lux || '--') + ' lx';
-    document.getElementById('resFactor').innerText = (config.lux_attenuation_factor || '--') + '×';
-    document.getElementById('resMax').innerText = (config.max_hardware_lux ? parseFloat(config.max_hardware_lux).toFixed(0) : '--') + ' lx';
-    
-    document.getElementById('statusMsg').innerText = 'Calibration complete! All values saved to device.';
-    
-    // Show results
-    setStep(4); // all done
+    renderStoredConfig(storedConfig);
+
+    var resBareVal = parseFiniteNumber(conf.cal_bare_lux);
+    var resTapedVal = parseFiniteNumber(conf.cal_taped_lux);
+    var resFactorVal = parseFiniteNumber(conf.lux_attenuation_factor);
+    var resMaxVal = parseFiniteNumber(conf.max_hardware_lux);
+
+    setTextSafe('resBare', formatLuxMetric(resBareVal));
+    setTextSafe('resTaped', formatLuxMetric(resTapedVal));
+    setTextSafe('resFactor', formatFactorMetric(resFactorVal));
+    setTextSafe('resMax', formatLuxMetric(resMaxVal));
+    setTextSafe('resTimestamp', formatTimestampText(conf.cal_timestamp));
+    setTextSafe('statusMsg', 'Calibration complete! Server configuration updated.');
+
+    setStep(4);
     showPhase('phaseResults');
+    schedulePostStepStatusRefresh();
 }
 
 function resetWizard() {
@@ -407,24 +1033,25 @@ function resetWizard() {
     tapedLux = null;
     factor = null;
     correctedMax = null;
-    
-    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
-    if (calStatusInterval) { clearInterval(calStatusInterval); calStatusInterval = null; }
-    
-    // Reset UI
+    phaseSession = null;
+    requestInFlight = false;
+    reconciling = false;
+    actionNotice = null;
+    calGeneration++;
+
+    stopActivePolls();
+
     setStep(1);
     showPhase('phase1');
-    document.getElementById('btnBare').disabled = false;
-    document.getElementById('btnTape').disabled = false;
-    document.getElementById('btnFull').disabled = false;
-    document.getElementById('factorPreview').style.display = 'none';
-    document.getElementById('luxVal').innerHTML = '-- <small>lx</small>';
-    document.getElementById('statusMsg').innerText = 'Ready. Follow the steps below.';
-    
+    var fp = document.getElementById('factorPreview');
+    if (fp && fp.style) fp.style.display = 'none';
+    setTextSafe('step2BareRef', '—');
+    setTextSafe('statusMsg', 'Ready. Follow the steps below.');
+
     initChart();
+    schedulePostStepStatusRefresh();
 }
 
-// Load existing config on page load
 function getLastCalibratedModel(conf) {
     var ts = conf ? parseFloat(conf.cal_timestamp) : NaN;
     if (!isFinite(ts) || ts <= 0) return { text: 'Not yet calibrated.', uncalibrated: true };
@@ -437,42 +1064,93 @@ function renderLastCalibrated(conf) {
     if (!el) return;
     var m = getLastCalibratedModel(conf);
     el.textContent = m.text;
-    el.classList.toggle('uncalibrated', m.uncalibrated);
+    if (el.classList && typeof el.classList.toggle === 'function') {
+        el.classList.toggle('uncalibrated', m.uncalibrated);
+    }
+}
+
+function renderStoredConfig(conf) {
+    var hasObj = !!(conf && typeof conf === 'object');
+    var factorVal = hasObj ? parseFiniteNumber(conf.lux_attenuation_factor) : null;
+    var maxVal = hasObj ? parseFiniteNumber(conf.max_hardware_lux) : null;
+    var bareVal = hasObj ? parseFiniteNumber(conf.cal_bare_lux) : null;
+    var tapedVal = hasObj ? parseFiniteNumber(conf.cal_taped_lux) : null;
+    var tsVal = hasObj ? parseFiniteNumber(conf.cal_timestamp) : null;
+    var isCalibrated = (maxVal !== null && maxVal > 0) || (factorVal !== null && factorVal > 0) || (tsVal !== null && tsVal > 0);
+
+    setTextSafe('refFactor', formatFactorMetric(factorVal));
+    setTextSafe('refMaxLux', formatLuxMetric(maxVal));
+    setTextSafe('refBareLux', formatLuxMetric(bareVal));
+    setTextSafe('refTapedLux', formatLuxMetric(tapedVal));
+    setTextSafe('refTimestamp', formatTimestampText(tsVal));
+
+    var statusPill = document.getElementById('refCalStatus');
+    if (statusPill) {
+        if (!hasObj) {
+            statusPill.textContent = 'Unavailable';
+            if (typeof statusPill.setAttribute === 'function') statusPill.setAttribute('data-status', 'unavailable');
+        } else if (isCalibrated) {
+            statusPill.textContent = 'Calibrated';
+            if (typeof statusPill.setAttribute === 'function') statusPill.setAttribute('data-status', 'calibrated');
+        } else {
+            statusPill.textContent = 'Uncalibrated';
+            if (typeof statusPill.setAttribute === 'function') statusPill.setAttribute('data-status', 'uncalibrated');
+        }
+    }
+    var emptyNote = document.getElementById('refEmptyNote');
+    if (emptyNote) emptyNote.hidden = !hasObj || isCalibrated;
 }
 
 function loadExistingConfig() {
-    fetch('/api/get_config')
-        .then(function(r) { return r.json(); })
+    return fetch('/api/get_config')
+        .then(function(r) {
+            if (!r || !r.ok) throw new Error('Config unavailable');
+            return r.json();
+        })
         .then(function(conf) {
+            storedConfig = (conf && typeof conf === 'object') ? conf : {};
+            var ts = parseFiniteNumber(storedConfig.cal_timestamp);
+            if (ts !== null && ts > 0) baselineCalTimestamp = ts;
             renderLastCalibrated(conf);
-            if (conf && conf.max_hardware_lux) {
-                var info = 'Current: Max ' + parseFloat(conf.max_hardware_lux).toFixed(0) + ' lx';
-                if (conf.lux_attenuation_factor) {
-                    info += ' | Factor: ' + parseFloat(conf.lux_attenuation_factor).toFixed(3) + '×';
+            renderStoredConfig(storedConfig);
+            var maxVal = parseFiniteNumber(storedConfig.max_hardware_lux);
+            var facVal = parseFiniteNumber(storedConfig.lux_attenuation_factor);
+            if (maxVal !== null) {
+                var info = 'Current: Max ' + maxVal.toFixed(0) + ' lx';
+                if (facVal !== null) {
+                    info += ' | Factor: ' + facVal.toFixed(3) + '×';
                 }
-                document.getElementById('statusMsg').innerText = info + ' — Run calibration to update.';
+                setTextSafe('statusMsg', info + ' — Run calibration to update.');
             }
         })
         .catch(function() {
+            storedConfig = null;
             var el = document.getElementById('lastCalibrated');
             if (el) el.textContent = 'Calibration record unavailable.';
+            renderStoredConfig(null);
         });
 }
 
-// Passive lux monitoring when idle
-var idlePoll = null;
 function startIdleMonitor() {
+    if (idlePoll) clearInterval(idlePoll);
     idlePoll = setInterval(function() {
-        if (currentPhase === 'idle') refreshLux(false);
+        if (!pollInterval) refreshLux(false);
     }, 2000);
 }
 
 fetch('/api/archive/count').then(r => r.ok ? r.json() : null)
     .then(d => PTShell.archiveCount(d?.count)).catch(() => PTShell.archiveCount(null));
 
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', teardownCalibrationTimers);
+    window.addEventListener('beforeunload', teardownCalibrationTimers);
+}
+
+setStep(1);
 initChart();
 loadExistingConfig();
 startIdleMonitor();
+refreshLux(false);
 </script>
 
 </body>

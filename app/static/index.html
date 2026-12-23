@@ -149,26 +149,60 @@
     .modal-actions { flex:0 0 auto; display:flex; gap:10px; justify-content:flex-end; padding-top:16px; background:var(--pt-surface); }
     .modal-actions button { min-height:44px; padding:8px 18px; }
     .modal-actions button:disabled { cursor:wait; }
-    /* --- Lux calibration wizard (7.1) --- */
-    .cal-progress { display:flex; align-items:center; gap:6px; margin:2px 0 14px; }
-    .cal-dot { flex:0 0 auto; width:30px; height:30px; min-height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.85rem; font-weight:700; background:var(--surface-soft); color:var(--muted); border:2px solid var(--line); }
-    .cal-dot.active { border-color:var(--accent); color:var(--accent); }
-    .cal-dot.done { background:var(--pt-action-primary-bg); border-color:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); }
-    .cal-bar { flex:1 1 auto; height:3px; background:var(--line); border-radius:2px; }
-    .cal-bar.done { background:var(--accent); }
-    .cal-step-panel h3 { margin:.2rem 0 .5rem; font-size:1.05rem; }
-    .cal-step-panel p, .cal-step-panel li { color:var(--muted); line-height:1.55; font-size:.92rem; }
-    .cal-step-panel ul { margin:.4rem 0 .8rem; padding-left:1.2rem; }
-    .cal-lux { font-size:1.6rem; font-weight:700; color:var(--accent); text-align:center; margin:.6rem 0; }
-    .cal-lux small { font-size:.85rem; color:var(--muted); font-weight:400; }
-    .cal-status { text-align:center; font-size:.85rem; color:var(--muted); font-style:italic; min-height:1.2em; }
-    .cal-measure { width:100%; min-height:44px; margin-top:.5rem; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border:0; border-radius:6px; font-weight:600; cursor:pointer; }
-    .cal-measure:disabled { background:var(--line); color:var(--muted); cursor:not-allowed; }
+    /* --- Lux calibration wizard (7.1 + Phase 4 v07 centered dialog / mobile bottom sheet) --- */
+    #calWizardModal .modal { width:min(100%,480px); padding:0; border:1px solid var(--pt-border-hairline); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px color-mix(in srgb,var(--pt-ink) 28%,transparent); }
+    #calWizardModal .modal-header { padding:18px 24px 8px; }
+    #calWizardModal .modal-header h2 { margin:0; font-size:1.12rem; color:var(--pt-ink); }
+    #calWizardModal .modal-header p { margin:4px 0 0; font-size:.84rem; color:var(--pt-subtle); line-height:1.45; }
+    #calWizardModal .modal-body { padding:4px 24px 16px; }
+    #calWizardModal .modal-actions { padding:12px 24px 18px; border-top:1px solid var(--pt-border-hairline); background:var(--pt-surface); }
+    #calWizardModal #calWizCancel, #calWizardModal #calWizBack { background:var(--pt-inset); color:var(--pt-ink); border:1px solid var(--pt-edge); border-radius:var(--pt-radius-control); font-weight:600; cursor:pointer; }
+    #calWizardModal #calWizNext { background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border:1px solid var(--pt-action-primary-bg); border-radius:var(--pt-radius-control); font-weight:650; cursor:pointer; }
+    #calWizardModal .modal-actions button:disabled { background:var(--pt-inset); color:var(--pt-subtle); border-color:var(--pt-border-hairline); cursor:not-allowed; opacity:1; }
+    .cal-progress { display:flex; align-items:center; gap:6px; margin:0; padding:6px 24px 12px; border-bottom:1px solid var(--pt-border-hairline); }
+    .cal-dot { flex:0 0 auto; width:30px; height:30px; min-height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--pt-font-mono); font-variant-numeric:tabular-nums; font-size:.82rem; font-weight:700; background:var(--pt-inset); color:var(--pt-subtle); border:2px solid var(--pt-border-hairline); }
+    .cal-dot.active { border-color:var(--pt-accent); color:var(--pt-accent); background:var(--pt-accent-soft); }
+    .cal-dot.done { background:var(--pt-ok-bg); border-color:var(--pt-ch-plateau); color:var(--pt-ok-ink); }
+    .cal-bar { flex:1 1 auto; height:3px; background:var(--pt-border-hairline); border-radius:2px; }
+    .cal-bar.done { background:var(--pt-ch-plateau); }
+    .cal-wiz-notice { margin:8px 0 10px; padding:9px 11px; border-radius:var(--pt-radius-control); border:1px solid var(--pt-ch-safety); border-left-width:4px; background:var(--pt-err-bg); color:var(--pt-err-ink); font-size:.82rem; font-weight:600; line-height:1.4; }
+    .cal-wiz-notice.is-warn { border-color:var(--pt-ch-lux); background:var(--pt-warn-bg); color:var(--pt-warn-ink); }
+    .cal-wiz-notice.is-info { border-color:var(--pt-accent); background:var(--pt-accent-soft); color:var(--pt-accent); }
+    .cal-wiz-note { margin:8px 0 10px; padding:8px 10px; border-radius:var(--pt-radius-control); border:1px solid var(--pt-border-hairline); border-left:3px solid var(--pt-edge); background:var(--pt-inset); color:var(--pt-ink-secondary); font-size:.78rem; line-height:1.42; }
+    .cal-wiz-note.is-warn { border-color:var(--pt-ch-lux); border-left-color:var(--pt-ch-lux); background:var(--pt-warn-bg); color:var(--pt-warn-ink); }
+    .cal-stored-summary { margin:8px 0 6px; padding:8px 10px; border-radius:var(--pt-radius-control); border:1px solid var(--pt-border-hairline); background:var(--pt-inset); color:var(--pt-ink-secondary); font-family:var(--pt-font-mono); font-variant-numeric:tabular-nums; font-size:.78rem; line-height:1.45; }
+    .cal-step-panel h3 { margin:.4rem 0 .45rem; font-size:1.02rem; color:var(--pt-ink); }
+    .cal-step-panel p, .cal-step-panel li { color:var(--pt-ink-secondary); line-height:1.5; font-size:.88rem; }
+    .cal-step-panel ul { margin:.35rem 0 .7rem; padding-left:1.2rem; }
+    .cal-lux { font-family:var(--pt-font-mono); font-variant-numeric:tabular-nums; font-size:1.65rem; font-weight:700; color:var(--pt-ch-lux); text-align:center; margin:.5rem 0; padding:8px 10px; border-radius:var(--pt-radius-control); background:var(--pt-inset); border:1px solid var(--pt-border-hairline); }
+    .cal-lux small { font-size:.85rem; color:var(--pt-subtle); font-weight:500; }
+    .cal-status { text-align:center; font-size:.84rem; color:var(--pt-subtle); min-height:1.3em; margin:.25rem 0; line-height:1.4; }
+    .cal-measure { width:100%; min-height:44px; margin-top:.5rem; background:var(--pt-action-primary-bg); color:var(--pt-action-primary-ink); border:1px solid var(--pt-action-primary-bg); border-radius:var(--pt-radius-control); font-weight:650; cursor:pointer; }
+    .cal-measure:disabled { background:var(--pt-inset); color:var(--pt-subtle); border-color:var(--pt-border-hairline); cursor:not-allowed; opacity:1; }
     .cal-summary { width:100%; border-collapse:collapse; margin:.4rem 0; }
-    .cal-summary td { padding:6px 0; border-bottom:1px solid var(--line); font-size:.92rem; }
-    .cal-summary td:first-child { color:var(--muted); }
-    .cal-summary td:last-child { text-align:right; font-weight:600; color:var(--ink); }
-    .cal-advanced { display:block; margin-top:10px; font-size:.82rem; color:var(--accent); }
+    .cal-summary td { padding:7px 0; border-bottom:1px solid var(--pt-border-hairline); font-size:.88rem; }
+    .cal-summary td:first-child { color:var(--pt-subtle); }
+    .cal-summary td:last-child { text-align:right; font-family:var(--pt-font-mono); font-variant-numeric:tabular-nums; font-weight:700; color:var(--pt-ink); }
+    .cal-advanced { display:inline-block; margin-top:8px; font-size:.82rem; font-weight:600; color:var(--pt-accent); }
+    @media (max-width:600px) {
+      #calWizardModal { align-items:flex-end; padding:0; }
+      #calWizardModal .modal { width:100%; max-width:none; max-height:min(88dvh,720px); border-radius:16px 16px 0 0; border-bottom:0; padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -10px 32px color-mix(in srgb,var(--pt-ink) 28%,transparent); }
+      #calWizardModal .modal-handle { display:block; width:42px; height:5px; margin:9px auto 4px; border-radius:var(--pt-radius-pill); background:var(--pt-edge); }
+      #calWizardModal .modal-header { padding:6px 18px 8px; }
+      #calWizardModal .cal-progress { padding:6px 18px 10px; }
+      #calWizardModal .modal-body { padding:4px 18px 12px; }
+      #calWizardModal .modal-actions { padding:12px 18px; }
+      #calWizardModal .modal-actions button { flex:1; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #calWizardModal:not([hidden]) .modal { animation: pt-dialog-in 200ms cubic-bezier(0.22,1,0.36,1) both; }
+      @media (max-width:600px) {
+        #calWizardModal:not([hidden]) .modal { animation: pt-sheet-up 240ms cubic-bezier(0.22,1,0.36,1) both; }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #calWizardModal .modal { animation: none !important; transition: none !important; }
+    }
     /* --- Pre-experiment checklist (7.2) --- */
     .review-checklist { list-style:none; margin:0 0 12px; padding:10px 12px; background:var(--surface-soft); border:1px solid var(--line); border-radius:8px; display:grid; gap:6px; }
     .review-checklist li { display:flex; gap:8px; align-items:baseline; font-size:.88rem; color:var(--ink); }
@@ -1137,10 +1171,13 @@
 </div>
 <div id="stopModal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="stopModalTitle" aria-describedby="stopModalDescription"><div class="stop-modal-accent" aria-hidden="true"></div><div class="modal-handle" aria-hidden="true"></div><div class="modal-header"><h2 id="stopModalTitle">Confirm emergency stop?</h2></div><div class="modal-body"><p id="stopModalDescription">Sends a stop command to end the active experiment. Data already recorded will be retained for export until you reset or start a new run.</p><p class="stop-modal-note">Note: Server stop confirmation does not independently verify physical lamp shutdown. Verify lamp state visually.</p></div><div class="modal-actions"><button id="cancelStop" type="button" onclick="closeStopModal()">Keep running</button><button id="confirmStop" class="danger" type="button" onclick="stopExperiment()">Stop now</button></div></div></div>
 <div id="reviewModal" class="modal-backdrop" hidden><div class="modal review-sheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle" aria-describedby="reviewDescription"><div class="modal-handle" aria-hidden="true"></div><div class="modal-header"><h2 id="reviewTitle">Review experiment settings</h2><p id="reviewDescription">Confirm the exact configuration before the instrument starts.</p></div><div class="modal-body"><ul id="reviewChecklist" class="review-checklist"></ul><dl id="reviewDetails" class="review-details"></dl><p id="reviewWarning" class="illumination-notice" hidden></p></div><div class="modal-actions"><button id="cancelReview" type="button" onclick="closeReviewModal()" title="Back to edit (Escape)">Back to edit</button><button id="confirmReview" type="button" onclick="confirmReviewedStart()" title="Confirm and start (Ctrl+Enter)">Confirm and start</button></div></div></div>
-<div id="calWizardModal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="calWizardTitle" aria-describedby="calWizardDesc"><div class="modal-header"><h2 id="calWizardTitle">Lux calibration wizard</h2><p id="calWizardDesc">Guided zero-point and reference calibration for the light sensor.</p></div>
+<div id="calWizardModal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="calWizardTitle" aria-describedby="calWizardDesc"><div class="modal-handle" aria-hidden="true"></div><div class="modal-header"><h2 id="calWizardTitle">Lux calibration wizard</h2><p id="calWizardDesc">Guided zero-point and reference calibration for the light sensor.</p></div>
 <div class="cal-progress" id="calWizardProgress" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-label="Calibration progress"><span class="cal-dot active" id="calDot0">1</span><span class="cal-bar" id="calBar0"></span><span class="cal-dot" id="calDot1">2</span><span class="cal-bar" id="calBar1"></span><span class="cal-dot" id="calDot2">3</span><span class="cal-bar" id="calBar2"></span><span class="cal-dot" id="calDot3">4</span></div>
 <div class="modal-body">
-<div class="cal-step-panel" id="calStep-prepare"><h3>1 · Prepare the instrument</h3><ul><li>Remove the sample; leave the sensor <b>bare and uncovered</b>.</li><li>Set the measurement distance you will use for experiments.</li><li>Close the chamber and keep ambient light stable.</li></ul><p id="calPrepStatus">Checking instrument connection…</p><a class="cal-advanced" href="/static/calibration.html">Advanced tape-method view with live chart</a></div>
+<div class="cal-wiz-notice" id="calWizGateNotice" role="alert" hidden></div>
+<div class="cal-wiz-note" id="calWizPendingNote" role="status" hidden>Calibration command is active on the instrument. Closing this dialog stops browser polling but does not cancel hardware activity.</div>
+<div class="cal-wiz-note is-warn" id="calWizCloseNotice" role="status" hidden></div>
+<div class="cal-step-panel" id="calStep-prepare"><h3>1 · Prepare the instrument</h3><ul><li>Remove the sample; leave the sensor <b>bare and uncovered</b>.</li><li>Set the measurement distance you will use for experiments.</li><li>Close the chamber and keep ambient light stable.</li></ul><p id="calPrepStatus">Checking instrument connection…</p><div class="cal-stored-summary" id="calWizStoredSummary" hidden></div><a class="cal-advanced" href="/static/calibration.html">Advanced tape-method view with live chart</a></div>
 <div class="cal-step-panel" id="calStep-zero" hidden><h3>2 · Calibrate the zero point</h3><p>The lamp turns on at 50% power with the bare sensor. The unattenuated reading is stored as the zero (baseline) point.</p><div class="cal-lux" id="calWizLux">-- <small>lx</small></div><div class="cal-status" id="calWizStatusZero"></div><button type="button" class="cal-measure" id="calMeasureZero" onclick="startCalWizardMeasure('bare')">Measure zero point</button></div>
 <div class="cal-step-panel" id="calStep-reference" hidden><h3>3 · Set the reference lux value</h3><p>Apply the teflon tape layers, then measure at 50% power. Finish with the full-power verification to establish the corrected maximum lux reference.</p><div class="cal-lux" id="calWizLuxRef">-- <small>lx</small></div><div class="cal-status" id="calWizStatusRef"></div><button type="button" class="cal-measure" id="calMeasureTape" onclick="startCalWizardMeasure('tape')">Measure with tape</button><button type="button" class="cal-measure" id="calMeasureFull" onclick="startCalWizardMeasure('full')" disabled>Full-power verification</button></div>
 <div class="cal-step-panel" id="calStep-confirm" hidden><h3>4 · Confirm and save</h3><table class="cal-summary"><tbody id="calWizSummary"></tbody></table><p id="calWizSaved"></p></div>
@@ -1166,6 +1203,8 @@ var statusPollInFlightCount = 0;
 var statusPollGeneration = 0;
 var lastTelemetrySample = null, activeMode = null, stopModalOpener = null;
 var lastEsp32State = 'disconnected';
+var lastActiveExperiment = null;
+var storedCalConfig = null;
 var lastUserLogMessage = null;
 
 // [VARIABEL PENTING] 
@@ -1508,7 +1547,7 @@ function renderReadinessGate() {
     if(hint){hint.hidden=true;hint.textContent=model.hint;}
     if(lockNote){lockNote.hidden=model.deviceReady;}
     if(!isRunning&&!terminalUiState)renderStateBadge(model.deviceReady?'IDLE':'NOT READY',model.deviceReady?'bg-idle':'bg-not-ready');
-    ['calUtilityLink','calUtilityMenuLink'].forEach(function(id){var link=document.getElementById(id);if(link){link.setAttribute('aria-disabled',String(!model.deviceReady));link.title=model.deviceReady?'Open lux calibration':'Lux calibration locked until the ESP32 is connected';}});
+    ['calUtilityLink','calUtilityMenuLink'].forEach(function(id){var link=document.getElementById(id);if(link){var expBusy=isRunning||isStopping||(typeof lastActiveExperiment!=='undefined'&&lastActiveExperiment!==null);var calLocked=!model.deviceReady||expBusy;link.setAttribute('aria-disabled',String(calLocked));link.title=expBusy?'Lux calibration locked while an experiment is active':model.deviceReady?'Open lux calibration':'Lux calibration locked until the ESP32 is connected';}});
     ['reviewStartBtn','mobileReviewBtn'].forEach(function(id){
         var b=document.getElementById(id);
         if(!b)return;
@@ -2017,6 +2056,7 @@ function updateStatus(force) {
         if (pollSeq < statusPollAppliedSeq || isProcessingStart) return;
         statusPollAppliedSeq = pollSeq;
         var exp = data.active_experiment;
+        lastActiveExperiment = exp || null;
         var dataList = data.recent_data;
         var terminalAtUpdateStart = terminalUiState;
         var latestStateCode = dataList && dataList.length > 0 ? Number(dataList[dataList.length - 1].state_code) || 0 : 0;
@@ -2229,12 +2269,18 @@ function renderChecklist(items) {
         list.appendChild(li);
     });
 }
-/* --- 7.1 Lux calibration wizard --- */
+/* --- 7.1 Lux calibration wizard (Phase 4 hardened) --- */
 var CAL_WIZARD_STEP_IDS = ['prepare','zero','reference','confirm'];
+var CAL_WIZARD_REQUEST_TIMEOUT_MS = 15000;
+function parseCalNumber(v) {
+    if(v===null||v===undefined||v===''||typeof v==='boolean')return null;
+    var n=Number(v);
+    return Number.isFinite(n)?n:null;
+}
 function getCalStepReadiness(step, s) {
     if(step==='prepare') return s.connected===true;
-    if(step==='zero') return s.bareLux!==null&&s.bareLux!==undefined;
-    if(step==='reference') return s.correctedMax!==null&&s.correctedMax!==undefined;
+    if(step==='zero') return parseCalNumber(s.bareLux)!==null;
+    if(step==='reference') return parseCalNumber(s.correctedMax)!==null;
     return true;
 }
 function getCalWizardView(step, s) {
@@ -2243,23 +2289,69 @@ function getCalWizardView(step, s) {
     return {index:idx, isFirst:idx===0, isLast:step==='confirm', nextLabel:step==='confirm'?'Finish':'Next', canNext:getCalStepReadiness(step,s)};
 }
 function formatCalLux(v) {
-    var n=Number(v);
-    return v!==null&&v!==undefined&&Number.isFinite(n)?n.toFixed(0):'--';
+    var n=parseCalNumber(v);
+    return n!==null?n.toFixed(0):'--';
 }
 function emptyCalWizardState() {
-    return {step:'prepare', bareLux:null, tapedLux:null, factor:null, correctedMax:null, measuring:null, savedAt:null};
+    return {step:'prepare', bareLux:null, tapedLux:null, factor:null, correctedMax:null, measuring:null, reconciling:false, reconcilingPhase:null, sawRunning:false, savedAt:null, actionError:null, actionSeverity:'error'};
 }
 var calWizardState=emptyCalWizardState();
-var calWizardOpener=null, calWizardStatusTimer=null;
+var calWizardOpener=null, calWizardStatusTimer=null, calWizardRequestTimer=null, calWizardRequestController=null;
+var calWizardPollGen=0, calWizardPollSeq=0, calWizardPollAppliedSeq=0;
+var calWizardBaselineTimestamp=null;
+var calWizardLastCloseNote='';
+function calWizardExperimentActive() {
+    return (typeof isRunning!=='undefined'&&!!isRunning)
+        || (typeof isStopping!=='undefined'&&!!isStopping)
+        || (typeof lastActiveExperiment!=='undefined'&&lastActiveExperiment!==null);
+}
+function canStartCalWizardPhase() {
+    return lastEsp32State==='connected'&&!calWizardExperimentActive()&&!calWizardState.measuring&&!calWizardState.reconciling;
+}
 function calWizardViewState() {
-    return {connected:lastEsp32State==='connected', bareLux:calWizardState.bareLux, correctedMax:calWizardState.correctedMax};
+    return {connected:lastEsp32State==='connected'&&!calWizardExperimentActive(), bareLux:calWizardState.bareLux, correctedMax:calWizardState.correctedMax};
 }
 function setCalWizardStatus(which, text) {
     var el=document.getElementById(which==='zero'?'calWizStatusZero':'calWizStatusRef');
     if(el)el.textContent=text;
 }
+function clearCalWizardTimers() {
+    if(calWizardStatusTimer){clearInterval(calWizardStatusTimer);calWizardStatusTimer=null;}
+    if(calWizardRequestTimer&&typeof clearTimeout==='function'){clearTimeout(calWizardRequestTimer);calWizardRequestTimer=null;}
+    if(calWizardRequestController){try{calWizardRequestController.abort();}catch(_){}calWizardRequestController=null;}
+}
+function teardownCalWizardTimers() {
+    calWizardPollGen++;
+    clearCalWizardTimers();
+    calWizardState.measuring=null;
+    calWizardState.reconciling=false;
+    calWizardState.reconcilingPhase=null;
+}
+function renderCalWizardStoredSummary() {
+    var box=document.getElementById('calWizStoredSummary');
+    if(!box)return;
+    var conf=typeof storedCalConfig!=='undefined'?storedCalConfig:null;
+    if(!conf||typeof conf!=='object'){box.hidden=true;box.textContent='';return;}
+    var maxVal=parseCalNumber(conf.max_hardware_lux);
+    var facVal=parseCalNumber(conf.lux_attenuation_factor);
+    var tsVal=parseCalNumber(conf.cal_timestamp);
+    if(maxVal===null&&facVal===null&&(tsVal===null||tsVal<=0)){
+        box.hidden=false;
+        box.textContent='Stored config: Not yet calibrated.';
+        return;
+    }
+    var parts=[];
+    if(maxVal!==null)parts.push('Max '+maxVal.toFixed(0)+' lx');
+    if(facVal!==null)parts.push('Factor '+facVal.toFixed(2)+' ×');
+    if(tsVal!==null&&tsVal>0)parts.push('Saved '+new Date(tsVal*1000).toLocaleDateString());
+    box.hidden=false;
+    box.textContent='Stored config: '+parts.join(' · ');
+}
 function renderCalWizard() {
     var view=getCalWizardView(calWizardState.step,calWizardViewState());
+    var busy=!!calWizardState.measuring||!!calWizardState.reconciling;
+    var expActive=calWizardExperimentActive();
+    var canMeasure=canStartCalWizardPhase();
     CAL_WIZARD_STEP_IDS.forEach(function(id,i){
         var dot=document.getElementById('calDot'+i);
         if(dot){dot.className='cal-dot'+(i<view.index?' done':i===view.index?' active':'');dot.textContent=i<view.index?'✓':String(i+1);}
@@ -2270,21 +2362,57 @@ function renderCalWizard() {
     var prog=document.getElementById('calWizardProgress');
     if(prog)prog.setAttribute('aria-valuenow',String(view.index+1));
     var back=document.getElementById('calWizBack');
-    if(back)back.disabled=view.isFirst||!!calWizardState.measuring;
+    if(back)back.disabled=view.isFirst||busy;
     var next=document.getElementById('calWizNext');
-    if(next){next.textContent=view.nextLabel;next.disabled=!view.canNext||!!calWizardState.measuring;}
+    if(next){next.textContent=view.nextLabel;next.disabled=!view.canNext||busy;}
     var prep=document.getElementById('calPrepStatus');
-    if(prep)prep.textContent=lastEsp32State==='connected'?'Instrument connected. Press Next when the sensor is ready.':'Waiting for ESP32 connection…';
+    if(prep){
+        if(expActive)prep.textContent='Experiment in progress — calibration is locked until the run finishes or stops.';
+        else if(lastEsp32State==='connected')prep.textContent='Instrument connected. Press Next when the sensor is ready.';
+        else if(lastEsp32State==='stale')prep.textContent='Waiting for ESP32 fresh telemetry (current sample is stale)…';
+        else prep.textContent='Waiting for ESP32 connection…';
+    }
+    renderCalWizardStoredSummary();
+    var gateNotice=document.getElementById('calWizGateNotice');
+    if(gateNotice){
+        if(calWizardState.actionError){
+            gateNotice.hidden=false;
+            gateNotice.className='cal-wiz-notice'+(calWizardState.actionSeverity==='warn'?' is-warn':calWizardState.actionSeverity==='info'?' is-info':'');
+            gateNotice.textContent=calWizardState.actionError;
+        } else if(expActive){
+            gateNotice.hidden=false;
+            gateNotice.className='cal-wiz-notice is-warn';
+            gateNotice.textContent='Experiment in progress — measurement starts are locked until the run finishes or stops.';
+        } else if(lastEsp32State==='stale'){
+            gateNotice.hidden=false;
+            gateNotice.className='cal-wiz-notice is-warn';
+            gateNotice.textContent='ESP32 telemetry is stale — reconnect or wait for fresh telemetry (<4 s) to measure.';
+        } else if(lastEsp32State!=='connected'){
+            gateNotice.hidden=false;
+            gateNotice.className='cal-wiz-notice';
+            gateNotice.textContent='ESP32 disconnected — reconnect with fresh telemetry (<4 s) to measure.';
+        } else {
+            gateNotice.hidden=true;
+            gateNotice.textContent='';
+        }
+    }
+    var pendingNote=document.getElementById('calWizPendingNote');
+    if(pendingNote)pendingNote.hidden=!busy;
+    var closeNotice=document.getElementById('calWizCloseNotice');
+    if(closeNotice){
+        closeNotice.hidden=!calWizardLastCloseNote;
+        closeNotice.textContent=calWizardLastCloseNote||'';
+    }
     var mz=document.getElementById('calMeasureZero');
-    if(mz){mz.disabled=calWizardState.measuring==='bare';mz.textContent=calWizardState.bareLux!==null?'Re-measure zero point':'Measure zero point';}
+    if(mz){mz.disabled=!canMeasure;mz.textContent=calWizardState.bareLux!==null?'Re-measure zero point':'Measure zero point';}
     var mt=document.getElementById('calMeasureTape');
-    if(mt){mt.disabled=calWizardState.measuring==='tape';mt.textContent=calWizardState.tapedLux!==null?'Re-measure with tape':'Measure with tape';}
+    if(mt){mt.disabled=!canMeasure;mt.textContent=calWizardState.tapedLux!==null?'Re-measure with tape':'Measure with tape';}
     var mf=document.getElementById('calMeasureFull');
-    if(mf)mf.disabled=calWizardState.tapedLux===null||!!calWizardState.measuring;
+    if(mf)mf.disabled=calWizardState.tapedLux===null||!canMeasure;
     var sum=document.getElementById('calWizSummary');
     if(sum){
         sum.innerHTML='';
-        [['Zero point (bare baseline)',formatCalLux(calWizardState.bareLux)+' lx'],['Taped reading',formatCalLux(calWizardState.tapedLux)+' lx'],['Attenuation factor',calWizardState.factor!==null?Number(calWizardState.factor).toFixed(2)+' ×':'--'],['Corrected max lux',formatCalLux(calWizardState.correctedMax)+' lx']].forEach(function(row){
+        [['Zero point (bare baseline)',formatCalLux(calWizardState.bareLux)+' lx'],['Taped reading',formatCalLux(calWizardState.tapedLux)+' lx'],['Attenuation factor',parseCalNumber(calWizardState.factor)!==null?Number(calWizardState.factor).toFixed(2)+' ×':'--'],['Corrected max lux',formatCalLux(calWizardState.correctedMax)+' lx']].forEach(function(row){
             var tr=document.createElement('tr');
             var td1=document.createElement('td');td1.textContent=row[0];
             var td2=document.createElement('td');td2.textContent=row[1];
@@ -2296,73 +2424,238 @@ function renderCalWizard() {
     if(saved)saved.textContent=calWizardState.savedAt?'Saved by the instrument on '+new Date(calWizardState.savedAt*1000).toLocaleString()+'.':'';
 }
 function openCalWizard() {
-    if(lastEsp32State!=='connected'){log('Lux calibration locked — connect ESP32 first.');return;}
+    if(lastEsp32State!=='connected'){if(typeof log==='function')log('Lux calibration locked — connect ESP32 first.');return;}
+    if(calWizardExperimentActive()){if(typeof log==='function')log('Lux calibration locked — stop or finish the active experiment first.');return;}
+    calWizardPollGen++;
+    clearCalWizardTimers();
     calWizardOpener=document.activeElement===document.getElementById('calUtilityMenuLink') ? document.getElementById('utilitiesMenuBtn') : document.activeElement;
     calWizardState=emptyCalWizardState();
     toggleUtilitiesMenu(false);
     document.getElementById('calWizardModal').hidden=false;
     setPageModalIsolation(true);
-    renderCalWizardTelemetry(lastTelemetrySample);
+    renderCalWizardTelemetry(typeof lastTelemetrySample!=='undefined'?lastTelemetrySample:null);
     var next=document.getElementById('calWizNext');
     if(next&&typeof next.focus==='function')next.focus();
 }
 function closeCalWizard(restoreFocus) {
-    if(calWizardStatusTimer){clearInterval(calWizardStatusTimer);calWizardStatusTimer=null;}
+    var wasPending=!!(calWizardState.measuring||calWizardState.reconciling);
+    var pendingPhase=calWizardState.measuring||calWizardState.reconcilingPhase||'';
+    calWizardPollGen++;
+    clearCalWizardTimers();
     calWizardState.measuring=null;
+    calWizardState.reconciling=false;
+    calWizardState.reconcilingPhase=null;
+    if(wasPending){
+        calWizardLastCloseNote='Previous calibration dialog was closed while '+(pendingPhase||'a phase')+' was pending. Closing the dialog stops browser polling but does not cancel hardware activity.';
+        if(typeof log==='function')log(calWizardLastCloseNote);
+    }
     document.getElementById('calWizardModal').hidden=true;
     setPageModalIsolation(false);
     if(restoreFocus&&calWizardOpener&&typeof calWizardOpener.focus==='function')calWizardOpener.focus();
 }
 function calWizardNext() {
     var view=getCalWizardView(calWizardState.step,calWizardViewState());
-    if(!view.canNext||calWizardState.measuring)return;
-    if(view.isLast){closeCalWizard(true);return;}
+    if(!view.canNext||calWizardState.measuring||calWizardState.reconciling)return;
+    if(view.isLast){calWizardLastCloseNote='';closeCalWizard(true);return;}
     calWizardState.step=CAL_WIZARD_STEP_IDS[view.index+1];
+    calWizardState.actionError=null;
     renderCalWizard();
 }
 function calWizardBack() {
     var idx=CAL_WIZARD_STEP_IDS.indexOf(calWizardState.step);
-    if(idx<=0)return;
+    if(idx<=0||calWizardState.measuring||calWizardState.reconciling)return;
     calWizardState.step=CAL_WIZARD_STEP_IDS[idx-1];
+    calWizardState.actionError=null;
     renderCalWizard();
 }
-function startCalWizardMeasure(phase) {
-    if(calWizardState.measuring)return;
-    calWizardState.measuring=phase;
-    setCalWizardStatus(phase==='bare'?'zero':'ref','Starting measurement…');
+function readCalWizardErrorDetail(r) {
+    if(!r)return Promise.resolve('');
+    try{
+        var ct=r.headers&&typeof r.headers.get==='function'?(r.headers.get('content-type')||''):'';
+        if(ct.indexOf('application/json')!==-1||(!ct&&typeof r.json==='function')){
+            return Promise.resolve(r.json()).then(function(b){return b&&(b.detail||b.message)?String(b.detail||b.message):'';}).catch(function(){return '';});
+        }
+        if(typeof r.text==='function'){
+            return Promise.resolve(r.text()).then(function(t){return String(t||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,120);}).catch(function(){return '';});
+        }
+    }catch(_){}
+    return Promise.resolve('');
+}
+function reconcileCalWizardTimeout(phase, gen) {
+    if(gen!==calWizardPollGen)return Promise.resolve(false);
+    var slot=phase==='bare'?'zero':'ref';
+    calWizardState.measuring=null;
+    calWizardState.reconciling=true;
+    calWizardState.reconcilingPhase=phase;
+    calWizardState.actionSeverity='warn';
+    calWizardState.actionError='Calibration request timed out — checking server status (read-only). No automatic retry was sent.';
+    setCalWizardStatus(slot,'Request timed out — reconciling server status without resending…');
     renderCalWizard();
-    fetch('/api/calibrate_tape?phase='+phase,{method:'POST'}).then(function(r){
-        if(!r.ok)throw new Error('calibrate request failed');
+    return fetch('/api/calibration_status').then(function(r){
+        if(!r||!r.ok)throw new Error('status unavailable');
         return r.json();
-    }).then(function(){
-        setCalWizardStatus(phase==='bare'?'zero':'ref','Measuring… waiting for the reading to stabilize.');
+    }).then(function(data){
+        if(gen!==calWizardPollGen)return false;
+        var st=data&&data.state?data.state:{};
+        calWizardState.reconciling=false;
+        calWizardState.reconcilingPhase=null;
+        if(st.phase===phase+'_running'){
+            calWizardState.measuring=phase;
+            calWizardState.sawRunning=true;
+            calWizardState.actionSeverity='info';
+            calWizardState.actionError='Request timed out, but server confirmed '+phase+' is running. Monitoring progress without resending.';
+            setCalWizardStatus(slot,'Server confirmed '+phase+' is running — waiting for stabilization.');
+            if(calWizardStatusTimer)clearInterval(calWizardStatusTimer);
+            calWizardStatusTimer=setInterval(pollCalWizardStatus,1500);
+            renderCalWizard();
+            return true;
+        }
+        var reported=st.phase||'unknown';
+        calWizardState.actionSeverity='warn';
+        calWizardState.actionError='Request timed out — read-only check reports "'+reported+'". No automatic retry was sent; verify instrument state before trying again.';
+        setCalWizardStatus(slot,'Request timed out (server: '+reported+'). Verify instrument state before retrying.');
+        renderCalWizard();
+        return false;
+    }).catch(function(){
+        if(gen!==calWizardPollGen)return false;
+        calWizardState.reconciling=false;
+        calWizardState.reconcilingPhase=null;
+        calWizardState.actionSeverity='warn';
+        calWizardState.actionError='Request timed out and status reconciliation failed. No automatic retry was sent; verify instrument state before trying again.';
+        setCalWizardStatus(slot,'Request timed out — unable to confirm server status. Verify instrument before retrying.');
+        renderCalWizard();
+        return false;
+    });
+}
+function startCalWizardMeasure(phase) {
+    if(phase!=='bare'&&phase!=='tape'&&phase!=='full')return;
+    var slot=phase==='bare'?'zero':'ref';
+    if(!canStartCalWizardPhase()){
+        renderCalWizard();
+        return;
+    }
+    calWizardLastCloseNote='';
+    calWizardState.measuring=phase;
+    calWizardState.reconciling=false;
+    calWizardState.reconcilingPhase=null;
+    calWizardState.sawRunning=false;
+    calWizardState.actionError=null;
+    var gen=++calWizardPollGen;
+    clearCalWizardTimers();
+    setCalWizardStatus(slot,'Starting measurement…');
+    renderCalWizard();
+
+    var timedOut=false;
+    var fetchOpts={method:'POST'};
+    var controller=null;
+    if(typeof AbortController==='function'&&typeof setTimeout==='function'&&typeof clearTimeout==='function'){
+        controller=new AbortController();
+        calWizardRequestController=controller;
+        fetchOpts.signal=controller.signal;
+        var armed=false, firedSync=false;
+        calWizardRequestTimer=setTimeout(function(){
+            if(!armed){firedSync=true;return;}
+            timedOut=true;
+            try{controller.abort();}catch(_){}
+        },CAL_WIZARD_REQUEST_TIMEOUT_MS);
+        armed=true;
+        if(firedSync)calWizardRequestTimer=null;
+    }
+
+    fetch('/api/calibrate_tape?phase='+encodeURIComponent(phase),fetchOpts).then(function(r){
+        if(calWizardRequestTimer&&typeof clearTimeout==='function'){clearTimeout(calWizardRequestTimer);calWizardRequestTimer=null;}
+        if(calWizardRequestController===controller)calWizardRequestController=null;
+        if(gen!==calWizardPollGen)return null;
+        if(!r||!r.ok){
+            return readCalWizardErrorDetail(r).then(function(detail){
+                var err=new Error('Calibration request rejected (HTTP '+(r?r.status:'error')+')'+(detail?': '+detail:'.'));
+                err.calKind='http';
+                err.httpStatus=r?r.status:0;
+                throw err;
+            });
+        }
+        return Promise.resolve(r.json()).catch(function(){
+            var err=new Error('Instrument returned an invalid response. Calibration was not started.');
+            err.calKind='parse';
+            throw err;
+        });
+    }).then(function(body){
+        if(gen!==calWizardPollGen||body===null)return;
+        if(!body||body.status!=='calibrating'||body.phase!==phase){
+            var err=new Error('Unexpected server response (expected calibrating/'+phase+'). Calibration was not started.');
+            err.calKind='contract';
+            throw err;
+        }
+        setCalWizardStatus(slot,'Measuring… waiting for the reading to stabilize.');
         if(calWizardStatusTimer)clearInterval(calWizardStatusTimer);
         calWizardStatusTimer=setInterval(pollCalWizardStatus,1500);
         pollCalWizardStatus();
-    }).catch(function(){
+    }).catch(function(err){
+        if(calWizardRequestTimer&&typeof clearTimeout==='function'){clearTimeout(calWizardRequestTimer);calWizardRequestTimer=null;}
+        if(calWizardRequestController===controller)calWizardRequestController=null;
+        if(gen!==calWizardPollGen)return;
+        if(timedOut||(err&&err.name==='AbortError')){
+            reconcileCalWizardTimeout(phase,gen);
+            return;
+        }
         calWizardState.measuring=null;
-        setCalWizardStatus(phase==='bare'?'zero':'ref','Could not reach the instrument. Try again.');
+        if(err&&(err.calKind==='http'||err.calKind==='parse'||err.calKind==='contract')){
+            calWizardState.actionSeverity=err.httpStatus===409?'warn':'error';
+            calWizardState.actionError=err.message;
+            setCalWizardStatus(slot,err.message);
+        } else {
+            calWizardState.actionSeverity='error';
+            calWizardState.actionError='Could not reach the instrument. Try again.';
+            setCalWizardStatus(slot,'Could not reach the instrument. Try again.');
+        }
         renderCalWizard();
     });
 }
 function pollCalWizardStatus() {
-    fetch('/api/calibration_status').then(function(r){return r.json();}).then(function(data){
-        var st=data.state||{};
-        if(calWizardState.measuring==='bare'&&st.phase==='bare_done'){
-            calWizardState.bareLux=st.bare_lux;
+    if(!calWizardState.measuring)return;
+    var gen=calWizardPollGen;
+    var activePhase=calWizardState.measuring;
+    var seq=++calWizardPollSeq;
+    fetch('/api/calibration_status').then(function(r){
+        if(!r||!r.ok)throw new Error('status unavailable');
+        return r.json();
+    }).then(function(data){
+        if(gen!==calWizardPollGen||calWizardState.measuring!==activePhase||seq<calWizardPollAppliedSeq)return;
+        calWizardPollAppliedSeq=seq;
+        var st=data&&data.state&&typeof data.state==='object'?data.state:{};
+        var conf=data&&data.config&&typeof data.config==='object'?data.config:{};
+        if(st.phase===activePhase+'_running'){
+            calWizardState.sawRunning=true;
+            return;
+        }
+        if(!calWizardState.sawRunning)return;
+        if(activePhase==='bare'&&st.phase==='bare_done'){
+            var bareVal=parseCalNumber(st.bare_lux);
+            if(bareVal===null||bareVal<0)return;
+            calWizardState.bareLux=bareVal;
             calWizardState.measuring=null;
-            setCalWizardStatus('zero','Zero point recorded: '+formatCalLux(st.bare_lux)+' lx.');
+            if(calWizardStatusTimer){clearInterval(calWizardStatusTimer);calWizardStatusTimer=null;}
+            setCalWizardStatus('zero','Zero point recorded: '+formatCalLux(bareVal)+' lx.');
             renderCalWizard();
-        } else if(calWizardState.measuring==='tape'&&st.phase==='tape_done'){
-            calWizardState.tapedLux=st.taped_lux;
-            calWizardState.factor=st.factor;
+        } else if(activePhase==='tape'&&st.phase==='tape_done'){
+            var tapedVal=parseCalNumber(st.taped_lux);
+            var facVal=parseCalNumber(st.factor);
+            if(tapedVal===null||tapedVal<0||facVal===null||facVal<=0)return;
+            calWizardState.tapedLux=tapedVal;
+            calWizardState.factor=facVal;
             calWizardState.measuring=null;
-            setCalWizardStatus('ref','Taped reading recorded. Attenuation factor '+(st.factor!==null&&st.factor!==undefined?Number(st.factor).toFixed(2):'--')+'×. Run the full-power verification.');
+            if(calWizardStatusTimer){clearInterval(calWizardStatusTimer);calWizardStatusTimer=null;}
+            setCalWizardStatus('ref','Taped reading recorded. Attenuation factor '+facVal.toFixed(2)+'×. Run the full-power verification.');
             renderCalWizard();
-        } else if(calWizardState.measuring==='full'&&st.phase==='done'){
-            var conf=data.config||{};
-            calWizardState.correctedMax=Number(conf.max_hardware_lux);
-            calWizardState.savedAt=Number(conf.cal_timestamp)||null;
+        } else if(activePhase==='full'&&st.phase==='done'){
+            var maxVal=parseCalNumber(conf.max_hardware_lux);
+            var retTs=parseCalNumber(conf.cal_timestamp);
+            if(calWizardBaselineTimestamp!==null&&retTs!==null&&retTs<=calWizardBaselineTimestamp)return;
+            if(maxVal===null||maxVal<0)return;
+            calWizardState.correctedMax=maxVal;
+            calWizardState.savedAt=retTs!==null&&retTs>0?retTs:null;
+            if(retTs!==null&&retTs>0)calWizardBaselineTimestamp=retTs;
+            if(typeof storedCalConfig!=='undefined'){storedCalConfig=Object.assign({},storedCalConfig||{},conf);}
             calWizardState.measuring=null;
             setCalWizardStatus('ref','Reference established: '+formatCalLux(calWizardState.correctedMax)+' lx corrected maximum.');
             if(calWizardStatusTimer){clearInterval(calWizardStatusTimer);calWizardStatusTimer=null;}
@@ -3033,14 +3326,26 @@ document.getElementById('setupForm').addEventListener('input',function(){updateM
 applyModeTabSwitch(valueOf('experimentMode')||'NORMAL_CYCLIC'); updateModeFields(); initCustomSelects(); syncMobileAdvancedVisibility(); updateMobileSetupSummary(); renderDerivedSummaries(); renderPlannedProfiles(); if(document.body&&document.body.classList)document.body.classList.add('mobile-review-visible'); initChart(); setMonitoringView('temperature'); renderPhaseStepper('NORMAL_CYCLIC',0); renderPhaseVisibility('IDLE'); renderHealth(null,null,null); renderMonitoringVisibility(false,'IDLE',true); renderReadinessGate(); renderPlannedTotalTime(); var controlCard=document.querySelector('.control-card');if(controlCard&&typeof controlCard.addEventListener==='function')controlCard.addEventListener('scroll',updateControlScrollHint);if(window&&typeof window.addEventListener==='function')window.addEventListener('resize',updateControlScrollHint);if(typeof setTimeout==='function')setTimeout(updateControlScrollHint,0); setInterval(updateStatus, 1000);
 
 // Load calibrated max lux hint on page load
-fetch('/api/get_config').then(function(r) { return r.json(); }).then(function(conf) {
+fetch('/api/get_config').then(function(r) { if (!r || !r.ok) throw new Error('config unavailable'); return r.json(); }).then(function(conf) {
+    storedCalConfig = (conf && typeof conf === 'object') ? conf : {};
+    var ts = parseCalNumber(storedCalConfig.cal_timestamp);
+    if (ts !== null && ts > 0) calWizardBaselineTimestamp = ts;
     if (conf && conf.max_hardware_lux) {
-        calibratedMaxLux = parseFloat(conf.max_hardware_lux) || calibratedMaxLux;
-        document.getElementById('maxLuxHint').innerText = 'Max ' + parseFloat(conf.max_hardware_lux).toFixed(0) + ' lx (calibrated).';
-        document.getElementById('targetLux').max = parseFloat(conf.max_hardware_lux);
-        renderPlannedProfiles();
+        var maxVal = parseCalNumber(conf.max_hardware_lux);
+        if (maxVal !== null) {
+            calibratedMaxLux = maxVal || calibratedMaxLux;
+            document.getElementById('maxLuxHint').innerText = 'Max ' + maxVal.toFixed(0) + ' lx (calibrated).';
+            document.getElementById('targetLux').max = maxVal;
+            renderPlannedProfiles();
+        }
     }
+    renderCalWizardStoredSummary();
 }).catch(function() {});
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', teardownCalWizardTimers);
+    window.addEventListener('beforeunload', teardownCalWizardTimers);
+}
 
 // Archive count badge + utilities overflow menu dismissal
 fetch('/api/archive/count').then(function(r){return r.ok?r.json():null;}).then(function(d){if(d)PTShell.archiveCount(d.count);}).catch(function(){});

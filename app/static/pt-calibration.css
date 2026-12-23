@@ -1,0 +1,1105 @@
+/* PT-Kit Phase 4 — Lux Calibration (/static/calibration.html)
+   v05 semantic tokens + v07 multi-device layout, gliding stepper, optical schematic.
+   Zero hardcoded colors: every surface, border, ink, and SVG role resolves via --pt-* tokens. */
+
+body.pt-calibration {
+    margin: 0;
+    padding: 20px;
+    background: var(--pt-canvas);
+    color: var(--pt-ink);
+    font-family: var(--pt-font-ui);
+    box-sizing: border-box;
+    min-height: 100dvh;
+}
+
+body.pt-calibration *,
+body.pt-calibration *::before,
+body.pt-calibration *::after {
+    box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+    body.pt-calibration {
+        padding: 8px;
+    }
+}
+
+/* ===== Shell & Multi-Viewport Split Layout ===== */
+.cal-shell {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Mobile / Portrait (< 800px): clean single column */
+.cal-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+
+/* Landscape phone & tablet split (800px - 1023px, incl. 844x390) */
+@media (min-width: 800px) {
+    .cal-workspace {
+        grid-template-columns: minmax(0, 1fr) clamp(260px, 34vw, 316px);
+        gap: 12px;
+    }
+}
+
+/* Compact laptop / iPad landscape split (1024px - 1359px, incl. 1024x768, 1280x720) */
+@media (min-width: 1024px) {
+    .cal-workspace {
+        grid-template-columns: minmax(0, 1fr) clamp(316px, 30vw, 400px);
+        gap: 16px;
+    }
+}
+
+/* Reference Desktop & Workstation (>= 1360px):
+   At 1440px inside 20px padding (1400px shell): 960px bench + 16px gap + 424px reference panel */
+@media (min-width: 1360px) {
+    .cal-workspace {
+        grid-template-columns: minmax(0, 1fr) 424px;
+        gap: 16px;
+    }
+}
+
+.cal-bench,
+.cal-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+@media (min-width: 1024px) {
+    .cal-bench,
+    .cal-reference {
+        gap: 16px;
+    }
+}
+
+/* ===== Shared Card Surface ===== */
+.cal-card {
+    background: var(--pt-surface);
+    border: 1px solid var(--pt-border-hairline);
+    border-radius: var(--pt-radius-card);
+    padding: 16px;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .cal-card {
+        padding: 12px;
+    }
+}
+
+.cal-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 6px;
+}
+
+.cal-header-row h1 {
+    margin: 0;
+    font-size: clamp(1.08rem, 1.5vw, 1.32rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--pt-ink);
+    line-height: 1.25;
+}
+
+.cal-subtitle {
+    margin: 0 0 12px;
+    font-size: 0.86rem;
+    color: var(--pt-subtle);
+    line-height: 1.45;
+}
+
+.cal-phase-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 3px 10px;
+    border-radius: var(--pt-radius-pill);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    border: 1px solid var(--pt-border-hairline);
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.74rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.cal-phase-badge[data-state="measuring"] {
+    background: var(--pt-warn-bg);
+    color: var(--pt-warn-ink);
+    border-color: var(--pt-ch-lux);
+}
+
+.cal-phase-badge[data-state="saved"] {
+    background: var(--pt-ok-bg);
+    color: var(--pt-ok-ink);
+    border-color: var(--pt-ch-plateau);
+}
+
+.cal-phase-badge[data-state="blocked"] {
+    background: var(--pt-err-bg);
+    color: var(--pt-err-ink);
+    border-color: var(--pt-ch-safety);
+}
+
+/* ===== Gate / Conflict / Reconciliation Notice ===== */
+.cal-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: var(--pt-radius-control);
+    border: 1px solid var(--pt-border-hairline);
+    border-left-width: 4px;
+    background: var(--pt-inset);
+    color: var(--pt-ink);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    font-weight: 550;
+}
+
+.cal-notice .pt-icon {
+    flex: none;
+    margin-top: 1px;
+}
+
+.cal-notice[data-severity="warn"] {
+    background: var(--pt-warn-bg);
+    color: var(--pt-warn-ink);
+    border-color: var(--pt-ch-lux);
+}
+
+.cal-notice[data-severity="error"] {
+    background: var(--pt-err-bg);
+    color: var(--pt-err-ink);
+    border-color: var(--pt-ch-safety);
+}
+
+.cal-notice[data-severity="info"] {
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    border-color: var(--pt-accent);
+}
+
+/* ===== v07 Gliding 4-Step Calibration Stepper (CalActiveThumb + Progress Fill) ===== */
+.cal-stepper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+    --cal-step-index: 0;
+}
+
+.cal-progress-track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    border-radius: var(--pt-radius-pill);
+    background: var(--pt-inset);
+    border: 1px solid var(--pt-border-hairline);
+    overflow: hidden;
+}
+
+.cal-progress-fill {
+    height: 100%;
+    width: calc((var(--cal-step-index, 0) + 1) * 100% / 4);
+    border-radius: var(--pt-radius-pill);
+    background: var(--pt-accent);
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color var(--pt-motion-fast) ease;
+}
+
+.cal-stepper[data-step="4"] .cal-progress-fill {
+    background: var(--pt-ch-plateau);
+}
+
+.cal-stepper-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px;
+    background: var(--pt-inset);
+    border: 1px solid var(--pt-border-hairline);
+    border-radius: var(--pt-radius-card);
+}
+
+.cal-active-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 4);
+    border-radius: var(--pt-radius-control);
+    background: var(--pt-surface);
+    border: 1.5px solid var(--pt-accent);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--pt-ink) 10%, transparent);
+    transform: translateX(calc(var(--cal-step-index, 0) * 100%));
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color var(--pt-motion-fast) ease;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.cal-stepper[data-step="4"] .cal-active-thumb {
+    border-color: var(--pt-ch-plateau);
+}
+
+.cal-step-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 8px;
+    min-width: 0;
+    color: var(--pt-subtle);
+    text-align: left;
+}
+
+.cal-step-item.is-active {
+    color: var(--pt-ink);
+}
+
+.cal-step-item.is-done {
+    color: var(--pt-ok-ink);
+}
+
+.step-circle {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid var(--pt-border-hairline);
+    transition: background-color var(--pt-motion-fast) ease, color var(--pt-motion-fast) ease, border-color var(--pt-motion-fast) ease;
+}
+
+.step-circle.pending {
+    background: var(--pt-surface);
+    color: var(--pt-subtle);
+}
+
+.step-circle.active {
+    background: var(--pt-action-primary-bg);
+    color: var(--pt-action-primary-ink);
+    border-color: var(--pt-action-primary-bg);
+}
+
+.step-circle.done {
+    background: var(--pt-ok-bg);
+    color: var(--pt-ok-ink);
+    border-color: var(--pt-ch-plateau);
+}
+
+.step-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.step-name {
+    font-size: 0.82rem;
+    font-weight: 650;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.step-meta {
+    font-family: var(--pt-font-mono);
+    font-size: 0.68rem;
+    color: var(--pt-subtle);
+    white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+    .cal-step-item {
+        flex-direction: column;
+        gap: 3px;
+        padding: 5px 4px;
+        text-align: center;
+    }
+    .step-circle {
+        width: 22px;
+        height: 22px;
+        font-size: 0.72rem;
+    }
+    .step-text {
+        align-items: center;
+    }
+    .step-name {
+        font-size: 0.74rem;
+    }
+    .step-meta {
+        font-size: 0.64rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .cal-step-item {
+        padding: 5px 3px;
+    }
+    .step-name {
+        font-size: 0.72rem;
+    }
+    .step-meta {
+        font-size: 0.62rem;
+    }
+}
+
+@media (max-width: 374px) {
+    .step-meta {
+        display: none;
+    }
+    .cal-step-long {
+        display: none;
+    }
+    .step-name {
+        font-size: 0.7rem;
+    }
+}
+
+/* ===== Semantic-Token Optical-Tape Bench Schematic SVG ===== */
+.cal-schematic-wrap {
+    width: 100%;
+    background: var(--pt-inset);
+    border: 1px solid var(--pt-border-hairline);
+    border-radius: var(--pt-radius-control);
+    padding: 8px;
+    overflow: hidden;
+}
+
+.cal-schematic-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 146px;
+}
+
+.sch-rail {
+    stroke: var(--pt-border-hairline);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.sch-housing {
+    fill: var(--pt-surface);
+    stroke: var(--pt-edge);
+    stroke-width: 1.5;
+}
+
+.sch-sensor {
+    fill: var(--pt-surface);
+    stroke: var(--pt-ch-ir);
+    stroke-width: 1.6;
+}
+
+.sch-aperture {
+    fill: var(--pt-inset);
+    stroke: var(--pt-ch-ir);
+    stroke-width: 1.4;
+}
+
+.sch-lamp-core {
+    fill: var(--pt-warn-bg);
+    stroke: var(--pt-ch-lux);
+    stroke-width: 1.6;
+}
+
+.sch-beam-in {
+    fill: color-mix(in srgb, var(--pt-ch-lux) 16%, transparent);
+    stroke: var(--pt-ch-lux);
+    stroke-width: 1.25;
+    stroke-dasharray: 5 3;
+}
+
+.sch-beam-out {
+    fill: color-mix(in srgb, var(--pt-ch-lux) 14%, transparent);
+    stroke: var(--pt-ch-lux);
+    stroke-width: 1.25;
+    stroke-dasharray: 5 3;
+}
+
+.cal-schematic-svg[data-step="3"] .sch-beam-in {
+    fill: color-mix(in srgb, var(--pt-ch-lux) 28%, transparent);
+    stroke-width: 1.8;
+    stroke-dasharray: none;
+}
+
+.cal-schematic-svg[data-step="2"] .sch-beam-out,
+.cal-schematic-svg[data-step="3"] .sch-beam-out {
+    fill: color-mix(in srgb, var(--pt-ch-lux) 9%, transparent);
+    stroke-dasharray: 3 4;
+}
+
+.cal-schematic-svg[data-step="4"] .sch-beam-in,
+.cal-schematic-svg[data-step="4"] .sch-beam-out {
+    fill: color-mix(in srgb, var(--pt-ch-plateau) 14%, transparent);
+    stroke: var(--pt-ch-plateau);
+    stroke-dasharray: none;
+}
+
+.sch-tape-slot {
+    fill: none;
+    stroke: var(--pt-edge);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+.sch-tape-body {
+    fill: var(--pt-accent-soft);
+    stroke: var(--pt-accent);
+    stroke-width: 1.8;
+}
+
+.sch-tape-layer {
+    stroke: var(--pt-accent);
+    stroke-width: 1.1;
+    opacity: 0.72;
+}
+
+.sch-tape-group[data-present="false"] .sch-tape-active {
+    display: none;
+}
+
+.sch-tape-group[data-present="true"] .sch-tape-empty {
+    display: none;
+}
+
+.sch-title {
+    fill: var(--pt-ink);
+    font-family: var(--pt-font-ui);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sch-sub {
+    fill: var(--pt-subtle);
+    font-family: var(--pt-font-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+}
+
+.sch-caption {
+    fill: var(--pt-ink-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.sch-pill-bg {
+    fill: var(--pt-warn-bg);
+    stroke: var(--pt-ch-lux);
+    stroke-width: 1;
+}
+
+.sch-pill-txt {
+    fill: var(--pt-warn-ink);
+    font-family: var(--pt-font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
+.cal-schematic-svg[data-step="3"] .sch-pill-bg {
+    fill: var(--pt-err-bg);
+    stroke: var(--pt-ch-safety);
+}
+
+.cal-schematic-svg[data-step="3"] .sch-pill-txt {
+    fill: var(--pt-err-ink);
+}
+
+.cal-schematic-svg[data-step="4"] .sch-pill-bg {
+    fill: var(--pt-ok-bg);
+    stroke: var(--pt-ch-plateau);
+}
+
+.cal-schematic-svg[data-step="4"] .sch-pill-txt {
+    fill: var(--pt-ok-ink);
+}
+
+.sch-tape-lbl-active {
+    fill: var(--pt-accent);
+    font-family: var(--pt-font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
+.sch-tape-lbl-empty {
+    fill: var(--pt-subtle);
+    font-family: var(--pt-font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+}
+
+/* ===== Live Telemetry Strip + Active Phase Bench Stage ===== */
+.cal-live-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: var(--pt-inset);
+    border: 1px solid var(--pt-border-hairline);
+    border-left: 3px solid var(--pt-ch-lux);
+    border-radius: var(--pt-radius-control);
+}
+
+.cal-live-strip[data-freshness="stale"],
+.cal-live-strip[data-freshness="offline"],
+.cal-live-strip[data-freshness="unknown"] {
+    border-left-color: var(--pt-edge);
+}
+
+.cal-live-strip[data-freshness="stale"] .lux-display,
+.cal-live-strip[data-freshness="offline"] .lux-display,
+.cal-live-strip[data-freshness="unknown"] .lux-display {
+    color: var(--pt-subtle);
+}
+
+.cal-live-kpi {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.cal-live-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pt-subtle);
+}
+
+.lux-display {
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    font-weight: 700;
+    color: var(--pt-ch-lux);
+    line-height: 1.1;
+    margin: 0;
+}
+
+.lux-display small {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--pt-subtle);
+}
+
+.status-text {
+    font-size: 0.84rem;
+    color: var(--pt-ink-secondary);
+    line-height: 1.4;
+    margin: 0;
+    flex: 1 1 220px;
+    text-align: right;
+}
+
+@media (max-width: 640px) {
+    .status-text {
+        text-align: left;
+    }
+}
+
+/* ===== Phase Panels ===== */
+.phase-panel {
+    display: none;
+    padding: 14px;
+    background: var(--pt-inset);
+    border: 1px solid var(--pt-border-hairline);
+    border-radius: var(--pt-radius-control);
+    margin-bottom: 12px;
+}
+
+.phase-panel.active {
+    display: block;
+}
+
+.phase-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.phase-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--pt-ink);
+    margin: 0;
+}
+
+.phase-pwm-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--pt-radius-pill);
+    background: var(--pt-warn-bg);
+    color: var(--pt-warn-ink);
+    border: 1px solid var(--pt-ch-lux);
+    font-family: var(--pt-font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.phase-pwm-pill.is-full {
+    background: var(--pt-err-bg);
+    color: var(--pt-err-ink);
+    border-color: var(--pt-ch-safety);
+}
+
+.phase-desc {
+    color: var(--pt-ink-secondary);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin: 0 0 10px;
+}
+
+.instruction-box {
+    color: var(--pt-warn-ink);
+    background: var(--pt-warn-bg);
+    border: 1px solid var(--pt-ch-lux);
+    border-left-width: 4px;
+    border-radius: var(--pt-radius-control);
+    padding: 10px 12px;
+    margin: 0 0 10px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.step-carryover {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    margin: 0 0 10px;
+    border-radius: var(--pt-radius-control);
+    background: var(--pt-surface);
+    border: 1px solid var(--pt-border-hairline);
+    font-size: 0.82rem;
+    color: var(--pt-ink-secondary);
+}
+
+.step-carryover strong {
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--pt-ink);
+}
+
+.factor-highlight {
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.05rem;
+    color: var(--pt-ch-lux);
+    font-weight: 700;
+    padding: 8px 12px;
+    background: var(--pt-surface);
+    border: 1px solid var(--pt-ch-lux);
+    border-radius: var(--pt-radius-control);
+    margin: 0 0 10px;
+}
+
+/* ===== Buttons (Touch targets >= 44px everywhere) ===== */
+.btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--pt-h-touch);
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--pt-radius-control);
+    font-family: var(--pt-font-ui);
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.2;
+    cursor: pointer;
+    text-decoration: none;
+    max-width: 100%;
+    transition: background-color var(--pt-motion-fast) ease, color var(--pt-motion-fast) ease, border-color var(--pt-motion-fast) ease;
+}
+
+.btn-primary,
+.btn-success {
+    background: var(--pt-action-primary-bg);
+    color: var(--pt-action-primary-ink);
+    border-color: var(--pt-action-primary-bg);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-success:hover:not(:disabled) {
+    background: var(--pt-ink-secondary);
+    border-color: var(--pt-ink-secondary);
+    color: var(--pt-action-primary-ink);
+}
+
+.btn-secondary,
+.btn-next,
+.btn-reset {
+    background: var(--pt-surface);
+    color: var(--pt-ink);
+    border-color: var(--pt-edge);
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-next:hover:not(:disabled),
+.btn-reset:hover:not(:disabled) {
+    background: var(--pt-inset);
+    color: var(--pt-ink);
+}
+
+.btn:disabled {
+    background: var(--pt-surface);
+    color: var(--pt-subtle);
+    border-color: var(--pt-border-hairline);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+@media (max-width: 600px) {
+    .btn-group .btn {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+/* ===== Step 4 Results Card (Server Truth) ===== */
+.results-card {
+    background: var(--pt-ok-bg);
+    border: 1px solid var(--pt-ch-plateau);
+    border-left-width: 4px;
+    border-radius: var(--pt-radius-card);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+}
+
+.results-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pt-ok-ink);
+    margin: 0 0 10px;
+    font-size: 1rem;
+}
+
+.result-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--pt-ch-plateau) 28%, transparent);
+    font-size: 0.86rem;
+}
+
+.result-row:last-of-type {
+    border-bottom: 0;
+}
+
+.result-label {
+    color: var(--pt-ink-secondary);
+}
+
+.result-value {
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--pt-ink);
+}
+
+.result-value.is-lux {
+    color: var(--pt-ch-lux);
+    font-size: 1rem;
+}
+
+.result-value.is-max {
+    color: var(--pt-ok-ink);
+    font-size: 1rem;
+}
+
+.results-server-note {
+    margin: 10px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--pt-ch-plateau) 28%, transparent);
+    font-size: 0.78rem;
+    color: var(--pt-ok-ink);
+    line-height: 1.4;
+}
+
+/* ===== Chart Container ===== */
+.cal-chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.cal-chart-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pt-subtle);
+}
+
+.chart-container {
+    position: relative;
+    height: 210px;
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
+    .chart-container {
+        height: 190px;
+    }
+}
+
+@media (max-width: 600px) {
+    .chart-container {
+        height: 175px;
+    }
+}
+
+/* ===== Right Reference Panel (424px at 1440px — ALWAYS viewable) ===== */
+.cal-ref-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.cal-ref-head h2 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--pt-ink);
+}
+
+.ref-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    min-height: 24px;
+    border-radius: var(--pt-radius-pill);
+    background: var(--pt-inset);
+    color: var(--pt-ink-secondary);
+    font-size: 0.72rem;
+    font-weight: 650;
+}
+
+.ref-status-pill[data-status="calibrated"] {
+    background: var(--pt-ok-bg);
+    color: var(--pt-ok-ink);
+}
+
+.ref-status-pill[data-status="uncalibrated"] {
+    background: var(--pt-warn-bg);
+    color: var(--pt-warn-ink);
+}
+
+.ref-status-pill[data-status="unavailable"] {
+    background: var(--pt-err-bg);
+    color: var(--pt-err-ink);
+}
+
+.last-calibrated {
+    font-size: 0.82rem;
+    color: var(--pt-subtle);
+    margin: 0 0 12px;
+    line-height: 1.4;
+}
+
+.last-calibrated.uncalibrated {
+    color: var(--pt-warn-ink);
+    font-weight: 600;
+}
+
+.ref-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 340px) {
+    .ref-kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.ref-kpi {
+    padding: 10px 10px 10px 12px;
+    background: var(--pt-inset);
+    border: 1px solid var(--pt-border-hairline);
+    border-left-width: 3px;
+    border-radius: var(--pt-radius-control);
+    min-width: 0;
+}
+
+.ref-kpi[data-role="factor"] { border-left-color: var(--pt-ch-lux); }
+.ref-kpi[data-role="max"] { border-left-color: var(--pt-ch-plateau); }
+.ref-kpi[data-role="bare"] { border-left-color: var(--pt-ch-ir); }
+.ref-kpi[data-role="taped"] { border-left-color: var(--pt-accent); }
+
+.ref-kpi-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pt-subtle);
+    margin-bottom: 4px;
+}
+
+.ref-kpi-val {
+    display: block;
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--pt-ink);
+    overflow-wrap: anywhere;
+}
+
+.ref-meta-list {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.ref-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: 6px 0;
+    border-top: 1px solid var(--pt-border-hairline);
+    font-size: 0.8rem;
+}
+
+.ref-meta-row dt {
+    color: var(--pt-subtle);
+    font-weight: 600;
+}
+
+.ref-meta-row dd {
+    margin: 0;
+    font-family: var(--pt-font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--pt-ink);
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.ref-note {
+    margin: 10px 0 0;
+    padding: 9px 11px;
+    border-radius: var(--pt-radius-control);
+    border: 1px solid var(--pt-border-hairline);
+    background: var(--pt-inset);
+    color: var(--pt-ink-secondary);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.ref-note.is-warn {
+    background: var(--pt-warn-bg);
+    color: var(--pt-warn-ink);
+    border-color: var(--pt-ch-lux);
+}
+
+/* Protocol & Session Reference Card */
+.cal-notes-card h2 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--pt-ink);
+}
+
+.cal-protocol-list {
+    margin: 0 0 10px;
+    padding-left: 18px;
+    color: var(--pt-ink-secondary);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    display: grid;
+    gap: 4px;
+}
+
+.cal-protocol-list strong {
+    color: var(--pt-ink);
+}
+
+.cal-safety-note {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--pt-edge);
+    border-radius: var(--pt-radius-badge);
+    background: var(--pt-inset);
+    color: var(--pt-subtle);
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+/* Mobile inputs safety floor (>= 16px if any input is added or present) */
+@media (max-width: 900px) {
+    body.pt-calibration :is(input, select, textarea) {
+        font-size: max(16px, 1rem);
+        min-height: var(--pt-h-touch);
+    }
+}
+
+/* Strict Reduced-Motion Parity */
+@media (prefers-reduced-motion: reduce) {
+    .cal-active-thumb,
+    .cal-progress-fill,
+    .step-circle,
+    .btn {
+        transition: none !important;
+        animation: none !important;
+    }
+}
