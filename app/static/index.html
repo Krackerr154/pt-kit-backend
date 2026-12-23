@@ -898,23 +898,23 @@
       </section>
       <div class="monitor-stage">
         <div id="statusGrid" class="status-grid" hidden>
-            <div class="card stat-box">
+            <div class="card stat-box" data-channel="ir">
                 <div class="stat-label">IR Temp</div>
                 <div class="stat-val c-ir" id="valIR">-- °C</div><div class="stat-meta" id="healthIR">Waiting</div>
             </div>
-            <div class="card stat-box">
+            <div class="card stat-box" data-channel="tc">
                 <div class="stat-label">TC Temp</div>
                 <div class="stat-val c-tc" id="valTC">-- °C</div><div class="stat-meta" id="healthTC">Waiting</div>
             </div>
-            <div class="card stat-box">
+            <div class="card stat-box" data-channel="rate-ir">
                 <div class="stat-label">Heating Rate (IR)</div>
-                <div class="stat-val c-idle" style="font-size:1.2rem;" id="rateIR">— °C/s</div><div class="stat-meta" id="healthRateIR">Unavailable while idle</div>
+                <div class="stat-val c-idle" id="rateIR">— °C/s</div><div class="stat-meta" id="healthRateIR">Unavailable while idle</div>
             </div>
-            <div class="card stat-box">
+            <div class="card stat-box" data-channel="rate-tc">
                 <div class="stat-label">Heating Rate (TC)</div>
-                <div class="stat-val c-idle" style="font-size:1.2rem;" id="rateTC">— °C/s</div><div class="stat-meta" id="healthRateTC">Unavailable while idle</div>
+                <div class="stat-val c-idle" id="rateTC">— °C/s</div><div class="stat-meta" id="healthRateTC">Unavailable while idle</div>
             </div>
-            <div class="card stat-box">
+            <div class="card stat-box" data-channel="lux">
                 <div class="stat-label">Current Lux</div>
                 <div class="stat-val c-lux" id="valLux">-- lx</div><div class="stat-meta" id="healthLux">Waiting</div>
             </div>
@@ -1103,13 +1103,22 @@
             </div>
 
             <div id="runOverview" class="run-overview" hidden><strong id="runOverviewTitle">Run overview — configuration locked</strong><div id="controlMetric" class="primary-metric">Control temperature: -- °C</div><div id="runSummary">Waiting for run details…</div></div>
-            <button id="stopBtn" class="btn-stop" onclick="openStopModal()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#stop"></use></svg> EMERGENCY STOP</button>
+            <div id="runActionNotice" class="telemetry-notice telemetry-offline run-action-notice" role="alert" hidden></div>
+            <button id="stopBtn" class="btn-stop" type="button" onclick="openStopModal()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#stop"></use></svg> <span id="stopBtnLabel">EMERGENCY STOP</span></button>
             <button id="stickyStop" class="sticky-stop" type="button" hidden onclick="openStopModal()" aria-label="Stop experiment safely">Stop experiment safely</button>
 
-            <div id="finishedPanel" style="display:none;">
-                <div style="text-align:center; margin-bottom:15px; color:var(--pt-ok-ink); font-weight:bold;">Experiment Complete!</div>
-                <a id="downloadLink" href="#" target="_blank" class="btn-download"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> DOWNLOAD CSV DATA</a>
-                <button class="btn-reset" onclick="resetUI()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> NEW EXPERIMENT</button>
+            <div id="finishedPanel" class="finished-panel" style="display:none;">
+                <div id="terminalResultBanner" class="terminal-result-banner" data-outcome="DONE" role="status" aria-live="polite">
+                    <div class="terminal-result-head">
+                        <span id="terminalResultBadge" class="terminal-result-badge">COMPLETED</span>
+                        <strong id="terminalResultTitle" class="terminal-result-title">Experiment Complete!</strong>
+                    </div>
+                    <p id="terminalResultMeta" class="terminal-result-meta">Recorded data is retained for CSV export.</p>
+                </div>
+                <div class="terminal-result-actions">
+                    <a id="downloadLink" href="#" target="_blank" class="btn-download"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#download"></use></svg> DOWNLOAD CSV DATA</a>
+                    <button id="newExperimentBtn" type="button" class="btn-reset" onclick="resetUI()"><svg class="pt-icon" aria-hidden="true"><use href="/static/pt-icons.svg#repeat"></use></svg> NEW EXPERIMENT</button>
+                </div>
             </div>
 
             <div class="control-timing control-timing-footer" style="margin-top:20px; text-align:center;">
@@ -1126,7 +1135,7 @@
     </div>
 </div>
 </div>
-<div id="stopModal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="stopModalTitle" aria-describedby="stopModalDescription"><h2 id="stopModalTitle">Stop this experiment?</h2><p id="stopModalDescription">The lamp will be turned off. Data already recorded will be retained.</p><div class="modal-actions"><button id="cancelStop" type="button" onclick="closeStopModal()">Cancel</button><button id="confirmStop" class="danger" type="button" onclick="stopExperiment()">Stop now</button></div></div></div>
+<div id="stopModal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="stopModalTitle" aria-describedby="stopModalDescription"><div class="stop-modal-accent" aria-hidden="true"></div><div class="modal-handle" aria-hidden="true"></div><div class="modal-header"><h2 id="stopModalTitle">Confirm emergency stop?</h2></div><div class="modal-body"><p id="stopModalDescription">Sends a stop command to end the active experiment. Data already recorded will be retained for export until you reset or start a new run.</p><p class="stop-modal-note">Note: Server stop confirmation does not independently verify physical lamp shutdown. Verify lamp state visually.</p></div><div class="modal-actions"><button id="cancelStop" type="button" onclick="closeStopModal()">Keep running</button><button id="confirmStop" class="danger" type="button" onclick="stopExperiment()">Stop now</button></div></div></div>
 <div id="reviewModal" class="modal-backdrop" hidden><div class="modal review-sheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle" aria-describedby="reviewDescription"><div class="modal-handle" aria-hidden="true"></div><div class="modal-header"><h2 id="reviewTitle">Review experiment settings</h2><p id="reviewDescription">Confirm the exact configuration before the instrument starts.</p></div><div class="modal-body"><ul id="reviewChecklist" class="review-checklist"></ul><dl id="reviewDetails" class="review-details"></dl><p id="reviewWarning" class="illumination-notice" hidden></p></div><div class="modal-actions"><button id="cancelReview" type="button" onclick="closeReviewModal()" title="Back to edit (Escape)">Back to edit</button><button id="confirmReview" type="button" onclick="confirmReviewedStart()" title="Confirm and start (Ctrl+Enter)">Confirm and start</button></div></div></div>
 <div id="calWizardModal" class="modal-backdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="calWizardTitle" aria-describedby="calWizardDesc"><div class="modal-header"><h2 id="calWizardTitle">Lux calibration wizard</h2><p id="calWizardDesc">Guided zero-point and reference calibration for the light sensor.</p></div>
 <div class="cal-progress" id="calWizardProgress" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-label="Calibration progress"><span class="cal-dot active" id="calDot0">1</span><span class="cal-bar" id="calBar0"></span><span class="cal-dot" id="calDot1">2</span><span class="cal-bar" id="calBar1"></span><span class="cal-dot" id="calDot2">3</span><span class="cal-bar" id="calBar2"></span><span class="cal-dot" id="calDot3">4</span></div>
@@ -1148,6 +1157,13 @@ var currentExpId = null;
 var lastTelemetryAt = null;
 var isStopping = false;
 var terminalUiState = null;
+var lastTerminalExpId = null;
+var lastTerminalNotice = null;
+var statusPollSeq = 0;
+var statusPollAppliedSeq = 0;
+var statusPollInFlight = false;
+var statusPollInFlightCount = 0;
+var statusPollGeneration = 0;
 var lastTelemetrySample = null, activeMode = null, stopModalOpener = null;
 var lastEsp32State = 'disconnected';
 var lastUserLogMessage = null;
@@ -1444,7 +1460,7 @@ function getPhaseStep(mode, stateCode, terminalState) {
     return {steps:steps,current:(maps[mode]||maps.NORMAL_CYCLIC)[stateCode]||0};
 }
 function getHealthState(backendOnline, ageSeconds, valid) {
-    if(ageSeconds===null || ageSeconds===undefined) return {state:'no-data',label:'No data'};
+    if(ageSeconds===null || ageSeconds===undefined || typeof ageSeconds!=='number' || !Number.isFinite(ageSeconds) || ageSeconds<0) return {state:'no-data',label:'No data'};
     if(!valid) return {state:'invalid',label:'Invalid'};
     if(ageSeconds>=10) return {state:'offline',label:'Offline'};
     if(ageSeconds>=4) return {state:'stale',label:'Stale'};
@@ -1452,7 +1468,7 @@ function getHealthState(backendOnline, ageSeconds, valid) {
     return {state:'live',label:'Live'};
 }
 function getEsp32Indicator(backendOnline, ageSeconds) {
-    if(!backendOnline || ageSeconds===null || ageSeconds===undefined || ageSeconds>=10) return {state:'disconnected',label:'ESP32 disconnected'};
+    if(!backendOnline || ageSeconds===null || ageSeconds===undefined || typeof ageSeconds!=='number' || !Number.isFinite(ageSeconds) || ageSeconds<0 || ageSeconds>=10) return {state:'disconnected',label:'ESP32 disconnected'};
     if(ageSeconds>=4) return {state:'stale',label:'ESP32 stale'};
     return {state:'connected',label:'ESP32 connected'};
 }
@@ -1481,8 +1497,8 @@ function renderSensorCards(backendOnline, latest, age, deviceConnected) {
     var channels=[['IR','valIR','healthIR',latest&&latest.ir_temp,1,'°C'],['TC','valTC','healthTC',latest&&latest.tc_temp,1,'°C'],['Lux','valLux','healthLux',latest&&latest.current_lux,0,'lx']];
     channels.forEach(function(item){
         var value=item[3],health=getChannelHealth(backendOnline&&deviceConnected!==false,latest?age:null,value),valueBox=document.getElementById(item[1]),meta=document.getElementById(item[2]);
-        if(valueBox)valueBox.textContent=latest&&value!==null&&value!==undefined&&Number.isFinite(Number(value))?formatSensorValue(value,item[4],item[5]):'— '+item[5];
-        if(meta)meta.textContent=!latest?'No data':health.state==='live'?'Live':health.label+' · last valid '+formatAge(age);
+        if(valueBox)valueBox.textContent=latest&&value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?formatSensorValue(value,item[4],item[5]):'— '+item[5];
+        if(meta){meta.textContent=!latest?'No data':health.state==='live'?'Live':health.label+' · last valid '+formatAge(age);if(meta.setAttribute)meta.setAttribute('data-health',!latest?'no-data':health.state);}
         if(valueBox)valueBox.style.opacity=health.state==='live'?'1':'.62';
     });
 }
@@ -1628,7 +1644,24 @@ function setChartZoomActive(active) {
 }
 function showMonitoringNotice(message,state) {
     var hasSamples=hasValidScientificSamples();renderMonitoringVisibility(hasSamples,state,true);
-    if(hasSamples){var overlay=document.getElementById('chartOverlay');overlay.hidden=false;overlay.className='chart-overlay';overlay.textContent=message;}
+    if(state==='ABORTED'||state==='DONE'){
+        lastTerminalNotice=message;
+        if(typeof renderTerminalResult==='function')renderTerminalResult(state);
+        var ov=document.getElementById('chartOverlay');
+        if(ov)ov.hidden=true;
+        return;
+    }
+    if(state==='RUNNING'&&typeof setRunActionNotice==='function')setRunActionNotice(message);
+    if(hasSamples){
+        var notice=document.getElementById('telemetryNotice');
+        if(notice){
+            notice.hidden=false;
+            notice.className='telemetry-notice'+(/STOP FAILED|abort|error|offline/i.test(String(message))?' telemetry-offline':'');
+            notice.textContent=message;
+        }
+        var overlay=document.getElementById('chartOverlay');
+        if(overlay)overlay.hidden=true;
+    }
     else {document.getElementById('monitoringEmptyTitle').textContent='Instrument notice';document.getElementById('monitoringEmptyContext').textContent=message;}
 }
 function renderStateBadge(label,className) {
@@ -1654,7 +1687,7 @@ function setPageModalIsolation(isolated) {
     if(isolated){shell.setAttribute('aria-hidden','true');shell.inert=true;}
     else {shell.removeAttribute('aria-hidden');shell.inert=false;}
 }
-function openStopModal(){stopModalOpener=document.activeElement;var m=document.getElementById('stopModal');m.hidden=false;setPageModalIsolation(true);document.getElementById('confirmStop').focus();}
+function openStopModal(){if(typeof isStopping!=='undefined'&&isStopping)return;stopModalOpener=document.activeElement;var m=document.getElementById('stopModal');m.hidden=false;setPageModalIsolation(true);document.getElementById('confirmStop').focus();}
 function closeStopModal(){document.getElementById('stopModal').hidden=true;setPageModalIsolation(false);if(stopModalOpener&&stopModalOpener.focus)stopModalOpener.focus();}
 function handleStopModalKeydown(e){if(document.getElementById('stopModal').hidden)return;if(e.key==='Escape'){e.preventDefault();closeStopModal();return;}if(e.key==='Tab'){var a=[document.getElementById('cancelStop'),document.getElementById('confirmStop')],i=a.indexOf(document.activeElement),next=e.shiftKey?(i<=0?a.length-1:i-1):(i<0||i===a.length-1?0:i+1);e.preventDefault();a[next].focus();}}
 document.getElementById('stopModal').addEventListener('keydown',handleStopModalKeydown);
@@ -1922,7 +1955,8 @@ function addCycleToTable(cycle, rIR, rTC, dur, endTemp) {
     var tbody = document.getElementById('cycleTableBody');
     var tfoot = document.getElementById('cycleTableFoot');
 
-    var existingRow = document.getElementById('row-cycle-' + cycle);
+    var existingIdx = cycleHistory.findIndex(function(item) { return item && item.cycle === cycle; });
+    var existingRow = existingIdx >= 0 ? document.getElementById('row-cycle-' + cycle) : null;
 
     if (existingRow) {
         existingRow.cells[1].innerHTML = `<b>${rIR.slope.toFixed(3)}</b> <span class="err-val">±${rIR.error.toFixed(3)} • R²=${rIR.r2.toFixed(3)}</span>`;
@@ -1930,14 +1964,11 @@ function addCycleToTable(cycle, rIR, rTC, dur, endTemp) {
         existingRow.cells[3].innerText = dur + "s";
         existingRow.cells[4].innerText = endTemp.toFixed(1) + "°C";
 
-        var idx = cycle - 1;
-        if(cycleHistory[idx]) {
-            cycleHistory[idx] = {ir: rIR.slope, tc: rTC.slope};
-        }
+        cycleHistory[existingIdx] = {cycle: cycle, ir: rIR.slope, tc: rTC.slope};
     } else {
         if (cycleHistory.length === 0) tbody.innerHTML = ""; 
 
-        cycleHistory.push({ir: rIR.slope, tc: rTC.slope});
+        cycleHistory.push({cycle: cycle, ir: rIR.slope, tc: rTC.slope});
 
         var row = `<tr id="row-cycle-${cycle}">
             <td data-label="Cycle"><b>#${cycle}</b></td>
@@ -1964,11 +1995,27 @@ function updateStateIndicator(stateCode) {
 }
 
 // --- UPDATE STATUS UTAMA ---
-function updateStatus() {
+function updateStatus(force) {
     // 1. SATPAM: Blokir jika sedang proses Start (tunggu server clear data)
-    if (isProcessingStart) return; 
+    if (isProcessingStart) return;
+    if (statusPollInFlight && force !== true) return;
+    var pollSeq = ++statusPollSeq;
+    var pollGen = statusPollGeneration;
+    statusPollInFlightCount += 1;
+    statusPollInFlight = true;
+    var pollReleased = false;
+    function releasePoll() {
+        if (pollReleased) return;
+        pollReleased = true;
+        if (pollGen !== statusPollGeneration) return;
+        statusPollInFlightCount = Math.max(0, statusPollInFlightCount - 1);
+        statusPollInFlight = statusPollInFlightCount > 0;
+    }
 
-    fetch('/api/current_status').then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(data => {
+    return fetch('/api/current_status').then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(data => {
+        releasePoll();
+        if (pollSeq < statusPollAppliedSeq || isProcessingStart) return;
+        statusPollAppliedSeq = pollSeq;
         var exp = data.active_experiment;
         var dataList = data.recent_data;
         var terminalAtUpdateStart = terminalUiState;
@@ -1977,8 +2024,9 @@ function updateStatus() {
         if(exp) activeMode=field(exp,['mode','experiment_mode'],activeMode);
 
         // Logic Auto-Sync (Jika user lain start eksperimen)
-        if (exp && exp.status === 'WAITING' && !isRunning) {
+        if (exp && exp.status === 'WAITING' && !isRunning && !terminalUiState) {
              currentExpId = exp.id;
+             resetChartData();
              setUIState('RUNNING');
         } 
         else if ((!exp || exp.status !== 'WAITING') && isRunning && latestStateCode !== 5 && document.getElementById('finishedPanel').style.display === 'none') {
@@ -2019,7 +2067,13 @@ function updateStatus() {
             renderCalWizardTelemetry(latest);
             renderTelemetryOverlay(!telemetry.deviceConnected||age>=10?'offline':age>=4?'stale':'live',age);
             var overlay=document.getElementById('chartOverlay');
-            if(stateCode===15&&!terminalUiState){setUIState('ABORTED');showMonitoringNotice('Experiment aborted for safety. Lamp is off; recorded data is retained.','ABORTED');}
+            if(stateCode===15&&!terminalUiState){
+                if(currentExpId){lastTerminalExpId=currentExpId;document.getElementById('downloadLink').href='/api/export/'+currentExpId;}
+                var interlockNotice='Experiment aborted by instrument safety interlock; recorded data is retained. Verify lamp state visually.';
+                lastTerminalNotice=interlockNotice;
+                setUIState('ABORTED');
+                showMonitoringNotice(interlockNotice,'ABORTED');
+            }
             else if(isRunning&&startWaitData&&hasSamples){overlay.hidden=false;overlay.className='chart-overlay';overlay.textContent='Waiting for first experiment sample after start';} else overlay.hidden=true;
             var control=field(latest,['control_temp'],field(exp,['control_sensor'],'TC')==='IR'?latest.ir_temp:latest.tc_temp);
             document.getElementById('controlMetric').textContent=mode==='NORMAL_CYCLIC'?'IR / TC: '+formatSensorValue(latest.ir_temp,1,'°C')+' / '+formatSensorValue(latest.tc_temp,1,'°C'):'Control temperature: '+formatSensorValue(control,1,'°C');
@@ -2034,7 +2088,7 @@ function updateStatus() {
             
             // Update badge color sesuai state
             if (!terminalUiState && isRunning) {
-                renderStateBadge('RUNNING','bg-run');
+                renderStateBadge(isStopping?'STOPPING':'RUNNING',isStopping?'bg-stopping':'bg-run');
             } else if (!terminalUiState) {
                 renderStateBadge(stateLabel,stateCode == 5 ? 'bg-done' : 'bg-idle');
             }
@@ -2079,6 +2133,7 @@ function updateStatus() {
                     if (timeIsSmall || timeDropped || stateChanged) {
                         startWaitData = false;
                         lastPlottedTime = -1; // Reset so all new data gets plotted
+                        if (overlay) overlay.hidden = true;
                         log("New data stream detected. Recording Started.");
                     } else {
                         return; // Still waiting for ESP32 to acknowledge new experiment
@@ -2102,10 +2157,17 @@ function updateStatus() {
         } else {
             renderHealth(true,null,null);renderSensorCards(true,null,null);renderEsp32Indicator(true,null);
             renderCalWizardTelemetry(null);
-            renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true);applyChartView();
+            renderMonitoringVisibility(hasValidScientificSamples(),terminalUiState||(isRunning?'RUNNING':'IDLE'),true);
+            if(!hasValidScientificSamples()) renderTelemetryOverlay('none',null);
+            applyChartView();
         }
         renderHeatingRateCaptions(latest);
-    }).catch(handleBackendFailure);
+    }).catch(err => {
+        releasePoll();
+        if (pollSeq < statusPollAppliedSeq || isProcessingStart) return;
+        statusPollAppliedSeq = pollSeq;
+        handleBackendFailure(err);
+    });
 }
 
 function handleBackendFailure() {
@@ -2114,7 +2176,7 @@ function handleBackendFailure() {
     renderHeatingRateCaptions(lastTelemetrySample);
     renderCalWizardTelemetry(null);
     renderMonitoringVisibility(hasSamples,terminalUiState||(isRunning?'RUNNING':'IDLE'),false);
-    renderTelemetryOverlay(hasSamples?(age!==null&&age>=10?'offline':'stale'):'none',age);
+    renderTelemetryOverlay(hasSamples?(age===null||age>=10?'offline':'stale'):'none',age);
 }
 
 function buildExperimentPayload(v) {
@@ -2386,10 +2448,16 @@ function startExperiment(payload) {
             if(fromReview)finishReviewModal(false);
             log("Experiment started! ID: " + d.id + " - Waiting for Arduino reset..."); 
             currentExpId = d.id;
+            lastTerminalExpId = null;
+            lastTerminalNotice = null;
+            var dl = document.getElementById('downloadLink');
+            if (dl) dl.href = '#';
+            setRunActionNotice('');
             activeMode=field(d,['mode','experiment_mode'],mode);
+            resetChartData();
+            isProcessingStart = true;
             startWaitData = true;
             isWaitingReset = false;
-            resetChartData();
             setUIState('RUNNING', true);
             
             // Buka gerbang update, tapi grafik masih nunggu data reset (startWaitData)
@@ -2412,33 +2480,100 @@ function startExperiment(payload) {
     });
 }
 
+function setRunActionNotice(message) {
+    var box = document.getElementById('runActionNotice');
+    if (!box) return;
+    box.hidden = !message;
+    box.textContent = message || '';
+}
+
+function renderStopButtonState(stopping) {
+    var btn = document.getElementById('stopBtn');
+    var label = document.getElementById('stopBtnLabel');
+    var sticky = document.getElementById('stickyStop');
+    var confirmBtn = document.getElementById('confirmStop');
+    var txt = stopping ? 'STOPPING…' : 'EMERGENCY STOP';
+    if (label) label.textContent = txt;
+    if (btn) {
+        btn.disabled = !!stopping;
+        if (btn.setAttribute) btn.setAttribute('aria-busy', String(!!stopping));
+        if (!label || !(btn.contains && btn.contains(label))) {
+            btn.textContent = txt;
+        }
+    }
+    if (sticky) sticky.disabled = !!stopping;
+    if (confirmBtn) confirmBtn.disabled = !!stopping;
+}
+
+function renderTerminalResult(state) {
+    var banner = document.getElementById('terminalResultBanner');
+    var badge = document.getElementById('terminalResultBadge');
+    var title = document.getElementById('terminalResultTitle');
+    var meta = document.getElementById('terminalResultMeta');
+    var isAborted = state === 'ABORTED';
+    if (banner && banner.setAttribute) banner.setAttribute('data-outcome', state);
+    if (badge) badge.textContent = isAborted ? 'ABORTED' : 'COMPLETED';
+    if (title) title.textContent = isAborted ? 'Experiment aborted — results retained' : 'Experiment Complete!';
+    if (meta) {
+        var expTag = lastTerminalExpId ? 'Export #' + lastTerminalExpId + ' · ' : '';
+        var base = lastTerminalNotice || (isAborted
+            ? 'Experiment stopped — server accepted stop command; recorded data is retained. Verify lamp state visually.'
+            : 'Recorded data is retained and ready for CSV export.');
+        meta.textContent = (expTag && base.indexOf('#' + lastTerminalExpId) === -1) ? expTag + base : base;
+    }
+}
+
 function stopExperiment() {
     if(isStopping) return;
-    isStopping=true; closeStopModal(); document.getElementById('confirmStop').disabled=true; setUIState('STOPPING');
-    fetch('/api/stop_experiment', {method:'POST'}).then(async r=>{var d;try{d=await r.json();}catch(_){d={};}return validateStopResponse(r,d);}).then(d=>{
-        var stoppedExpId=currentExpId;log("Stopped by User. Data retained; waiting for reset...");if(stoppedExpId)document.getElementById('downloadLink').href='/api/export/'+stoppedExpId;currentExpId=null; isWaitingReset=true; isStopping=false; document.getElementById('confirmStop').disabled=false; setUIState('ABORTED');
-        showMonitoringNotice('Experiment aborted safely. Lamp is off; recorded data is retained.','ABORTED');
-    }).catch(err=>{isStopping=false;document.getElementById('confirmStop').disabled=false;setUIState('RUNNING');showMonitoringNotice('STOP FAILED — experiment may still be running. Try again.','RUNNING');log('Stop failed: '+err);});
+    isStopping=true; closeStopModal(); setRunActionNotice(''); renderStopButtonState(true); setUIState('STOPPING');
+    return fetch('/api/stop_experiment', {method:'POST'}).then(async r=>{var d;try{d=await r.json();}catch(_){d={};}return validateStopResponse(r,d);}).then(d=>{
+        var stoppedExpId=currentExpId;
+        var stopNotice='Experiment stopped — server accepted stop command; recorded data is retained. Verify lamp state visually.';
+        log("Stopped by User. Data retained; waiting for reset...");
+        if(stoppedExpId){
+            lastTerminalExpId=stoppedExpId;
+            document.getElementById('downloadLink').href='/api/export/'+stoppedExpId;
+        }
+        currentExpId=null; isWaitingReset=true; isStopping=false; lastTerminalNotice=stopNotice;
+        renderStopButtonState(false); setUIState('ABORTED');
+        showMonitoringNotice(stopNotice,'ABORTED');
+    }).catch(err=>{
+        isStopping=false; renderStopButtonState(false); setUIState('RUNNING');
+        showMonitoringNotice('STOP FAILED — experiment may still be running. Try again.','RUNNING');
+        log('Stop failed: '+err);
+    });
 }
 
 function experimentFinished() {
     log("Experiment Completed! Waiting for Arduino/ESP32 reset...");
-    setUIState('DONE');
-    isWaitingReset = true; // Set flag untuk menunggu reset ke IDLE
     if(currentExpId) {
+        lastTerminalExpId = currentExpId;
         document.getElementById('downloadLink').href = "/api/export/" + currentExpId;
     }
+    lastTerminalNotice = 'Experiment completed; recorded data is retained for CSV export.';
+    setUIState('DONE');
+    isWaitingReset = true; // Set flag untuk menunggu reset ke IDLE
 }
 
 function resetUI() {
     currentExpId = null; // [FIX] Putus hubungan dengan ID lama
+    lastTerminalExpId = null;
+    lastTerminalNotice = null;
     isWaitingReset = false; // Clear waiting flag
+    var dl = document.getElementById('downloadLink');
+    if (dl) dl.href = '#';
+    setRunActionNotice('');
     setUIState('IDLE', true);
     resetChartData(); 
     log("UI Reset. Ready for new experiment.");
 }
 
 function resetChartData() {
+    statusPollSeq += 1;
+    statusPollAppliedSeq = statusPollSeq;
+    statusPollGeneration += 1;
+    statusPollInFlightCount = 0;
+    statusPollInFlight = false;
     // 1. Musnahkan Chart Lama
     if(chart) { chart.destroy(); chart = null; }
     if(luxChart) { luxChart.destroy(); luxChart=null; }
@@ -2467,6 +2602,8 @@ function resetChartData() {
     document.getElementById('rateTC').innerHTML = "— <small>°C/s</small>";
     document.getElementById('rateIR').className = "stat-val c-idle";
     document.getElementById('rateTC').className = "stat-val c-idle";
+    var rsc = document.getElementById('resultSummaryCards');
+    if (rsc && rsc.replaceChildren) rsc.replaceChildren();
     
     document.getElementById('cycleTableBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted); font-style:italic;">Waiting for the first cycle to finish...</td></tr>';
     document.getElementById('cycleTableFoot').style.display = 'none';
@@ -2475,6 +2612,7 @@ function resetChartData() {
     updateStateIndicator(0);
     setChartZoomActive(false);
     renderMonitoringVisibility(false,terminalUiState||(isRunning?'RUNNING':'IDLE'),true);
+    renderTelemetryOverlay('none',null);
     renderHeatingRateCaptions(null);
     renderPlannedTotalTime();
 }
@@ -2495,6 +2633,8 @@ function setUIState(state, clearTerminal) {
     var timeLabel=document.getElementById('timeLabel');
     if (state === 'IDLE') {
         isRunning = false;
+        setRunActionNotice('');
+        renderStopButtonState(false);
         form.style.display = 'block'; stop.style.display = 'none'; done.style.display = 'none';
         renderStateBadge('IDLE','bg-idle');
         if(timeLabel)timeLabel.textContent='Planned total';
@@ -2502,14 +2642,21 @@ function setUIState(state, clearTerminal) {
     } else if (state === 'RUNNING' || state === 'STOPPING') {
         isRunning = true;
         form.style.display = 'none'; stop.style.display = 'block'; done.style.display = 'none';
-        renderStateBadge(state,'bg-run');
+        renderStateBadge(state,state==='STOPPING'?'bg-stopping':'bg-run');
+        renderStopButtonState(state==='STOPPING');
         if(timeLabel)timeLabel.textContent='Elapsed';
+        if(state==='RUNNING'&&!hasValidScientificSamples()){
+            var vt=document.getElementById('valTime');
+            if(vt)vt.innerText='00:00';
+        }
     } else if (state === 'DONE' || state === 'ABORTED') {
         terminalUiState=state;
         isRunning = false;
+        setRunActionNotice('');
+        renderStopButtonState(false);
         form.style.display = 'none'; stop.style.display = 'none'; done.style.display = 'block';
-        done.querySelector('div').textContent=state==='ABORTED'?'Experiment aborted — data retained':'Experiment Complete!';
-        renderStateBadge(state==='DONE'?"COMPLETED":"ABORTED",'bg-done');
+        renderTerminalResult(state);
+        renderStateBadge(state==='DONE'?"COMPLETED":"ABORTED",state==='DONE'?'bg-done':'bg-aborted');
     }
     if(state==='DONE'||state==='ABORTED') renderPhaseStepper(activeMode||valueOf('experimentMode'),state==='ABORTED'?15:5,state);
     renderPhaseVisibility(state);
