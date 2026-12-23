@@ -14,7 +14,7 @@ LOCAL = {
     '/': 'index.html', '/history': 'history.html',
     **{'/static/' + name: name for name in (
         'calibration.html', 'archive-advanced.js', 'pt-stats.js',
-        'pt-tokens.css', 'pt-shell.css', 'pt-monitor.css', 'pt-shell.js', 'pt-icons.svg',
+        'pt-tokens.css', 'pt-shell.css', 'pt-monitor.css', 'pt-archive.css', 'pt-shell.js', 'pt-icons.svg',
         'fonts/inter.woff2', 'fonts/cascadia-mono.woff2',
     )},
 }

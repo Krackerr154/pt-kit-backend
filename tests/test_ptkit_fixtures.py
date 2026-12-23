@@ -21,6 +21,7 @@ def test_unknown_or_unavailable_path_is_not_served(url, tmp_path):
     ('/static/calibration.html', 'calibration.html', 'text/html'),
     ('/static/pt-shell.css', 'pt-shell.css', 'text/css'),
     ('/static/pt-monitor.css', 'pt-monitor.css', 'text/css'),
+    ('/static/pt-archive.css', 'pt-archive.css', 'text/css'),
     ('/static/pt-shell.js', 'pt-shell.js', 'application/javascript'),
     ('/static/pt-stats.js', 'pt-stats.js', 'application/javascript'),
     ('/static/pt-icons.svg', 'pt-icons.svg', 'image/svg+xml'),
