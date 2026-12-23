@@ -985,6 +985,12 @@ body.pt-archive {
     color: var(--pt-ink);
 }
 
+@media (max-width: 900px) {
+    .pt-archive .debug-action button {
+        min-height: 44px;
+    }
+}
+
 .pt-archive #debugBox {
     margin-top: 8px;
     padding: 10px;

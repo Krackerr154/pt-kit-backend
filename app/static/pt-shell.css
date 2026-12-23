@@ -169,7 +169,7 @@ body { --pt-gutter: 16px; --pt-top: 16px; }
     background: var(--pt-surface);
     border: 1px solid var(--pt-edge);
     border-radius: var(--pt-radius-card);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--pt-shadow-color) 16%, transparent);
 }
 .utilities-menu :is(button,a) { justify-content: start; color: var(--pt-ink); }
 @media (max-width: 1359px) {

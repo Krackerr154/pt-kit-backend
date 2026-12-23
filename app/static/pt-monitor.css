@@ -136,7 +136,7 @@
     border-radius: var(--pt-radius-control);
     background: var(--pt-surface);
     border: 1px solid var(--pt-accent);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--pt-shadow-color) 10%, transparent);
     transform: translateX(calc(var(--mode-index, 0) * 100%));
     transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
     transition: transform 340ms var(--pt-spring-ease);
@@ -292,9 +292,9 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-height: 28px;
-    padding: 3px 9px;
-    border: 1px solid var(--pt-border-hairline);
+    min-height: var(--pt-h-desktop);
+    padding: 4px 10px;
+    border: 1px solid var(--pt-edge);
     border-radius: var(--pt-radius-control);
     background: var(--pt-inset);
     color: var(--pt-ink-secondary);
@@ -312,8 +312,8 @@
 
 @media (max-width: 900px) {
     .pt-reset-mode-btn {
-        min-height: 36px;
-        padding: 4px 10px;
+        min-height: var(--pt-h-touch);
+        padding: 6px 12px;
     }
 }
 
@@ -426,7 +426,7 @@
     min-height: 36px;
     height: 36px;
     padding: 4px 36px 4px 8px;
-    border: 1px solid var(--pt-border-hairline);
+    border: 1px solid var(--pt-edge);
     border-radius: var(--pt-radius-control);
     background: var(--pt-surface);
     color: var(--pt-ink);
@@ -1540,7 +1540,7 @@
     border-radius: 12px;
     padding: 0;
     overflow: hidden;
-    box-shadow: 0 20px 50px rgb(0 0 0 / 28%);
+    box-shadow: 0 20px 50px color-mix(in srgb, var(--pt-shadow-color) 28%, transparent);
 }
 
 #stopModal .stop-modal-accent {
@@ -1619,7 +1619,7 @@
         border-radius: 16px 16px 0 0;
         border-bottom: 0;
         padding-bottom: env(safe-area-inset-bottom);
-        box-shadow: 0 -10px 32px rgb(0 0 0 / 28%);
+        box-shadow: 0 -10px 32px color-mix(in srgb, var(--pt-shadow-color) 28%, transparent);
     }
     #stopModal .modal-handle {
         display: block;
@@ -1657,7 +1657,7 @@
 /* ===== Review Overlay Sheet / Dialog Polish & Motion ===== */
 #reviewModal .modal {
     border: 1px solid var(--pt-border-hairline);
-    box-shadow: 0 20px 50px rgb(0 0 0 / 28%);
+    box-shadow: 0 20px 50px color-mix(in srgb, var(--pt-shadow-color) 28%, transparent);
 }
 
 #reviewModal .review-details dd {

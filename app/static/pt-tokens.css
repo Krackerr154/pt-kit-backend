@@ -65,6 +65,7 @@
     --pt-subtle: var(--pt-ink-muted);
     --pt-grid: var(--pt-border-hairline);
     --pt-edge: var(--pt-border-control);
+    --pt-shadow-color: #000000;
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
